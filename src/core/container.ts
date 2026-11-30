@@ -21,6 +21,7 @@ import { HttpContactRepository } from '../infrastructure/contacts/http-contact-r
 import { HttpOpportunityRepository } from '../infrastructure/opportunities/http-opportunity-repository'
 import { HttpAppointmentRepository } from '../infrastructure/appointments/http-appointment-repository'
 import { HttpAutomationWorkflowRepository } from '../infrastructure/automations/http-automation-workflow-repository'
+import { HttpTaskRepository } from '../infrastructure/tasks/http-task-repository'
 
 const http = new HttpClient('/backend')
 const authRepository = new HttpAuthRepository(http)
@@ -33,6 +34,7 @@ const contactRepository = new HttpContactRepository(http)
 const opportunityRepository = new HttpOpportunityRepository(http)
 const appointmentRepository = new HttpAppointmentRepository(http)
 const automationWorkflowRepository = new HttpAutomationWorkflowRepository(http)
+const taskRepository = new HttpTaskRepository(http)
 
 export const appServices = {
   auth: {
@@ -89,5 +91,9 @@ export const appServices = {
     cancelRun: (dealerId: string, runId: string) => automationWorkflowRepository.cancelRun(dealerId, runId),
     retryRun: (dealerId: string, runId: string) => automationWorkflowRepository.retryRun(dealerId, runId),
     replayRun: (dealerId: string, runId: string, requestKey: string) => automationWorkflowRepository.replayRun(dealerId, runId, requestKey),
+  },
+  tasks: {
+    list: (dealerId: string, status: import('../domain/task/task').TaskStatus | 'all' = 'all') => taskRepository.list(dealerId, status),
+    updateStatus: (dealerId: string, taskId: string, status: import('../domain/task/task').TaskStatus) => taskRepository.updateStatus(dealerId, taskId, status),
   },
 }

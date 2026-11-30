@@ -52,7 +52,9 @@ export const NODE_PALETTE: Array<{ type: WorkflowNodeType; title: string; descri
   { type: 'appointment.update_status', title: 'Cambiar estado de cita', description: 'Actualizar la cita del evento', symbol: '◷', tone: 'condition' },
   { type: 'contact.manage_tag', title: 'Gestionar etiqueta', description: 'Añadir o quitar del contacto', symbol: '#', tone: 'condition' },
   { type: 'contact.update_field', title: 'Actualizar campo', description: 'Nombre o idioma preferido', symbol: 'Aa', tone: 'condition' },
+  { type: 'task.create', title: 'Crear tarea', description: 'Crear seguimiento para el contacto del evento', symbol: '✓', tone: 'condition' },
   { type: 'conversation.assign', title: 'Asignar conversación', description: 'Elegir un asesor activo del dealer', symbol: '↔', tone: 'condition' },
+  { type: 'conversation.update_read_status', title: 'Actualizar estado de lectura', description: 'Marcar la conversación leída o no leída', symbol: '◉', tone: 'condition' },
   { type: 'flow.end', title: 'Fin', description: 'Cierra una ruta', symbol: '■', tone: 'end' },
 ]
 
@@ -67,21 +69,22 @@ export const MINIMAP_HEIGHT = 94
 export const EDITOR_WORKFLOW_KEY = 'bdc-os:automation-editor:'
 
 export function createWorkflowNode(type: WorkflowNodeType, index: number): WorkflowNode {
-  const offset = index * 24
-  const position = (x: number, y = 100) => ({ x: x + offset, y: y + offset })
+  const position = () => ({ x: 120 + (index % 4) * 330, y: 100 + Math.floor(index / 4) * 230 })
   const id = crypto.randomUUID()
   switch (type) {
-    case 'trigger.event': return { id, type, position: position(100), config: { eventType: 'message.received' } }
-    case 'condition.if': return { id, type, position: position(400), config: { field: 'message.channel', operator: 'equals', value: 'messenger' } }
-    case 'condition.switch': return { id, type, position: position(400), config: { field: 'message.channel', cases: [{ id: crypto.randomUUID(), value: 'whatsapp' }, { id: crypto.randomUUID(), value: 'messenger' }] } }
-    case 'flow.wait': return { id, type, position: position(650), config: { durationSeconds: 60 } }
-    case 'opportunity.update_stage': return { id, type, position: position(430), config: { stage: 'working' } }
-    case 'opportunity.assign': return { id, type, position: position(430), config: { assignedUserId: null } }
-    case 'appointment.update_status': return { id, type, position: position(430), config: { status: 'confirmed' } }
-    case 'contact.manage_tag': return { id, type, position: position(430), config: { action: 'add', tag: '' } }
-    case 'contact.update_field': return { id, type, position: position(430), config: { field: 'preferredLanguage', value: 'es' } }
-    case 'conversation.assign': return { id, type, position: position(430), config: { assignedUserId: null } }
-    case 'flow.end': return { id, type, position: position(760), config: { outcome: 'complete' } }
+    case 'trigger.event': return { id, type, position: position(), config: { eventType: 'message.received' } }
+    case 'condition.if': return { id, type, position: position(), config: { field: 'message.channel', operator: 'equals', value: 'messenger' } }
+    case 'condition.switch': return { id, type, position: position(), config: { field: 'message.channel', cases: [{ id: crypto.randomUUID(), value: 'whatsapp' }, { id: crypto.randomUUID(), value: 'messenger' }] } }
+    case 'flow.wait': return { id, type, position: position(), config: { durationSeconds: 60 } }
+    case 'opportunity.update_stage': return { id, type, position: position(), config: { stage: 'working' } }
+    case 'opportunity.assign': return { id, type, position: position(), config: { assignedUserId: null } }
+    case 'appointment.update_status': return { id, type, position: position(), config: { status: 'confirmed' } }
+    case 'contact.manage_tag': return { id, type, position: position(), config: { action: 'add', tag: '' } }
+    case 'contact.update_field': return { id, type, position: position(), config: { field: 'preferredLanguage', value: 'es' } }
+    case 'task.create': return { id, type, position: position(), config: { title: '', description: '', assignedUserId: null, dueInHours: 24 } }
+    case 'conversation.assign': return { id, type, position: position(), config: { assignedUserId: null } }
+    case 'conversation.update_read_status': return { id, type, position: position(), config: { isRead: true } }
+    case 'flow.end': return { id, type, position: position(), config: { outcome: 'complete' } }
   }
 }
 
@@ -95,7 +98,9 @@ export function nodeTitle(node: WorkflowNode): string {
   if (node.type === 'appointment.update_status') return 'Cambiar estado de cita'
   if (node.type === 'contact.manage_tag') return node.config.action === 'add' ? 'Añadir etiqueta al contacto' : 'Quitar etiqueta del contacto'
   if (node.type === 'contact.update_field') return 'Actualizar campo del contacto'
+  if (node.type === 'task.create') return 'Crear tarea de seguimiento'
   if (node.type === 'conversation.assign') return 'Asignar conversación'
+  if (node.type === 'conversation.update_read_status') return node.config.isRead ? 'Marcar conversación leída' : 'Marcar conversación no leída'
   return 'Fin de ruta'
 }
 

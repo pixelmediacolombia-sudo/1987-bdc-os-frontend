@@ -1,8 +1,8 @@
 import type { AccountType } from '../../domain/auth/auth-user'
 
-export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Automatizaciones' | 'Calendario' | 'Reportes' | 'Configuración'
+export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Tareas' | 'Automatizaciones' | 'Calendario' | 'Reportes' | 'Configuración'
 
-export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark'
+export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark' | 'checklist'
 
 export type NavigationItem = { name: Section; icon: IconName; group: string }
 
@@ -11,6 +11,7 @@ const dealerNavigation: NavigationItem[] = [
   { name: 'Bandeja', icon: 'inbox', group: 'Trabajo' },
   { name: 'Contactos', icon: 'users', group: 'Trabajo' },
   { name: 'Oportunidades', icon: 'target', group: 'Gestión' },
+  { name: 'Tareas', icon: 'checklist', group: 'Gestión' },
   { name: 'Automatizaciones', icon: 'workflow', group: 'Gestión' },
   { name: 'Calendario', icon: 'calendar', group: 'Gestión' },
   { name: 'Reportes', icon: 'chart', group: 'Gestión' },
@@ -34,6 +35,7 @@ export const sectionTitles: Record<Section, string> = {
   Bandeja: 'Bandeja',
   Contactos: 'Contactos',
   Oportunidades: 'Oportunidades',
+  Tareas: 'Tareas',
   Automatizaciones: 'Automatizaciones',
   Calendario: 'Calendario',
   Reportes: 'Reportes',

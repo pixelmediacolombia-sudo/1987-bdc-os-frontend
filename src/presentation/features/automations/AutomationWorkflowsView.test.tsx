@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import AutomationWorkflowsView from './AutomationWorkflowsView'
 import type { WorkflowDefinition, WorkflowRecord } from '../../../domain/automation/workflow'
+import { createWorkflowNode, NODE_WIDTH, nodeHeight } from './automation-workflow-editor.helpers'
 
 const mocks = vi.hoisted(() => ({
   listDealers: vi.fn(), listConversationAssignees: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), saveDraft: vi.fn(), publish: vi.fn(),
@@ -39,6 +40,33 @@ describe('automation workflow canvas', () => {
     mocks.publish.mockImplementation(async (_dealerId: string, workflow: WorkflowRecord) => ({
       workflow: { ...workflow, published: { revision: workflow.draft.revision, definition: workflow.draft.definition, publishedAt: '2026-11-26T12:10:00.000Z' } }, validationIssues: [],
     }))
+  })
+
+  it('places a large workflow graph without overlapping its node cards', () => {
+    const types = ['trigger.event', 'condition.if', 'condition.switch', 'flow.wait', 'contact.manage_tag', 'contact.update_field', 'task.create', 'opportunity.assign', 'opportunity.update_stage', 'appointment.update_status', 'conversation.assign', 'conversation.update_read_status', 'flow.end'] as const
+    const nodes = types.map((type, index) => createWorkflowNode(type, index))
+
+    nodes.forEach((node, index) => nodes.slice(index + 1).forEach((other) => {
+      const separated = node.position.x + NODE_WIDTH <= other.position.x
+        || other.position.x + NODE_WIDTH <= node.position.x
+        || node.position.y + nodeHeight(node) <= other.position.y
+        || other.position.y + nodeHeight(other) <= node.position.y
+      expect(separated).toBe(true)
+    }))
+  })
+
+  it('shows the published revision in the workflow list', async () => {
+    mocks.list.mockResolvedValue([
+      { id: 'published-1', name: 'Flujo publicado', draftRevision: 2, publishedRevision: 2, updatedAt: '2026-11-30T12:00:00.000Z' },
+      { id: 'draft-1', name: 'Borrador con cambios', draftRevision: 3, publishedRevision: 2, updatedAt: '2026-11-30T12:00:00.000Z' },
+      { id: 'draft-2', name: 'Solo borrador', draftRevision: 1, publishedRevision: null, updatedAt: '2026-11-30T12:00:00.000Z' },
+    ])
+
+    render(<AutomationWorkflowsView search="" />)
+
+    expect(await screen.findByText('Publicado · v2')).toBeTruthy()
+    expect(screen.getByText('Borrador · publicado v2')).toBeTruthy()
+    expect(screen.getByText('Borrador', { selector: 'b' })).toBeTruthy()
   })
 
   it('explains the selected trigger event and updates the explanation when it changes', async () => {
@@ -104,6 +132,49 @@ describe('automation workflow canvas', () => {
     await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalledTimes(1))
     const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
     expect(savedDefinition.nodes.find((node) => node.type === 'appointment.update_status')?.config).toEqual({ status: 'confirmed' })
+  })
+
+  it('configures a conversation as read or unread and saves the supported action', async () => {
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Marcar conversación leída')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /Evento que inicia el workflow/ }), 'conversation.assigned')
+    await user.click(screen.getByRole('button', { name: /Actualizar estado de lectura/ }))
+    await user.click(screen.getByRole('button', { name: 'Seleccionar Marcar conversación leída' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Estado de lectura' }), 'unread')
+    await user.click(screen.getByRole('button', { name: /FinCierra una ruta/ }))
+    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Evento de CRM' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada de Marcar conversación no leída' }))
+    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Marcar conversación no leída' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada de Fin de ruta' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalledTimes(1))
+    const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
+    expect(savedDefinition.nodes.find((node) => node.type === 'conversation.update_read_status')?.config).toEqual({ isRead: false })
+  })
+
+  it('configures and saves a follow-up task action', async () => {
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Tarea tras nuevo contacto')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /Evento que inicia el workflow/ }), 'contact.created')
+    await user.click(screen.getByRole('button', { name: /Crear tarea/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Título de la tarea' }), 'Llamar al contacto')
+    await user.type(screen.getByRole('textbox', { name: 'Detalle de la tarea' }), 'Confirmar que recibió la información')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Responsable de la tarea' }), '30000000-0000-4000-8000-000000000002')
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Vence en horas' }), { target: { value: '48' } })
+    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalledTimes(1))
+    const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
+    expect(savedDefinition.nodes.find((node) => node.type === 'task.create')?.config).toEqual({ title: 'Llamar al contacto', description: 'Confirmar que recibió la información', assignedUserId: '30000000-0000-4000-8000-000000000002', dueInHours: 48 })
   })
 
   it('creates a draft, connects an IF branch graph, and saves its definition', async () => {
@@ -305,13 +376,14 @@ describe('automation workflow canvas', () => {
 
     const node = screen.getByRole('article')
     node.setPointerCapture = vi.fn()
+    const initialLeft = Number.parseFloat(node.style.left)
     const frame = document.querySelector('.automation-canvas-frame') as HTMLDivElement
     expect(Number.parseFloat(frame.style.width)).toBe(1620)
     fireEvent.pointerDown(node, { button: 0, pointerId: 17, clientX: 100, clientY: 100 })
     fireEvent.pointerMove(node, { pointerId: 17, clientX: 1900, clientY: 100 })
 
     expect(Number.parseFloat(frame.style.width)).toBeGreaterThan(1620)
-    expect(node.style.left).toBe('2100px')
+    expect(node.style.left).toBe(`${initialLeft + 2000}px`)
     fireEvent.pointerUp(node, { pointerId: 17 })
   })
 
