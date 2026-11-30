@@ -121,8 +121,14 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const localIssues = useMemo(() => definition ? validateWorkflow(definition) : [], [definition])
   const selectedNode = definition?.nodes.find((node) => node.id === selectedNodeId) ?? null
   const query = `${search} ${workflowSearch}`.trim().toLocaleLowerCase('es')
+  const activeFolder = folders.find((folder) => folder.id === selectedFolderId) ?? null
+  const visibleFolders = selectedFolderId === 'all'
+    ? folders.filter((folder) => !query || folder.name.toLocaleLowerCase('es').includes(query))
+    : []
   const visibleItems = items.filter((item) => {
-    const inFolder = selectedFolderId === 'all' || item.folderId === selectedFolderId
+    const inFolder = selectedFolderId === 'all'
+      ? Boolean(query) || item.folderId == null
+      : item.folderId === selectedFolderId
     return inFolder && (!query || item.name.toLocaleLowerCase('es').includes(query))
   })
   const visibleNodes = NODE_PALETTE.filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase('es').includes(nodeSearch.trim().toLocaleLowerCase('es')))
@@ -260,20 +266,28 @@ export default function AutomationWorkflowsView({ search }: Props) {
       <button type="button" className="secondary automation-create-folder-button" onClick={() => { setFolderNameDraft(''); setShowCreateFolder(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva carpeta</button>
     </div>
     {loading ? <div className="automation-list-loading" aria-live="polite">Cargando automatizaciones…</div> : <div className="automation-library-layout">
-      <nav className="automation-folder-nav" aria-label="Carpetas de automatizaciones">
-        <p>Carpetas</p>
-        <button type="button" className={selectedFolderId === 'all' ? 'is-selected' : ''} aria-current={selectedFolderId === 'all' ? 'page' : undefined} onClick={() => setSelectedFolderId('all')}><span>Todas</span><b>{items.length}</b></button>
-        {folders.map((folder) => <button type="button" title={folder.name} key={folder.id} className={selectedFolderId === folder.id ? 'is-selected' : ''} aria-current={selectedFolderId === folder.id ? 'page' : undefined} onClick={() => setSelectedFolderId(folder.id)}><span><Icon name="workflow" size={15} />{folder.name}</span><b>{items.filter((item) => item.folderId === folder.id).length}</b></button>)}
-        {folders.length === 0 && <small>Agrupa aquí tus workflows.</small>}
-      </nav>
       <div className="automation-library-content">
-        {visibleItems.length ? <div className="automation-list-panel"><div className="automation-list-columns"><div><span>Workflow</span><span>Estado</span><span>Borrador</span><span>Última actualización</span><span /></div><span>Carpeta actual</span></div>{visibleItems.map((item) => {
+        <nav className="automation-library-breadcrumb" aria-label="Ubicación de automatizaciones">
+          <button type="button" aria-current={selectedFolderId === 'all' ? 'page' : undefined} onClick={() => setSelectedFolderId('all')}>Todas</button>
+          {activeFolder && <><Icon name="chevron" size={14} /><span aria-current="page">{activeFolder.name}</span></>}
+        </nav>
+        {visibleFolders.length || visibleItems.length ? <div className="automation-list-panel"><div className="automation-list-columns"><div><span>Workflow</span><span>Estado</span><span>Borrador</span><span>Última actualización</span><span /></div></div>
+          {visibleFolders.map((folder) => {
+            const folderItems = items.filter((item) => item.folderId === folder.id)
+            const draftItems = folderItems.filter((item) => item.publishedRevision !== item.draftRevision)
+            const latestUpdate = folderItems.reduce<string | null>((latest, item) => !latest || Date.parse(item.updatedAt) > Date.parse(latest) ? item.updatedAt : latest, null)
+            const lastUpdated = latestUpdate ? new Date(latestUpdate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'
+            const draftSummary = folderItems.length ? `${draftItems.length}/${folderItems.length}` : '—'
+            const draftDescription = folderItems.length ? `${draftItems.length} de ${folderItems.length} workflows con cambios en borrador` : 'La carpeta está vacía'
+            return <button type="button" className="automation-folder-row" key={folder.id} aria-label={`Abrir carpeta ${folder.name}; borradores ${draftSummary}; última actualización ${lastUpdated}`} onClick={() => { setSelectedFolderId(folder.id); setWorkflowSearch('') }}><span className="automation-library-item-name"><span className="automation-folder-emoji" aria-hidden="true">📁</span><strong>{folder.name}</strong></span><span aria-hidden="true" /><span className="automation-folder-draft-count" title={draftDescription}>{draftSummary}</span><span className="automation-folder-updated" title="Última actualización entre los workflows de la carpeta">{lastUpdated}</span><span /></button>
+          })}
+          {visibleItems.map((item) => {
           const currentFolder = folders.find((folder) => folder.id === item.folderId)
           const folderLabel = item.folderId ? currentFolder?.name ?? 'Carpeta' : 'Sin carpeta'
           return <div className="automation-list-row" key={item.id}>
           <button type="button" className="automation-list-row-open" onClick={() => void openWorkflow(item.id)}><span className="automation-list-name"><i><Icon name="workflow" size={17} /></i><strong>{item.name}</strong></span><span><b className="automation-draft-label">{item.publishedRevision === item.draftRevision ? `Publicado · v${item.publishedRevision}` : item.publishedRevision === null ? 'Borrador' : `Borrador · publicado v${item.publishedRevision}`}</b></span><span>v{item.draftRevision}</span><span>{new Date(item.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span><Icon name="arrow" size={16} /></button>
-          <div className="automation-folder-action"><button type="button" className={`automation-folder-action-trigger${item.folderId ? ' has-folder' : ' is-unfiled'}`} aria-label={`Carpeta actual de ${item.name}: ${folderLabel}. Cambiar carpeta`} title={folderLabel} aria-expanded={folderMenuWorkflowId === item.id} onClick={() => setFolderMenuWorkflowId((current) => current === item.id ? null : item.id)} disabled={movingWorkflowId === item.id}><Icon name="workflow" size={15} /><span>{movingWorkflowId === item.id ? 'Moviendo…' : folderLabel}</span><Icon name="chevron" size={14} /></button>
-            {folderMenuWorkflowId === item.id && <div className="automation-folder-menu" role="menu" aria-label={`Mover ${item.name} a una carpeta`}><button type="button" role="menuitem" aria-current={item.folderId == null ? 'true' : undefined} onClick={() => void moveWorkflow(item.id, null)}>Sin carpeta</button>{folders.map((folder) => <button type="button" role="menuitem" key={folder.id} aria-current={item.folderId === folder.id ? 'true' : undefined} onClick={() => void moveWorkflow(item.id, folder.id)}>{folder.name}</button>)}</div>}
+          <div className="automation-folder-action"><button type="button" className={`automation-folder-action-trigger${item.folderId ? ' has-folder' : ' is-unfiled'}`} aria-label={`Cambiar carpeta de ${item.name}; carpeta actual: ${folderLabel}`} title={`Carpeta actual: ${folderLabel}`} aria-expanded={folderMenuWorkflowId === item.id} onClick={() => setFolderMenuWorkflowId((current) => current === item.id ? null : item.id)} disabled={movingWorkflowId === item.id}>{item.folderId ? <span className="automation-folder-emoji" aria-hidden="true">📁</span> : <Icon name="workflow" size={15} />}<Icon name="chevron" size={14} /></button>
+            {folderMenuWorkflowId === item.id && <div className="automation-folder-menu" role="menu" aria-label={`Mover ${item.name} a una carpeta`}><button type="button" role="menuitem" aria-current={item.folderId == null ? 'true' : undefined} onClick={() => void moveWorkflow(item.id, null)}>Sin carpeta</button>{folders.map((folder) => <button type="button" role="menuitem" key={folder.id} aria-current={item.folderId === folder.id ? 'true' : undefined} onClick={() => void moveWorkflow(item.id, folder.id)}><span className="automation-folder-emoji" aria-hidden="true">📁</span> {folder.name}</button>)}</div>}
           </div>
           </div>
         })}</div> : <div className="automation-empty automation-library-empty"><span className="automation-empty-mark"><Icon name={workflowSearch ? 'search' : 'workflow'} size={22} /></span><h2>{query ? 'No encontramos automatizaciones' : selectedFolderId === 'all' ? 'Empieza con un borrador' : 'Esta carpeta está vacía'}</h2><p>{query ? `No hay resultados para «${query}». Prueba otro nombre o limpia la búsqueda.` : selectedFolderId === 'all' ? 'Construye un workflow en el canvas y guárdalo para continuar después.' : 'Mueve una automatización aquí desde su menú de carpeta.'}</p>{!query && selectedFolderId === 'all' && <button className="primary" onClick={() => setShowCreate(true)}><Icon name="plus" size={15} /> Crear automatización</button>}{query && <button type="button" className="secondary" onClick={() => setWorkflowSearch('')}>Limpiar búsqueda</button>}</div>}

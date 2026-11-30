@@ -86,33 +86,52 @@ describe('automation workflow canvas', () => {
     expect(screen.queryByText('Seguimiento de leads')).toBeNull()
   })
 
-  it('creates a dealer folder and selects it without a transient confirmation banner', async () => {
+  it('creates a dealer folder and opens it from the folder breadcrumb', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
     await user.click(await screen.findByRole('button', { name: 'Nueva carpeta' }))
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Seguimiento')
     await user.click(screen.getByRole('button', { name: 'Crear carpeta' }))
 
-    expect(await screen.findByRole('button', { name: /Seguimiento0/ })).toBeTruthy()
+    expect((await screen.findByRole('navigation', { name: 'Ubicación de automatizaciones' })).textContent).toContain('Seguimiento')
     expect(screen.queryByRole('status')).toBeNull()
     expect(mocks.createFolder).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001', 'Seguimiento')
-    expect(screen.queryByRole('navigation', { name: 'Carpetas de automatizaciones' })?.textContent).not.toContain('Sin carpeta')
+    expect(screen.queryByRole('navigation', { name: 'Carpetas de automatizaciones' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Todas' }))
+    expect(await screen.findByRole('button', { name: 'Abrir carpeta Seguimiento; borradores —; última actualización —' })).toBeTruthy()
+    expect(screen.queryByText('Vacía')).toBeNull()
   })
 
-  it('shows the current folder in the workflow row after moving it', async () => {
+  it('lists each folder draft state and latest workflow update, and moves workflows into it', async () => {
     mocks.list.mockResolvedValue([{ id: 'workflow-1', name: 'Seguimiento de leads', folderId: null, draftRevision: 2, publishedRevision: null, updatedAt: '2026-11-30T12:00:00.000Z' }])
     mocks.listFolders.mockResolvedValue([{ id: 'folder-1', name: 'Prospectos', workflowCount: 0 }])
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    expect(await screen.findByRole('button', { name: 'Carpeta actual de Seguimiento de leads: Sin carpeta. Cambiar carpeta' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Carpeta actual de Seguimiento de leads: Sin carpeta. Cambiar carpeta' }))
+    expect(await screen.findByRole('button', { name: 'Abrir carpeta Prospectos; borradores —; última actualización —' })).toBeTruthy()
+    expect(screen.getByText('Seguimiento de leads')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Cambiar carpeta de Seguimiento de leads; carpeta actual: Sin carpeta' }))
     await user.click(screen.getByRole('menuitem', { name: 'Prospectos' }))
 
     await waitFor(() => expect(mocks.moveToFolder).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001', 'workflow-1', 'folder-1'))
-    expect(await screen.findByRole('button', { name: 'Carpeta actual de Seguimiento de leads: Prospectos. Cambiar carpeta' })).toBeTruthy()
+    expect(screen.queryByText('Seguimiento de leads')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
-    await user.click(screen.getByRole('button', { name: /Prospectos1/ }))
+    await user.click(screen.getByRole('button', { name: 'Todas' }))
+    const prospectosRow = await screen.findByRole('button', { name: 'Abrir carpeta Prospectos; borradores 1/1; última actualización Nov 30, 2026' })
+    expect(prospectosRow.textContent).not.toContain('Borrador')
+    await user.click(screen.getByRole('button', { name: 'Abrir carpeta Prospectos; borradores 1/1; última actualización Nov 30, 2026' }))
     expect(screen.getByText('Seguimiento de leads')).toBeTruthy()
+  })
+
+  it('shows a draft folder status, draft ratio, and the most recent child update', async () => {
+    mocks.list.mockResolvedValue([
+      { id: 'published-1', name: 'Flujo publicado', folderId: 'folder-1', draftRevision: 2, publishedRevision: 2, updatedAt: '2026-11-27T12:00:00.000Z' },
+      { id: 'draft-1', name: 'Flujo borrador', folderId: 'folder-1', draftRevision: 3, publishedRevision: 2, updatedAt: '2026-11-30T12:00:00.000Z' },
+      { id: 'draft-2', name: 'Flujo nuevo', folderId: 'folder-1', draftRevision: 1, publishedRevision: null, updatedAt: '2026-11-29T12:00:00.000Z' },
+    ])
+    mocks.listFolders.mockResolvedValue([{ id: 'folder-1', name: 'Prospectos', workflowCount: 3 }])
+    render(<AutomationWorkflowsView search="" />)
+
+    expect(await screen.findByRole('button', { name: 'Abrir carpeta Prospectos; borradores 2/3; última actualización Nov 30, 2026' })).toBeTruthy()
   })
 
   it('explains the selected trigger event and updates the explanation when it changes', async () => {
