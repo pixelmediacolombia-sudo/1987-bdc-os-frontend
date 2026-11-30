@@ -86,28 +86,31 @@ describe('automation workflow canvas', () => {
     expect(screen.queryByText('Seguimiento de leads')).toBeNull()
   })
 
-  it('creates a dealer folder and selects it in the folder rail', async () => {
+  it('creates a dealer folder and selects it without a transient confirmation banner', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
     await user.click(await screen.findByRole('button', { name: 'Nueva carpeta' }))
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Seguimiento')
     await user.click(screen.getByRole('button', { name: 'Crear carpeta' }))
 
-    expect((await screen.findByRole('status')).textContent).toContain('Carpeta «Seguimiento» creada.')
+    expect(await screen.findByRole('button', { name: /Seguimiento0/ })).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
     expect(mocks.createFolder).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001', 'Seguimiento')
-    expect(screen.getByRole('button', { name: /Seguimiento0/ })).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Carpetas de automatizaciones' })?.textContent).not.toContain('Sin carpeta')
   })
 
-  it('moves a workflow into a folder and reports the persisted change', async () => {
+  it('shows the current folder in the workflow row after moving it', async () => {
     mocks.list.mockResolvedValue([{ id: 'workflow-1', name: 'Seguimiento de leads', folderId: null, draftRevision: 2, publishedRevision: null, updatedAt: '2026-11-30T12:00:00.000Z' }])
     mocks.listFolders.mockResolvedValue([{ id: 'folder-1', name: 'Prospectos', workflowCount: 0 }])
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Mover Seguimiento de leads a una carpeta' }))
+    expect(await screen.findByRole('button', { name: 'Carpeta actual de Seguimiento de leads: Sin carpeta. Cambiar carpeta' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Carpeta actual de Seguimiento de leads: Sin carpeta. Cambiar carpeta' }))
     await user.click(screen.getByRole('menuitem', { name: 'Prospectos' }))
 
     await waitFor(() => expect(mocks.moveToFolder).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001', 'workflow-1', 'folder-1'))
-    expect((await screen.findByRole('status')).textContent).toContain('«Seguimiento de leads» se movió a «Prospectos».')
+    expect(await screen.findByRole('button', { name: 'Carpeta actual de Seguimiento de leads: Prospectos. Cambiar carpeta' })).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
     await user.click(screen.getByRole('button', { name: /Prospectos1/ }))
     expect(screen.getByText('Seguimiento de leads')).toBeTruthy()
   })
