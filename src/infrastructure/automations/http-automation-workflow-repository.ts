@@ -1,7 +1,7 @@
-import type { AutomationRun, AutomationRunActionResult, WorkflowDefinition, WorkflowIssue, WorkflowRecord } from '../../domain/automation/workflow'
+import type { AutomationRun, AutomationRunActionResult, WorkflowDefinition, WorkflowFolder, WorkflowIssue, WorkflowRecord } from '../../domain/automation/workflow'
 import { HttpClient } from '../http/http-client'
 
-type ListItem = { id: string; name: string; draftRevision: number; publishedRevision: number | null; updatedAt: string }
+type ListItem = { id: string; name: string; folderId: string | null; draftRevision: number; publishedRevision: number | null; updatedAt: string }
 
 export class HttpAutomationWorkflowRepository {
   private readonly http: HttpClient
@@ -11,6 +11,20 @@ export class HttpAutomationWorkflowRepository {
   async list(dealerId: string): Promise<ListItem[]> {
     const result = await this.http.get<{ workflows: ListItem[] }>(`/auth/automation/workflows?dealerId=${encodeURIComponent(dealerId)}`)
     return result.workflows
+  }
+
+  async listFolders(dealerId: string): Promise<WorkflowFolder[]> {
+    const result = await this.http.get<{ folders: WorkflowFolder[] }>(`/auth/automation/workflow-folders?dealerId=${encodeURIComponent(dealerId)}`)
+    return result.folders
+  }
+
+  async createFolder(dealerId: string, name: string): Promise<WorkflowFolder> {
+    const result = await this.http.post<{ folder: WorkflowFolder }>('/auth/automation/workflow-folders', { dealerId, name })
+    return result.folder
+  }
+
+  async moveToFolder(dealerId: string, workflowId: string, folderId: string | null): Promise<void> {
+    await this.http.put(`/auth/automation/workflows/${encodeURIComponent(workflowId)}/folder`, { dealerId, folderId })
   }
 
   async get(dealerId: string, id: string): Promise<{ workflow: WorkflowRecord; validationIssues: WorkflowIssue[] }> {

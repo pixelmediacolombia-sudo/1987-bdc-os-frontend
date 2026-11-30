@@ -83,6 +83,9 @@ export const appServices = {
   },
   automationWorkflows: {
     list: (dealerId: string) => automationWorkflowRepository.list(dealerId),
+    listFolders: (dealerId: string) => automationWorkflowRepository.listFolders(dealerId),
+    createFolder: (dealerId: string, name: string) => automationWorkflowRepository.createFolder(dealerId, name),
+    moveToFolder: (dealerId: string, workflowId: string, folderId: string | null) => automationWorkflowRepository.moveToFolder(dealerId, workflowId, folderId),
     get: (dealerId: string, id: string) => automationWorkflowRepository.get(dealerId, id),
     create: (dealerId: string, name: string) => automationWorkflowRepository.create(dealerId, name),
     saveDraft: (dealerId: string, workflow: import('../domain/automation/workflow').WorkflowRecord, name: string, definition: import('../domain/automation/workflow').WorkflowDefinition) => automationWorkflowRepository.saveDraft(dealerId, workflow, name, definition),

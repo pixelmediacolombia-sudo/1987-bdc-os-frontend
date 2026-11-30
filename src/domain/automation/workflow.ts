@@ -5,6 +5,7 @@ export const AUTOMATION_EVENTS = [
 ] as const
 
 export type AutomationEvent = typeof AUTOMATION_EVENTS[number]
+export type WorkflowFolder = { id: string; name: string; workflowCount: number }
 export type WorkflowNodeType = 'trigger.event' | 'condition.if' | 'condition.switch' | 'conversation.evaluate_messages' | 'conversation.classify_intent' | 'flow.wait' | 'opportunity.update_stage' | 'opportunity.assign' | 'appointment.update_status' | 'contact.manage_tag' | 'contact.update_field' | 'task.create' | 'conversation.assign' | 'conversation.update_read_status' | 'flow.end'
 export type ConditionField = 'event.type' | 'event.origin' | 'contact.source' | 'message.channel' | 'conversation.status' | 'opportunity.stage' | 'appointment.status'
 const CONDITION_FIELDS: ConditionField[] = ['event.type', 'event.origin', 'contact.source', 'message.channel', 'conversation.status', 'opportunity.stage', 'appointment.status']

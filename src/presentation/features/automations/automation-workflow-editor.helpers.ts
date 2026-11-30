@@ -1,6 +1,6 @@
 import type { AutomationEvent, ConditionField, ConditionOperator, WorkflowEdge, WorkflowNode, WorkflowNodeType } from '../../../domain/automation/workflow'
 
-export type WorkflowListItem = { id: string; name: string; draftRevision: number; publishedRevision: number | null; updatedAt: string }
+export type WorkflowListItem = { id: string; name: string; folderId: string | null; draftRevision: number; publishedRevision: number | null; updatedAt: string }
 
 export const FIELD_OPTIONS: Array<{ value: ConditionField; label: string }> = [
   { value: 'event.type', label: 'Tipo de evento' }, { value: 'event.origin', label: 'Origen del evento' },

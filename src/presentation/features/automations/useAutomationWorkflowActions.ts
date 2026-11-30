@@ -74,7 +74,7 @@ export function useAutomationWorkflowActions(options: Options) {
       setWorkflow(result.workflow)
       setDefinition(result.workflow.draft.definition)
       try { window.sessionStorage.setItem(`${EDITOR_WORKFLOW_KEY}${dealerId}`, result.workflow.id) } catch { /* The editor can still open without browser storage. */ }
-      setItems((current) => [{ id: result.workflow.id, name: result.workflow.name, draftRevision: result.workflow.draft.revision, publishedRevision: null, updatedAt: result.workflow.draft.updatedAt }, ...current])
+      setItems((current) => [{ id: result.workflow.id, name: result.workflow.name, draftRevision: result.workflow.draft.revision, publishedRevision: null, folderId: null, updatedAt: result.workflow.draft.updatedAt }, ...current])
       setNameDraft('')
       setShowCreate(false)
       setSelectedNodeId(null)

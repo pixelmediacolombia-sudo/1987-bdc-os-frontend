@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
 import type { ContactDealer, InboxAssignee } from '../../../domain/contact/contact'
-import { AUTOMATION_EVENTS, validateWorkflow, type AutomationEvent, type ConditionField, type ConditionOperator, type WorkflowDefinition, type WorkflowRecord } from '../../../domain/automation/workflow'
+import { AUTOMATION_EVENTS, validateWorkflow, type AutomationEvent, type ConditionField, type ConditionOperator, type WorkflowDefinition, type WorkflowFolder, type WorkflowRecord } from '../../../domain/automation/workflow'
 import Icon from '../../components/Icon'
 import AutomationRunHistory from './AutomationRunHistory'
 import { APPOINTMENT_STATUS_OPTIONS, canvasSize, contactFieldTitle, EDITOR_WORKFLOW_KEY, EVENT_DESCRIPTIONS, fieldTitle, FIELD_OPTIONS, MINIMAP_HEIGHT, MINIMAP_INSET, MINIMAP_WIDTH, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeTitle, OPERATOR_OPTIONS, OPPORTUNITY_STAGE_OPTIONS, outputPortOffset, outputPorts, type WorkflowListItem } from './automation-workflow-editor.helpers'
@@ -18,6 +18,15 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const [assigneesError, setAssigneesError] = useState('')
   const [dealerId, setDealerId] = useState('')
   const [items, setItems] = useState<WorkflowListItem[]>([])
+  const [folders, setFolders] = useState<WorkflowFolder[]>([])
+  const [selectedFolderId, setSelectedFolderId] = useState<'all' | 'unfiled' | string>('all')
+  const [workflowSearch, setWorkflowSearch] = useState('')
+  const [showCreateFolder, setShowCreateFolder] = useState(false)
+  const [folderNameDraft, setFolderNameDraft] = useState('')
+  const [creatingFolder, setCreatingFolder] = useState(false)
+  const [folderMenuWorkflowId, setFolderMenuWorkflowId] = useState<string | null>(null)
+  const [movingWorkflowId, setMovingWorkflowId] = useState<string | null>(null)
+  const [folderNotice, setFolderNotice] = useState('')
   const [workflow, setWorkflow] = useState<WorkflowRecord | null>(null)
   const [definition, setDefinition] = useState<WorkflowDefinition | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
@@ -83,7 +92,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
   useEffect(() => {
     if (!dealerId) return
     let mounted = true
-    setLoading(true); setError(''); setWorkflow(null); setDefinition(null)
+    setLoading(true); setError(''); setWorkflow(null); setDefinition(null); setFolders([]); setSelectedFolderId('all')
     const savedWorkflowId = (() => { try { return window.sessionStorage.getItem(`${EDITOR_WORKFLOW_KEY}${dealerId}`) } catch { return null } })()
     if (savedWorkflowId) appServices.automationWorkflows.get(dealerId, savedWorkflowId).then((result) => {
       if (mounted) { setWorkflow(result.workflow); setDefinition(result.workflow.draft.definition) }
@@ -93,6 +102,8 @@ export default function AutomationWorkflowsView({ search }: Props) {
     appServices.automationWorkflows.list(dealerId).then((result) => { if (mounted) setItems(result) })
       .catch((cause: unknown) => { if (mounted) setError(cause instanceof Error ? cause.message : 'No pudimos cargar las automatizaciones.') })
       .finally(() => { if (mounted) setLoading(false) })
+    appServices.automationWorkflows.listFolders(dealerId).then((result) => { if (mounted) setFolders(result) })
+      .catch((cause: unknown) => { if (mounted) setError(cause instanceof Error ? cause.message : 'No pudimos cargar las carpetas.') })
     return () => { mounted = false }
   }, [dealerId])
 
@@ -110,7 +121,12 @@ export default function AutomationWorkflowsView({ search }: Props) {
 
   const localIssues = useMemo(() => definition ? validateWorkflow(definition) : [], [definition])
   const selectedNode = definition?.nodes.find((node) => node.id === selectedNodeId) ?? null
-  const visibleItems = items.filter((item) => item.name.toLocaleLowerCase('es').includes(search.toLocaleLowerCase('es')))
+  const query = `${search} ${workflowSearch}`.trim().toLocaleLowerCase('es')
+  const visibleItems = items.filter((item) => {
+    const inFolder = selectedFolderId === 'all' || (selectedFolderId === 'unfiled' ? item.folderId == null : item.folderId === selectedFolderId)
+    return inFolder && (!query || item.name.toLocaleLowerCase('es').includes(query))
+  })
+  const unfiledCount = items.filter((item) => item.folderId == null).length
   const visibleNodes = NODE_PALETTE.filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase('es').includes(nodeSearch.trim().toLocaleLowerCase('es')))
   const hasUnsavedDraft = Boolean(workflow && definition && JSON.stringify(definition) !== JSON.stringify(workflow.draft.definition))
   const hasImplementedAction = Boolean(definition?.nodes.some((node) => node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.update_read_status' || node.type === 'conversation.evaluate_messages' || node.type === 'conversation.classify_intent' || node.type === 'task.create'))
@@ -122,6 +138,36 @@ export default function AutomationWorkflowsView({ search }: Props) {
     setSaving, setPublishing, setError, setSavedNotice, setShowCreate,
     setShowRuns, setShowDiscardConfirm, resetConnections,
   })
+
+  async function createAutomationFolder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = folderNameDraft.trim()
+    if (!dealerId || !name || creatingFolder) return
+    setCreatingFolder(true); setError(''); setFolderNotice('')
+    try {
+      const folder = await appServices.automationWorkflows.createFolder(dealerId, name)
+      setFolders((current) => [...current, folder].sort((left, right) => left.name.localeCompare(right.name, 'es')))
+      setSelectedFolderId(folder.id); setWorkflowSearch(''); setFolderNameDraft(''); setShowCreateFolder(false)
+      setFolderNotice(`Carpeta «${folder.name}» creada.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No pudimos crear la carpeta.')
+    } finally { setCreatingFolder(false) }
+  }
+
+  async function moveWorkflow(workflowId: string, folderId: string | null) {
+    const item = items.find((candidate) => candidate.id === workflowId)
+    if (!dealerId || !item || movingWorkflowId) return
+    const folderName = folderId ? folders.find((folder) => folder.id === folderId)?.name : null
+    setMovingWorkflowId(workflowId); setError(''); setFolderNotice('')
+    try {
+      await appServices.automationWorkflows.moveToFolder(dealerId, workflowId, folderId)
+      setItems((current) => current.map((candidate) => candidate.id === workflowId ? { ...candidate, folderId } : candidate))
+      setFolderMenuWorkflowId(null)
+      setFolderNotice(folderName ? `«${item.name}» se movió a «${folderName}».` : `«${item.name}» quedó sin carpeta.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No pudimos mover la automatización.')
+    } finally { setMovingWorkflowId(null) }
+  }
 
   if (workflow && definition) return <section className="automation-editor automation-editor--fullscreen">
     <header className="automation-editor-header">
@@ -210,8 +256,33 @@ export default function AutomationWorkflowsView({ search }: Props) {
 
   return <section className="automation-list-view">
     <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions">{dealers.length > 1 && <label className="automation-dealer-select">Dealer<select value={dealerId} onChange={(event) => setDealerId(event.target.value)}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name}</option>)}</select></label>}<button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
-    {error && <div className="automation-alert" role="alert">{error}<button className="secondary" onClick={() => { setError(''); setLoading(true); void appServices.automationWorkflows.list(dealerId).then(setItems).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No pudimos cargar las automatizaciones.')).finally(() => setLoading(false)) }}>Reintentar</button></div>}
-    {loading ? <div className="automation-list-loading" aria-live="polite">Cargando automatizaciones…</div> : visibleItems.length ? <div className="automation-list-panel"><div className="automation-list-columns"><span>Workflow</span><span>Estado</span><span>Borrador</span><span>Última actualización</span><span /></div>{visibleItems.map((item) => <button className="automation-list-row" key={item.id} onClick={() => void openWorkflow(item.id)}><span className="automation-list-name"><i><Icon name="workflow" size={17} /></i><strong>{item.name}</strong></span><span><b className="automation-draft-label">{item.publishedRevision === item.draftRevision ? `Publicado · v${item.publishedRevision}` : item.publishedRevision === null ? 'Borrador' : `Borrador · publicado v${item.publishedRevision}`}</b></span><span>v{item.draftRevision}</span><span>{new Date(item.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span><Icon name="arrow" size={16} /></button>)}</div> : <div className="automation-empty"><span className="automation-empty-mark"><Icon name="workflow" size={24} /></span><h2>Empieza con un borrador</h2><p>Construye un workflow en el canvas y guárdalo para continuar después. Aún no activará cambios en el CRM.</p><button className="primary" onClick={() => setShowCreate(true)}><Icon name="plus" size={15} /> Crear automatización</button></div>}
+    {error && <div className="automation-alert" role="alert">{error}<button className="secondary" onClick={() => { setError(''); setLoading(true); void Promise.all([appServices.automationWorkflows.list(dealerId), appServices.automationWorkflows.listFolders(dealerId)]).then(([workflows, loadedFolders]) => { setItems(workflows); setFolders(loadedFolders) }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No pudimos cargar las automatizaciones.')).finally(() => setLoading(false)) }}>Reintentar</button></div>}
+    <div className="automation-library-toolbar">
+      <form className="automation-library-search" role="search" onSubmit={(event) => event.preventDefault()}>
+        <label htmlFor="automation-library-search">Buscar automatizaciones</label>
+        <div><Icon name="search" size={17} /><input id="automation-library-search" value={workflowSearch} onChange={(event) => setWorkflowSearch(event.target.value)} placeholder="Buscar por nombre" /></div>
+      </form>
+      <button type="button" className="secondary automation-create-folder-button" onClick={() => { setFolderNameDraft(''); setShowCreateFolder(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva carpeta</button>
+    </div>
+    {folderNotice && <p className="automation-folder-notice" role="status">{folderNotice}</p>}
+    {loading ? <div className="automation-list-loading" aria-live="polite">Cargando automatizaciones…</div> : <div className="automation-library-layout">
+      <nav className="automation-folder-nav" aria-label="Carpetas de automatizaciones">
+        <p>Carpetas</p>
+        <button type="button" className={selectedFolderId === 'all' ? 'is-selected' : ''} aria-current={selectedFolderId === 'all' ? 'page' : undefined} onClick={() => setSelectedFolderId('all')}><span>Todas</span><b>{items.length}</b></button>
+        <button type="button" className={selectedFolderId === 'unfiled' ? 'is-selected' : ''} aria-current={selectedFolderId === 'unfiled' ? 'page' : undefined} onClick={() => setSelectedFolderId('unfiled')}><span>Sin carpeta</span><b>{unfiledCount}</b></button>
+        {folders.map((folder) => <button type="button" key={folder.id} className={selectedFolderId === folder.id ? 'is-selected' : ''} aria-current={selectedFolderId === folder.id ? 'page' : undefined} onClick={() => setSelectedFolderId(folder.id)}><span><Icon name="workflow" size={15} />{folder.name}</span><b>{items.filter((item) => item.folderId === folder.id).length}</b></button>)}
+        {folders.length === 0 && <small>Agrupa aquí tus workflows.</small>}
+      </nav>
+      <div className="automation-library-content">
+        {visibleItems.length ? <div className="automation-list-panel"><div className="automation-list-columns"><div><span>Workflow</span><span>Estado</span><span>Borrador</span><span>Última actualización</span><span /></div><span>Carpeta</span></div>{visibleItems.map((item) => <div className="automation-list-row" key={item.id}>
+          <button type="button" className="automation-list-row-open" onClick={() => void openWorkflow(item.id)}><span className="automation-list-name"><i><Icon name="workflow" size={17} /></i><strong>{item.name}</strong></span><span><b className="automation-draft-label">{item.publishedRevision === item.draftRevision ? `Publicado · v${item.publishedRevision}` : item.publishedRevision === null ? 'Borrador' : `Borrador · publicado v${item.publishedRevision}`}</b></span><span>v{item.draftRevision}</span><span>{new Date(item.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span><Icon name="arrow" size={16} /></button>
+          <div className="automation-folder-action"><button type="button" className="automation-folder-action-trigger" aria-label={`Mover ${item.name} a una carpeta`} aria-expanded={folderMenuWorkflowId === item.id} onClick={() => setFolderMenuWorkflowId((current) => current === item.id ? null : item.id)} disabled={movingWorkflowId === item.id}><Icon name="workflow" size={15} /><span>{movingWorkflowId === item.id ? 'Moviendo…' : 'Carpeta'}</span><Icon name="chevron" size={14} /></button>
+            {folderMenuWorkflowId === item.id && <div className="automation-folder-menu" role="menu" aria-label={`Mover ${item.name} a una carpeta`}><button type="button" role="menuitem" aria-current={item.folderId == null ? 'true' : undefined} onClick={() => void moveWorkflow(item.id, null)}>Sin carpeta</button>{folders.map((folder) => <button type="button" role="menuitem" key={folder.id} aria-current={item.folderId === folder.id ? 'true' : undefined} onClick={() => void moveWorkflow(item.id, folder.id)}>{folder.name}</button>)}</div>}
+          </div>
+        </div>)}</div> : <div className="automation-empty automation-library-empty"><span className="automation-empty-mark"><Icon name={workflowSearch ? 'search' : 'workflow'} size={22} /></span><h2>{query ? 'No encontramos automatizaciones' : selectedFolderId === 'all' ? 'Empieza con un borrador' : 'Esta carpeta está vacía'}</h2><p>{query ? `No hay resultados para «${query}». Prueba otro nombre o limpia la búsqueda.` : selectedFolderId === 'all' ? 'Construye un workflow en el canvas y guárdalo para continuar después.' : 'Mueve una automatización aquí desde su menú de carpeta.'}</p>{!query && selectedFolderId === 'all' && <button className="primary" onClick={() => setShowCreate(true)}><Icon name="plus" size={15} /> Crear automatización</button>}{query && <button type="button" className="secondary" onClick={() => setWorkflowSearch('')}>Limpiar búsqueda</button>}</div>}
+      </div>
+    </div>}
     {showCreate && <div className="automation-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false) }}><section className="automation-create-dialog" role="dialog" aria-modal="true" aria-labelledby="automation-create-title"><button className="automation-dialog-close" aria-label="Cerrar" onClick={() => setShowCreate(false)}>×</button><p className="eyebrow">NUEVO WORKFLOW</p><h2 id="automation-create-title">Crea un borrador</h2><p>Ponle un nombre y abre el canvas para conectar su primer trigger.</p><form onSubmit={(event) => void createWorkflow(event)}><label htmlFor="automation-create-name">Nombre</label><input id="automation-create-name" value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} maxLength={120} required autoFocus placeholder="Ej. Seguimiento de mensajes entrantes" /><div><button type="button" className="secondary" onClick={() => setShowCreate(false)}>Cancelar</button><button className="primary" disabled={saving || !nameDraft.trim()}>{saving ? 'Creando…' : 'Crear borrador'}</button></div></form></section></div>}
+    {showCreateFolder && <div className="automation-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !creatingFolder) setShowCreateFolder(false) }}><section className="automation-create-dialog" role="dialog" aria-modal="true" aria-labelledby="automation-folder-title"><button className="automation-dialog-close" aria-label="Cerrar" onClick={() => !creatingFolder && setShowCreateFolder(false)}>×</button><p className="eyebrow">ORGANIZA WORKFLOWS</p><h2 id="automation-folder-title">Nueva carpeta</h2><p>Crea una carpeta para agrupar automatizaciones de este dealer.</p><form onSubmit={(event) => void createAutomationFolder(event)}><label htmlFor="automation-folder-name">Nombre</label><input id="automation-folder-name" value={folderNameDraft} onChange={(event) => setFolderNameDraft(event.target.value)} maxLength={60} required autoFocus placeholder="Ej. Seguimiento de leads" /><div><button type="button" className="secondary" onClick={() => setShowCreateFolder(false)} disabled={creatingFolder}>Cancelar</button><button className="primary" disabled={creatingFolder || !folderNameDraft.trim()}>{creatingFolder ? 'Creando…' : 'Crear carpeta'}</button></div></form></section></div>}
   </section>
 }

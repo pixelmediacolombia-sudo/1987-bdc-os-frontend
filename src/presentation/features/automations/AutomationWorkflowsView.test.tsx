@@ -6,7 +6,7 @@ import type { WorkflowDefinition, WorkflowRecord } from '../../../domain/automat
 import { createWorkflowNode, NODE_WIDTH, nodeHeight } from './automation-workflow-editor.helpers'
 
 const mocks = vi.hoisted(() => ({
-  listDealers: vi.fn(), listConversationAssignees: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), saveDraft: vi.fn(), publish: vi.fn(),
+  listDealers: vi.fn(), listConversationAssignees: vi.fn(), list: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), moveToFolder: vi.fn(), get: vi.fn(), create: vi.fn(), saveDraft: vi.fn(), publish: vi.fn(),
   listRuns: vi.fn(), cancelRun: vi.fn(), retryRun: vi.fn(), replayRun: vi.fn(),
 }))
 
@@ -14,7 +14,7 @@ afterEach(cleanup)
 
 vi.mock('../../../core/container', () => ({ appServices: {
   contacts: { listDealers: mocks.listDealers, listConversationAssignees: mocks.listConversationAssignees },
-  automationWorkflows: { list: mocks.list, get: mocks.get, create: mocks.create, saveDraft: mocks.saveDraft, publish: mocks.publish, listRuns: mocks.listRuns, cancelRun: mocks.cancelRun, retryRun: mocks.retryRun, replayRun: mocks.replayRun },
+  automationWorkflows: { list: mocks.list, listFolders: mocks.listFolders, createFolder: mocks.createFolder, moveToFolder: mocks.moveToFolder, get: mocks.get, create: mocks.create, saveDraft: mocks.saveDraft, publish: mocks.publish, listRuns: mocks.listRuns, cancelRun: mocks.cancelRun, retryRun: mocks.retryRun, replayRun: mocks.replayRun },
 } }))
 
 function blankRecord(name: string): WorkflowRecord {
@@ -29,6 +29,9 @@ describe('automation workflow canvas', () => {
     mocks.listDealers.mockResolvedValue([{ id: '30000000-0000-4000-8000-000000000001', name: 'Stafford Motors' }])
     mocks.listConversationAssignees.mockResolvedValue([{ id: '30000000-0000-4000-8000-000000000002', displayName: 'Ana Asesora' }])
     mocks.list.mockResolvedValue([])
+    mocks.listFolders.mockResolvedValue([])
+    mocks.createFolder.mockImplementation(async (_dealerId: string, name: string) => ({ id: 'folder-1', name, workflowCount: 0 }))
+    mocks.moveToFolder.mockResolvedValue(undefined)
     mocks.listRuns.mockResolvedValue([])
     mocks.cancelRun.mockResolvedValue({ run: { id: 'run-1', status: 'cancelled', generation: 1 } })
     mocks.retryRun.mockResolvedValue({ run: { id: 'run-1', status: 'queued', generation: 1 } })
@@ -67,6 +70,46 @@ describe('automation workflow canvas', () => {
     expect(await screen.findByText('Publicado · v2')).toBeTruthy()
     expect(screen.getByText('Borrador · publicado v2')).toBeTruthy()
     expect(screen.getByText('Borrador', { selector: 'b' })).toBeTruthy()
+  })
+
+  it('filters automation names from the page search field', async () => {
+    mocks.list.mockResolvedValue([
+      { id: 'workflow-1', name: 'Seguimiento de leads', draftRevision: 2, publishedRevision: 2, updatedAt: '2026-11-30T12:00:00.000Z' },
+      { id: 'workflow-2', name: 'Confirmación de citas', draftRevision: 1, publishedRevision: null, updatedAt: '2026-11-30T12:00:00.000Z' },
+    ])
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+
+    const search = await screen.findByRole('textbox', { name: 'Buscar automatizaciones' })
+    await user.type(search, 'CITAS')
+    expect(screen.getByText('Confirmación de citas')).toBeTruthy()
+    expect(screen.queryByText('Seguimiento de leads')).toBeNull()
+  })
+
+  it('creates a dealer folder and selects it in the folder rail', async () => {
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Nueva carpeta' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Seguimiento')
+    await user.click(screen.getByRole('button', { name: 'Crear carpeta' }))
+
+    expect((await screen.findByRole('status')).textContent).toContain('Carpeta «Seguimiento» creada.')
+    expect(mocks.createFolder).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001', 'Seguimiento')
+    expect(screen.getByRole('button', { name: /Seguimiento0/ })).toBeTruthy()
+  })
+
+  it('moves a workflow into a folder and reports the persisted change', async () => {
+    mocks.list.mockResolvedValue([{ id: 'workflow-1', name: 'Seguimiento de leads', folderId: null, draftRevision: 2, publishedRevision: null, updatedAt: '2026-11-30T12:00:00.000Z' }])
+    mocks.listFolders.mockResolvedValue([{ id: 'folder-1', name: 'Prospectos', workflowCount: 0 }])
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Mover Seguimiento de leads a una carpeta' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Prospectos' }))
+
+    await waitFor(() => expect(mocks.moveToFolder).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001', 'workflow-1', 'folder-1'))
+    expect((await screen.findByRole('status')).textContent).toContain('«Seguimiento de leads» se movió a «Prospectos».')
+    await user.click(screen.getByRole('button', { name: /Prospectos1/ }))
+    expect(screen.getByText('Seguimiento de leads')).toBeTruthy()
   })
 
   it('explains the selected trigger event and updates the explanation when it changes', async () => {
