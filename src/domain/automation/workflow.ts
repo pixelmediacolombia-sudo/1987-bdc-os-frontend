@@ -6,7 +6,7 @@ export const AUTOMATION_EVENTS = [
 
 export type AutomationEvent = typeof AUTOMATION_EVENTS[number]
 export type WorkflowFolder = { id: string; name: string; workflowCount: number }
-export type WorkflowNodeType = 'trigger.event' | 'condition.if' | 'condition.switch' | 'conversation.evaluate_messages' | 'conversation.classify_intent' | 'flow.wait' | 'opportunity.update_stage' | 'opportunity.assign' | 'appointment.update_status' | 'contact.manage_tag' | 'contact.update_field' | 'task.create' | 'conversation.assign' | 'conversation.update_read_status' | 'flow.end'
+export type WorkflowNodeType = 'trigger.event' | 'condition.if' | 'condition.switch' | 'conversation.evaluate_messages' | 'conversation.classify_intent' | 'flow.wait' | 'opportunity.update_stage' | 'opportunity.assign' | 'appointment.update_status' | 'contact.manage_tag' | 'contact.update_field' | 'task.create' | 'conversation.assign' | 'conversation.update_read_status' | 'notification.create' | 'message.send' | 'flow.end'
 export type ConditionField = 'event.type' | 'event.origin' | 'contact.source' | 'message.channel' | 'conversation.status' | 'opportunity.stage' | 'appointment.status'
 const CONDITION_FIELDS: ConditionField[] = ['event.type', 'event.origin', 'contact.source', 'message.channel', 'conversation.status', 'opportunity.stage', 'appointment.status']
 export type ConditionOperator = 'equals' | 'not_equals' | 'contains' | 'is_empty' | 'is_not_empty'
@@ -25,6 +25,8 @@ export type WorkflowNode =
   | { id: string; type: 'task.create'; position: { x: number; y: number }; config: { title: string; description?: string; assignedUserId: string | null; dueInHours: number } }
   | { id: string; type: 'conversation.assign'; position: { x: number; y: number }; config: { assignedUserId: string | null } }
   | { id: string; type: 'conversation.update_read_status'; position: { x: number; y: number }; config: { isRead: boolean } }
+  | { id: string; type: 'notification.create'; position: { x: number; y: number }; config: { recipientUserId: string; title: string; body: string } }
+  | { id: string; type: 'message.send'; position: { x: number; y: number }; config: { body: string } }
   | { id: string; type: 'flow.end'; position: { x: number; y: number }; config: { outcome: 'complete' | 'stop' } }
 export type WorkflowEdge = { id: string; source: string; sourcePort: 'next' | 'true' | 'false' | 'default' | `case:${string}`; target: string; targetPort: 'in' }
 export type WorkflowDefinition = { schemaVersion: 1; name: string; nodes: WorkflowNode[]; edges: WorkflowEdge[] }
@@ -105,6 +107,8 @@ export function validateWorkflow(definition: WorkflowDefinition): WorkflowIssue[
     if (node.type === 'conversation.assign' && node.config.assignedUserId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(node.config.assignedUserId)) issues.push({ code: 'invalid_node', message: 'Elige un asesor activo del dealer o deja la conversación sin asignar.', nodeId: node.id })
     if (node.type === 'conversation.update_read_status' && typeof node.config.isRead !== 'boolean') issues.push({ code: 'invalid_node', message: 'Elige si la conversación quedará leída o no leída.', nodeId: node.id })
     if (node.type === 'task.create' && (node.config.title.trim().length < 2 || node.config.title.trim().length > 160 || (node.config.description?.length ?? 0) > 1000 || (node.config.assignedUserId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(node.config.assignedUserId)) || !Number.isInteger(node.config.dueInHours) || node.config.dueInHours < 1 || node.config.dueInHours > 8760)) issues.push({ code: 'invalid_node', message: 'Configura título, responsable del dealer y vencimiento entre 1 hora y un año.', nodeId: node.id })
+    if (node.type === 'notification.create' && (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(node.config.recipientUserId) || node.config.title.trim().length < 2 || node.config.title.trim().length > 120 || node.config.body.trim().length < 1 || node.config.body.trim().length > 1000)) issues.push({ code: 'invalid_node', message: 'Elige un usuario activo y configura un título (2–120 caracteres) y un aviso (hasta 1.000 caracteres).', nodeId: node.id })
+    if (node.type === 'message.send' && (node.config.body.trim().length < 1 || node.config.body.trim().length > 1000)) issues.push({ code: 'invalid_node', message: 'Escribe un mensaje sandbox de hasta 1.000 caracteres.', nodeId: node.id })
     if (ins.length > 1) issues.push({ code: 'multiple_incoming', message: 'Un nodo admite una sola entrada.', nodeId: node.id })
     if (node.type === 'condition.if' || node.type === 'conversation.classify_intent') for (const port of ['true', 'false'] as const) {
       if (outs.filter((edge) => edge.sourcePort === port).length !== 1) issues.push({ code: 'missing_branch', message: `Conecta la salida ${port === 'true' ? 'Verdadero' : 'Falso'}.`, nodeId: node.id })
@@ -147,6 +151,8 @@ export function validateWorkflow(definition: WorkflowDefinition): WorkflowIssue[
   if (messageClassificationNodes.length && (!trigger || !['message.received', 'message.sent', 'conversation.assigned', 'conversation.status_changed'].includes(trigger.config.eventType))) {
     for (const node of messageClassificationNodes) issues.push({ code: 'invalid_node', message: 'La clasificación requiere un trigger de mensaje o conversación.', nodeId: node.id })
   }
+  const messageSendNodes = definition.nodes.filter((node) => node.type === 'message.send')
+  if (messageSendNodes.length && (!trigger || trigger.config.eventType !== 'message.received')) for (const node of messageSendNodes) issues.push({ code: 'invalid_node', message: 'El mensaje sandbox requiere el trigger de mensaje entrante.', nodeId: node.id })
   const opportunityActions = definition.nodes.filter((node) => node.type === 'opportunity.assign')
   if (opportunityActions.length && (!trigger || !['opportunity.created', 'opportunity.stage_changed', 'opportunity.assigned', 'opportunity.archived', 'opportunity.restored', 'opportunity.next_action_changed'].includes(trigger.config.eventType))) {
     for (const node of opportunityActions) issues.push({ code: 'invalid_node', message: 'La asignación requiere un trigger de oportunidad.', nodeId: node.id })

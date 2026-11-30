@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<AutomationRunStatus, string> = {
 const STEP_LABELS: Record<AutomationRunStep['status'], string> = { running: 'Procesando', succeeded: 'Completado', failed: 'Fallido', cancelled: 'Cancelado' }
 const NODE_LABELS: Record<AutomationRunStep['nodeType'], string> = {
   'trigger.event': 'Trigger de evento', 'condition.if': 'Condición IF', 'condition.switch': 'Condición Switch', 'conversation.evaluate_messages': 'Evaluar mensajes', 'conversation.classify_intent': 'Clasificar intención con IA', 'flow.wait': 'Esperar',
-  'opportunity.update_stage': 'Cambiar etapa', 'opportunity.assign': 'Asignar oportunidad', 'appointment.update_status': 'Cambiar estado de cita', 'contact.manage_tag': 'Gestionar etiqueta', 'contact.update_field': 'Actualizar campo', 'task.create': 'Crear tarea', 'conversation.assign': 'Asignar conversación', 'conversation.update_read_status': 'Cambiar estado de lectura', 'flow.end': 'Fin de ruta',
+  'opportunity.update_stage': 'Cambiar etapa', 'opportunity.assign': 'Asignar oportunidad', 'appointment.update_status': 'Cambiar estado de cita', 'contact.manage_tag': 'Gestionar etiqueta', 'contact.update_field': 'Actualizar campo', 'task.create': 'Crear tarea', 'conversation.assign': 'Asignar conversación', 'conversation.update_read_status': 'Cambiar estado de lectura', 'notification.create': 'Aviso interno', 'message.send': 'Enviar mensaje sandbox', 'flow.end': 'Fin de ruta',
 }
 
 export default function AutomationRunHistory({ dealerId, workflowId }: Props) {

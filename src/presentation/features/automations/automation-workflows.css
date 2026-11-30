@@ -100,7 +100,7 @@
 .automation-switch-default{display:block;margin:0 0 14px;color:#77818d;line-height:1.45}
 .automation-library-toolbar{align-items:center;justify-content:flex-start;gap:10px;margin:0 0 14px;padding:0 0 14px;border:0;border-bottom:1px solid #e1e5eb;border-radius:0;background:transparent}
 .automation-library-search{width:min(420px,100%)}
-.automation-create-folder-button{min-height:40px}
+.automation-create-folder-button{min-height:40px;align-self:flex-end}
 .automation-library-layout{grid-template-columns:220px minmax(0,1fr);gap:16px}
 .automation-folder-nav{gap:4px;padding:12px;border-radius:9px}
 .automation-folder-nav>button{min-height:40px}
@@ -138,16 +138,17 @@
 .automation-list-columns>div{display:grid;grid-template-columns:minmax(0,1fr) 132px 72px 150px 38px;gap:12px;align-items:center;min-height:43px}
 .automation-folder-row{display:grid;grid-template-columns:minmax(0,1fr) 132px 72px 150px 38px;gap:12px;align-items:center;width:100%;min-height:62px;padding:0 14px;border:0;border-bottom:1px solid #edf0f3;background:#fff;color:#424b57;text-align:left;font:inherit;cursor:pointer}
 .automation-folder-row:hover{background:#f8f9fa}
+.automation-folder-not-applicable{color:#687382;font-size:12px;font-weight:500;text-align:left}
 .automation-folder-draft-count{color:#596474;font-size:12px;font-variant-numeric:tabular-nums}
 .automation-folder-updated{color:#596474;font-size:12px}
 .automation-library-item-name{display:flex;align-items:center;gap:12px;min-width:0}
 .automation-library-item-name strong{overflow:hidden;color:#222a35;font-size:14px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
 .automation-folder-row .automation-folder-emoji{font-size:20px}
-.automation-list-row{display:grid;grid-template-columns:minmax(0,1fr) 38px;gap:0;padding:0 10px 0 14px}
-.automation-list-row-open{display:grid;grid-template-columns:minmax(0,1fr) 132px 72px 150px;gap:12px;align-items:center;min-height:62px;padding:0;border:0;background:transparent;text-align:left;color:#424b57;font:inherit;cursor:pointer}
+.automation-list-row{display:block;position:relative;padding:0 14px}
+.automation-list-row-open{display:grid;width:100%;grid-template-columns:minmax(0,1fr) 132px 72px 150px 38px;gap:12px;align-items:center;min-height:62px;padding:0;border:0;background:transparent;text-align:left;color:#424b57;font:inherit;cursor:pointer}
 .automation-list-row-open:hover{background:transparent}
 .automation-list-row-open>svg{display:none}
-.automation-folder-action{position:relative;display:grid;place-items:center}
+.automation-folder-action{position:absolute;top:0;right:14px;z-index:1;display:grid;width:38px;height:100%;place-items:center}
 .automation-folder-action-trigger{display:grid;place-items:center;width:32px;min-height:32px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#596474;cursor:pointer}
 .automation-folder-action-trigger:hover,.automation-folder-action-trigger[aria-expanded=true]{border-color:#dfe3e8;background:#f6f7f8;color:#17191c}
 .automation-folder-action-trigger.has-folder{color:#17191c}
@@ -157,5 +158,15 @@
 .automation-folder-menu>button{display:flex;align-items:center;gap:7px;width:100%;min-height:34px;padding:0 9px;border:0;border-radius:5px;background:#fff;color:#343a44;text-align:left;white-space:nowrap;font:inherit;font-size:12px;cursor:pointer}
 .automation-folder-menu>button:hover,.automation-folder-menu>button[aria-current=true]{background:#f1f3f5}
 .automation-folder-menu .automation-folder-emoji{filter:grayscale(1) brightness(.12)}
-@media(max-width:1100px){.automation-list-columns>div,.automation-folder-row{grid-template-columns:minmax(0,1fr) 108px 58px 110px 34px;gap:8px}.automation-list-row-open{grid-template-columns:minmax(0,1fr) 108px 58px 110px;gap:8px}}
-@media(max-width:760px){.automation-list-columns{display:none}.automation-folder-row{display:flex;min-height:54px;padding:0 12px}.automation-list-row{grid-template-columns:minmax(0,1fr) 36px;padding:0 8px 0 12px}.automation-list-row-open{grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:58px}.automation-list-row-open>span:nth-child(3),.automation-list-row-open>span:nth-child(4){display:none}.automation-list-row-open .automation-list-name{gap:7px}.automation-list-row-open .automation-draft-label{font-size:9px}.automation-folder-action-trigger{width:30px;min-height:30px}}
+@media(max-width:1100px){.automation-list-columns>div,.automation-folder-row,.automation-list-row-open{grid-template-columns:minmax(0,1fr) 108px 58px 110px 34px;gap:8px}.automation-list-columns{padding:0 10px}.automation-folder-row,.automation-list-row{padding-right:10px;padding-left:10px}.automation-folder-action{right:10px;width:34px}}
+@media(max-width:760px){.automation-list-columns{display:none}.automation-folder-row{display:flex;min-height:54px;padding:0 12px}.automation-list-row{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:8px;padding:0 8px 0 12px}.automation-list-row-open{width:auto;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:58px}.automation-list-row-open>span:nth-child(3),.automation-list-row-open>span:nth-child(4),.automation-list-row-open>span:nth-child(5){display:none}.automation-list-row-open .automation-list-name{gap:7px}.automation-folder-action{position:relative;right:auto;z-index:auto;width:auto;height:auto}.automation-folder-action-trigger{width:30px;min-height:30px}}
+.automation-list-name i{width:20px;height:20px;border:0;border-radius:0;color:#17191c}
+.automation-folder-action-trigger{opacity:0;pointer-events:none;transition:opacity .14s ease}
+.automation-list-row:hover .automation-folder-action-trigger,.automation-list-row:focus-within .automation-folder-action-trigger,.automation-folder-action-trigger:focus-visible,.automation-folder-action-trigger[aria-expanded=true]{opacity:1;pointer-events:auto}
+@media(hover:none){.automation-folder-action-trigger{opacity:1;pointer-events:auto}}
+.automation-list-version,.automation-list-updated{color:#596474;font-size:12px;font-weight:400;line-height:1.35;font-variant-numeric:tabular-nums}
+.automation-list-row-open .automation-draft-label{transform:translateX(-8px)}
+.automation-folder-row,.automation-list-row,.automation-list-row:last-child{border-bottom:1px solid #e1e5eb}
+.automation-library-search>div{height:40px;box-sizing:border-box}
+.automation-create-folder-button{height:40px;min-height:40px;align-self:flex-end;box-sizing:border-box}
+.automation-list-version{display:block;visibility:visible;min-height:1em;text-align:left}

@@ -57,6 +57,8 @@ export const NODE_PALETTE: Array<{ type: WorkflowNodeType; title: string; descri
   { type: 'task.create', title: 'Crear tarea', description: 'Crear seguimiento para el contacto del evento', symbol: '✓', tone: 'condition' },
   { type: 'conversation.assign', title: 'Asignar conversación', description: 'Elegir un asesor activo del dealer', symbol: '↔', tone: 'condition' },
   { type: 'conversation.update_read_status', title: 'Actualizar estado de lectura', description: 'Marcar la conversación leída o no leída', symbol: '◉', tone: 'condition' },
+  { type: 'notification.create', title: 'Aviso interno', description: 'Notificar a un usuario activo de este dealer', symbol: '!', tone: 'condition' },
+  { type: 'message.send', title: 'Enviar mensaje (sandbox)', description: 'Simular una respuesta segura en local', symbol: '↗', tone: 'condition' },
   { type: 'flow.end', title: 'Fin', description: 'Cierra una ruta', symbol: '■', tone: 'end' },
 ]
 
@@ -88,6 +90,8 @@ export function createWorkflowNode(type: WorkflowNodeType, index: number): Workf
     case 'task.create': return { id, type, position: position(), config: { title: '', description: '', assignedUserId: null, dueInHours: 24 } }
     case 'conversation.assign': return { id, type, position: position(), config: { assignedUserId: null } }
     case 'conversation.update_read_status': return { id, type, position: position(), config: { isRead: true } }
+    case 'notification.create': return { id, type, position: position(), config: { recipientUserId: '', title: '', body: '' } }
+    case 'message.send': return { id, type, position: position(), config: { body: '' } }
     case 'flow.end': return { id, type, position: position(), config: { outcome: 'complete' } }
   }
 }
@@ -107,6 +111,8 @@ export function nodeTitle(node: WorkflowNode): string {
   if (node.type === 'task.create') return 'Crear tarea de seguimiento'
   if (node.type === 'conversation.assign') return 'Asignar conversación'
   if (node.type === 'conversation.update_read_status') return node.config.isRead ? 'Marcar conversación leída' : 'Marcar conversación no leída'
+  if (node.type === 'notification.create') return 'Enviar aviso interno'
+  if (node.type === 'message.send') return 'Enviar mensaje sandbox'
   return 'Fin de ruta'
 }
 

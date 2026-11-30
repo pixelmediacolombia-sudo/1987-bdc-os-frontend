@@ -46,7 +46,7 @@ describe('automation workflow canvas', () => {
   })
 
   it('places a large workflow graph without overlapping its node cards', () => {
-    const types = ['trigger.event', 'condition.if', 'condition.switch', 'conversation.evaluate_messages', 'conversation.classify_intent', 'flow.wait', 'contact.manage_tag', 'contact.update_field', 'task.create', 'opportunity.assign', 'opportunity.update_stage', 'appointment.update_status', 'conversation.assign', 'conversation.update_read_status', 'flow.end'] as const
+    const types = ['trigger.event', 'condition.if', 'condition.switch', 'conversation.evaluate_messages', 'conversation.classify_intent', 'flow.wait', 'contact.manage_tag', 'contact.update_field', 'task.create', 'opportunity.assign', 'opportunity.update_stage', 'appointment.update_status', 'conversation.assign', 'conversation.update_read_status', 'notification.create', 'flow.end'] as const
     const nodes = types.map((type, index) => createWorkflowNode(type, index))
 
     nodes.forEach((node, index) => nodes.slice(index + 1).forEach((other) => {
@@ -240,6 +240,59 @@ describe('automation workflow canvas', () => {
     await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalledTimes(1))
     const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
     expect(savedDefinition.nodes.find((node) => node.type === 'task.create')?.config).toEqual({ title: 'Llamar al contacto', description: 'Confirmar que recibió la información', assignedUserId: '30000000-0000-4000-8000-000000000002', dueInHours: 48 })
+  })
+
+  it('configures and connects an internal notification action', async () => {
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Avisar al asesor')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /Evento que inicia el workflow/ }), 'contact.created')
+    await user.click(screen.getByRole('button', { name: /Aviso interno/ }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Destinatario del aviso' }), '30000000-0000-4000-8000-000000000002')
+    await user.type(screen.getByRole('textbox', { name: 'Título del aviso' }), 'Nuevo contacto')
+    await user.type(screen.getByRole('textbox', { name: 'Texto del aviso' }), 'Revisar el contacto recién creado')
+    await user.click(screen.getByRole('button', { name: /FinCierra una ruta/ }))
+    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Evento de CRM' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada de Enviar aviso interno' }))
+    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Enviar aviso interno' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada de Fin de ruta' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalledTimes(1))
+    const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
+    expect(savedDefinition.nodes.find((node) => node.type === 'notification.create')?.config).toEqual({
+      recipientUserId: '30000000-0000-4000-8000-000000000002',
+      title: 'Nuevo contacto',
+      body: 'Revisar el contacto recién creado',
+    })
+    expect(savedDefinition.edges).toHaveLength(2)
+  })
+
+  it('configures a sandbox-only outbound message action', async () => {
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Respuesta segura local')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /Evento que inicia el workflow/ }), 'message.received')
+    await user.click(screen.getByRole('button', { name: /Enviar mensaje \(sandbox\)/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Texto del mensaje sandbox' }), 'Hola, te ayudamos desde el CRM local.')
+    expect(screen.getByText(/No envía a Meta/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /FinCierra una ruta/ }))
+    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Evento de CRM' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada de Enviar mensaje sandbox' }))
+    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Enviar mensaje sandbox' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada de Fin de ruta' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalledTimes(1))
+    const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
+    expect(savedDefinition.nodes.find((node) => node.type === 'message.send')?.config).toEqual({ body: 'Hola, te ayudamos desde el CRM local.' })
+    expect(savedDefinition.edges).toHaveLength(2)
   })
 
   it('creates a draft, connects an IF branch graph, and saves its definition', async () => {

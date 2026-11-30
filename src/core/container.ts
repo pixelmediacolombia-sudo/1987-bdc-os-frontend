@@ -22,6 +22,7 @@ import { HttpOpportunityRepository } from '../infrastructure/opportunities/http-
 import { HttpAppointmentRepository } from '../infrastructure/appointments/http-appointment-repository'
 import { HttpAutomationWorkflowRepository } from '../infrastructure/automations/http-automation-workflow-repository'
 import { HttpTaskRepository } from '../infrastructure/tasks/http-task-repository'
+import { HttpNotificationRepository } from '../infrastructure/notifications/http-notification-repository'
 
 const http = new HttpClient('/backend')
 const authRepository = new HttpAuthRepository(http)
@@ -35,6 +36,7 @@ const opportunityRepository = new HttpOpportunityRepository(http)
 const appointmentRepository = new HttpAppointmentRepository(http)
 const automationWorkflowRepository = new HttpAutomationWorkflowRepository(http)
 const taskRepository = new HttpTaskRepository(http)
+const notificationRepository = new HttpNotificationRepository(http)
 
 export const appServices = {
   auth: {
@@ -98,5 +100,9 @@ export const appServices = {
   tasks: {
     list: (dealerId: string, status: import('../domain/task/task').TaskStatus | 'all' = 'all') => taskRepository.list(dealerId, status),
     updateStatus: (dealerId: string, taskId: string, status: import('../domain/task/task').TaskStatus) => taskRepository.updateStatus(dealerId, taskId, status),
+  },
+  notifications: {
+    list: () => notificationRepository.list(),
+    markRead: (notification: import('../domain/notification/notification').NotificationRecord) => notificationRepository.markRead(notification),
   },
 }

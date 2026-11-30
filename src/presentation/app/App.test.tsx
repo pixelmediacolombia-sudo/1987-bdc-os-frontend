@@ -48,6 +48,7 @@ beforeEach(() => {
     const url = String(input)
     if (url.endsWith('/auth/session')) return Promise.resolve(jsonResponse({ authenticated: true, user: localUser }))
     if (url.endsWith('/auth/contacts/dealers')) return Promise.resolve(jsonResponse({ dealers: [localDealer] }))
+    if (url.endsWith('/auth/notifications')) return Promise.resolve(jsonResponse({ notifications: [] }))
     if (url.includes('/auth/dashboard?')) return Promise.resolve(jsonResponse(dashboardData))
     if (url.includes('/auth/opportunities/stages?')) return Promise.resolve(jsonResponse({ stages: opportunityStages }))
     if (url.includes('/auth/opportunities?')) return Promise.resolve(jsonResponse({ opportunities: [] }))
@@ -127,6 +128,7 @@ describe('BDC OS CRM first screen', () => {
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = String(input)
       if (url.endsWith('/auth/contacts/dealers')) return Promise.resolve(jsonResponse({ dealers: [{ id: 'dealer-1', name: 'Dealer de prueba' }] }))
+      if (url.endsWith('/auth/notifications')) return Promise.resolve(jsonResponse({ notifications: [] }))
       if (url.includes('/auth/dashboard?')) return Promise.resolve(jsonResponse(dashboardData))
       if (url.includes('/auth/contacts/contact-1?')) return Promise.resolve(jsonResponse({ contact: { ...contact, activities: [], conversations: [{ id: 'conversation-1', channel: 'messenger', owner: null, state: 'open', lastActivity: contact.lastActivity, messages: [{ id: 'message-1', direction: 'inbound', senderType: 'contact', content: 'Consulta sintética de prueba', createdAt: contact.lastActivity }] }] } }))
       if (url.includes('/auth/contacts?')) return Promise.resolve(jsonResponse({ contacts: [contact], total: 1, limit: 25, offset: 0 }))
