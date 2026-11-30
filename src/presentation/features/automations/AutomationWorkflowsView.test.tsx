@@ -43,7 +43,7 @@ describe('automation workflow canvas', () => {
   })
 
   it('places a large workflow graph without overlapping its node cards', () => {
-    const types = ['trigger.event', 'condition.if', 'condition.switch', 'flow.wait', 'contact.manage_tag', 'contact.update_field', 'task.create', 'opportunity.assign', 'opportunity.update_stage', 'appointment.update_status', 'conversation.assign', 'conversation.update_read_status', 'flow.end'] as const
+    const types = ['trigger.event', 'condition.if', 'condition.switch', 'conversation.evaluate_messages', 'conversation.classify_intent', 'flow.wait', 'contact.manage_tag', 'contact.update_field', 'task.create', 'opportunity.assign', 'opportunity.update_stage', 'appointment.update_status', 'conversation.assign', 'conversation.update_read_status', 'flow.end'] as const
     const nodes = types.map((type, index) => createWorkflowNode(type, index))
 
     nodes.forEach((node, index) => nodes.slice(index + 1).forEach((other) => {
@@ -238,6 +238,35 @@ describe('automation workflow canvas', () => {
     const switchNode = savedDefinition.nodes.find((node) => node.type === 'condition.switch')
     expect(switchNode?.type === 'condition.switch' ? switchNode.config.cases.map((item) => item.value) : []).toEqual(['whatsapp', 'messenger'])
     expect(savedDefinition.edges.filter((edge) => edge.sourcePort.startsWith('case:') || edge.sourcePort === 'default')).toHaveLength(3)
+  })
+
+  it('configures a bounded message search with true and false routes', async () => {
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Buscar intención de financiación')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
+    await user.click(screen.getByRole('button', { name: /Evaluar mensajes/ }))
+    await user.click(screen.getByRole('button', { name: 'Seleccionar Evaluar mensajes de conversación' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Alcance de búsqueda' }), 'recent')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Operador de búsqueda de mensajes' }), 'contains')
+    await user.type(screen.getByRole('textbox', { name: 'Texto a evaluar en mensajes' }), 'financiación')
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Máximo de mensajes' }), { target: { value: '8' } })
+    await user.click(screen.getAllByRole('button', { name: /FinCierra una ruta/ })[0]!)
+    await user.click(screen.getByRole('button', { name: /FinCierra una ruta/ }))
+    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Evento de CRM' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada de Evaluar mensajes de conversación' }))
+    await user.click(screen.getByRole('button', { name: 'Salida verdadero' }))
+    await user.click(screen.getAllByRole('button', { name: 'Entrada de Fin de ruta' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Salida falso' }))
+    await user.click(screen.getAllByRole('button', { name: 'Entrada de Fin de ruta' })[1]!)
+    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalledTimes(1))
+    const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
+    expect(savedDefinition.nodes.find((node) => node.type === 'conversation.evaluate_messages')?.config).toEqual({ source: 'recent', operator: 'contains', text: 'financiación', maxMessages: 8 })
+    expect(savedDefinition.edges.filter((edge) => edge.sourcePort === 'true' || edge.sourcePort === 'false')).toHaveLength(2)
   })
 
   it('configures and saves the real opportunity stage action node', async () => {

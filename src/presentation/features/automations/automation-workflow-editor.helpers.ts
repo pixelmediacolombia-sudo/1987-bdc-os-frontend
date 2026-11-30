@@ -46,6 +46,8 @@ export const NODE_PALETTE: Array<{ type: WorkflowNodeType; title: string; descri
   { type: 'trigger.event', title: 'Trigger de evento', description: 'Entrada del workflow', symbol: '↳', tone: 'trigger' },
   { type: 'condition.if', title: 'Condición IF', description: 'Rutas verdadero / falso', symbol: '◇', tone: 'condition' },
   { type: 'condition.switch', title: 'Condición Switch', description: 'Rutas por valor y una salida por defecto', symbol: '⑂', tone: 'condition' },
+  { type: 'conversation.evaluate_messages', title: 'Evaluar mensajes', description: 'Buscar texto en el último mensaje o historial reciente', symbol: '⌕', tone: 'condition' },
+  { type: 'conversation.classify_intent', title: 'Clasificar intención con IA', description: 'Responder una pregunta sí/no con hasta 5 mensajes recientes', symbol: '✳', tone: 'condition' },
   { type: 'flow.wait', title: 'Esperar', description: 'Pausa y reanuda el workflow', symbol: '◷', tone: 'condition' },
   { type: 'opportunity.update_stage', title: 'Cambiar etapa', description: 'Actualizar oportunidad del evento', symbol: '↗', tone: 'condition' },
   { type: 'opportunity.assign', title: 'Asignar oportunidad', description: 'Elegir un asesor activo para la oportunidad', symbol: '↔', tone: 'condition' },
@@ -75,6 +77,8 @@ export function createWorkflowNode(type: WorkflowNodeType, index: number): Workf
     case 'trigger.event': return { id, type, position: position(), config: { eventType: 'message.received' } }
     case 'condition.if': return { id, type, position: position(), config: { field: 'message.channel', operator: 'equals', value: 'messenger' } }
     case 'condition.switch': return { id, type, position: position(), config: { field: 'message.channel', cases: [{ id: crypto.randomUUID(), value: 'whatsapp' }, { id: crypto.randomUUID(), value: 'messenger' }] } }
+    case 'conversation.evaluate_messages': return { id, type, position: position(), config: { source: 'latest', operator: 'contains', text: '', maxMessages: 1 } }
+    case 'conversation.classify_intent': return { id, type, position: position(), config: { question: '', maxMessages: 3 } }
     case 'flow.wait': return { id, type, position: position(), config: { durationSeconds: 60 } }
     case 'opportunity.update_stage': return { id, type, position: position(), config: { stage: 'working' } }
     case 'opportunity.assign': return { id, type, position: position(), config: { assignedUserId: null } }
@@ -92,6 +96,8 @@ export function nodeTitle(node: WorkflowNode): string {
   if (node.type === 'trigger.event') return 'Evento de CRM'
   if (node.type === 'condition.if') return 'Condición IF'
   if (node.type === 'condition.switch') return 'Condición Switch'
+  if (node.type === 'conversation.evaluate_messages') return 'Evaluar mensajes de conversación'
+  if (node.type === 'conversation.classify_intent') return 'Clasificar intención con IA'
   if (node.type === 'flow.wait') return 'Esperar'
   if (node.type === 'opportunity.update_stage') return 'Cambiar etapa de oportunidad'
   if (node.type === 'opportunity.assign') return 'Asignar oportunidad'
@@ -117,13 +123,13 @@ export function nodeHeight(node: WorkflowNode): number {
 }
 
 export function outputPorts(node: WorkflowNode): Array<{ port: WorkflowEdge['sourcePort']; label: string }> {
-  if (node.type === 'condition.if') return [{ port: 'true', label: 'verdadero' }, { port: 'false', label: 'falso' }]
+  if (node.type === 'condition.if' || node.type === 'conversation.evaluate_messages' || node.type === 'conversation.classify_intent') return [{ port: 'true', label: 'verdadero' }, { port: 'false', label: 'falso' }]
   if (node.type === 'condition.switch') return [...node.config.cases.map((item) => ({ port: `case:${item.id}` as const, label: item.value || 'Caso sin valor' })), { port: 'default' as const, label: 'Por defecto' }]
   return []
 }
 
 export function outputPortOffset(node: WorkflowNode, port: WorkflowEdge['sourcePort']): number {
-  if (node.type === 'condition.if') return port === 'true' ? 103 : 122
+  if (node.type === 'condition.if' || node.type === 'conversation.evaluate_messages' || node.type === 'conversation.classify_intent') return port === 'true' ? 103 : 122
   if (node.type === 'condition.switch') return 94 + Math.max(0, outputPorts(node).findIndex((item) => item.port === port)) * 22
   return nodeHeight(node) - 20
 }

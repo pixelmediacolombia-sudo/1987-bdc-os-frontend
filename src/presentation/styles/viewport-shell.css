@@ -24,6 +24,14 @@
     overscroll-behavior: contain;
   }
 
+  .sidebar > .brand {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    flex-shrink: 0;
+    background: var(--sidebar);
+  }
+
   .main-column {
     display: flex;
     height: 100%;

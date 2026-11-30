@@ -75,6 +75,48 @@ describe('automation workflow graph validation', () => {
     expect(validateWorkflow(graph).some((issue) => issue.code === 'invalid_node' && issue.nodeId === switchId)).toBe(true)
   })
 
+  it('validates bounded message search and only permits conversation or message triggers', () => {
+    const graph = completeWorkflow()
+    const condition = graph.nodes.find((node) => node.type === 'condition.if')!
+    const searchId = '00000000-0000-4000-8000-000000000026'
+    const startEdge = graph.edges.find((edge) => edge.source === ids.trigger)!
+    startEdge.target = searchId
+    graph.nodes = graph.nodes.filter((node) => node.id !== condition.id)
+    graph.edges = graph.edges.filter((edge) => edge.source !== condition.id)
+    graph.nodes.push({ id: searchId, type: 'conversation.evaluate_messages', position: { x: 400, y: 100 }, config: { source: 'recent', operator: 'contains', text: 'financiación', maxMessages: 8 } })
+    graph.edges.push(
+      { id: '10000000-0000-4000-8000-000000000026', source: searchId, sourcePort: 'true', target: ids.yes, targetPort: 'in' },
+      { id: '10000000-0000-4000-8000-000000000027', source: searchId, sourcePort: 'false', target: ids.no, targetPort: 'in' },
+    )
+    expect(validateWorkflow(graph)).toEqual([])
+    const search = graph.nodes.find((node) => node.id === searchId)!
+    if (search.type === 'conversation.evaluate_messages') search.config.maxMessages = 21
+    expect(validateWorkflow(graph).some((issue) => issue.code === 'invalid_node' && issue.nodeId === searchId)).toBe(true)
+    if (search.type === 'conversation.evaluate_messages') search.config.maxMessages = 8
+    const triggerIndex = graph.nodes.findIndex((node) => node.type === 'trigger.event')
+    graph.nodes[triggerIndex] = { ...graph.nodes[triggerIndex]!, type: 'trigger.event', config: { eventType: 'contact.created' } }
+    expect(validateWorkflow(graph).some((issue) => issue.code === 'invalid_node' && issue.nodeId === searchId)).toBe(true)
+  })
+
+  it('validates bounded AI classification with message or conversation triggers', () => {
+    const graph = completeWorkflow()
+    const condition = graph.nodes.find((node) => node.type === 'condition.if')!
+    const classifierId = '00000000-0000-4000-8000-000000000028'
+    const triggerEdge = graph.edges.find((edge) => edge.source === ids.trigger)!
+    triggerEdge.target = classifierId
+    graph.nodes = graph.nodes.filter((node) => node.id !== condition.id)
+    graph.edges = graph.edges.filter((edge) => edge.source !== condition.id)
+    graph.nodes.push({ id: classifierId, type: 'conversation.classify_intent', position: { x: 400, y: 100 }, config: { question: '¿Pregunta por financiación?', maxMessages: 5 } })
+    graph.edges.push(
+      { id: '10000000-0000-4000-8000-000000000028', source: classifierId, sourcePort: 'true', target: ids.yes, targetPort: 'in' },
+      { id: '10000000-0000-4000-8000-000000000029', source: classifierId, sourcePort: 'false', target: ids.no, targetPort: 'in' },
+    )
+    expect(validateWorkflow(graph)).toEqual([])
+    const classifier = graph.nodes.find((node) => node.id === classifierId)!
+    if (classifier.type === 'conversation.classify_intent') classifier.config.maxMessages = 6
+    expect(validateWorkflow(graph).some((issue) => issue.code === 'invalid_node' && issue.nodeId === classifierId)).toBe(true)
+  })
+
   it('accepts connected waits and rejects out-of-range durations', () => {
     const graph = completeWorkflow()
     const yesEnd = graph.nodes.find((node) => node.id === ids.yes)!
