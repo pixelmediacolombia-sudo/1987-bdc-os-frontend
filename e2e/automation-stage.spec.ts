@@ -58,7 +58,7 @@ test('dealer configures an opportunity stage action and saves the draft', async 
   await page.getByRole('button', { name: 'Añadir trigger' }).click()
   await page.getByRole('button', { name: 'Seleccionar Evento de CRM' }).click()
   await page.getByRole('combobox', { name: /Evento que inicia el workflow/ }).selectOption('opportunity.stage_changed')
-  await page.getByRole('button', { name: /Cambiar etapa Actualizar oportunidad del evento/ }).click()
+  await page.getByRole('button', { name: /Cambiar etapa Actualizar oportunidad del evento/ }).dragTo(page.locator('.automation-canvas-shell'), { targetPosition: { x: 560, y: 360 } })
   await page.getByRole('button', { name: /Fin Cierra una ruta/ }).click()
   await page.getByRole('button', { name: 'Seleccionar Cambiar etapa de oportunidad' }).click()
   await page.getByRole('combobox', { name: 'Nueva etapa de la oportunidad' }).selectOption('won')
@@ -67,8 +67,20 @@ test('dealer configures an opportunity stage action and saves the draft', async 
   await page.getByRole('button', { name: 'Salida siguiente de Cambiar etapa de oportunidad' }).click()
   await page.getByRole('button', { name: 'Entrada de Fin de ruta' }).click()
 
-  await expect(page.getByRole('article').filter({ hasText: 'Cambiar etapa' }).getByText('Ganada', { exact: true })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Configuración del nodo' }).getByText('Conexión creada.')).toBeVisible()
+  await page.getByRole('button', { name: /Crear tarea/ }).click()
+  await expect(page.getByRole('article')).toHaveCount(4)
+  await page.keyboard.press('Control+z')
+  await expect(page.getByRole('article')).toHaveCount(3)
+  await page.getByRole('button', { name: /Crear tarea/ }).click()
+  await page.keyboard.press('Delete')
+  await expect(page.getByRole('article')).toHaveCount(3)
+  await page.keyboard.press('Control+z')
+  await expect(page.getByRole('article')).toHaveCount(4)
+  await page.keyboard.press('Delete')
+  await expect(page.getByRole('article')).toHaveCount(3)
+
+  await expect(page.getByRole('article').filter({ hasText: 'Cambiar etapa' }).getByText('Ganada', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
   await expect(page.getByText('Borrador guardado')).toBeVisible()
   const stageNode = page.locator('.automation-node').filter({ hasText: 'Cambiar etapa de oportunidad' })
@@ -120,12 +132,17 @@ test('dealer configures an opportunity stage action and saves the draft', async 
 test('dealer reviews a failed automation run and confirms a replay', async ({ page }) => {
   const runId = '40000000-0000-4000-8000-000000000001'
   let replayCount = 0
+  let deliveryRetryCount = 0
   const runs = [{
     id: runId, status: 'failed', generation: 1, eventType: 'opportunity.stage_changed', workflowRevision: 3,
     currentNodeId: null, attempts: 4, availableAt: '2026-11-27T15:00:00.000Z', lastError: 'La actualización de la etapa falló.',
     createdAt: '2026-11-27T14:00:00.000Z', startedAt: '2026-11-27T14:01:00.000Z', finishedAt: '2026-11-27T14:02:00.000Z',
-    steps: [{ nodeId: 'node-stage', nodeType: 'opportunity.update_stage', status: 'failed', attempts: 4, output: { stage: 'working' }, error: 'No se pudo actualizar la oportunidad.', startedAt: '2026-11-27T14:01:00.000Z', finishedAt: '2026-11-27T14:02:00.000Z' }],
+    steps: [
+      { nodeId: 'node-stage', nodeType: 'opportunity.update_stage', status: 'failed', attempts: 4, output: { stage: 'working' }, error: 'No se pudo actualizar la oportunidad.', startedAt: '2026-11-27T14:01:00.000Z', finishedAt: '2026-11-27T14:02:00.000Z' },
+      { nodeId: 'node-message', nodeType: 'message.send', status: 'succeeded', attempts: 1, output: { status: 'pending', deliveryId: 'delivery-e2e' }, delivery: { id: 'delivery-e2e', status: 'uncertain', channel: 'messenger', attempts: 3, providerStatus: null, providerStatusAt: null, lastError: 'No se recibió confirmación de entrega.', updatedAt: '2026-11-27T14:02:30.000Z', canResolveLocally: true }, error: null, startedAt: '2026-11-27T14:01:30.000Z', finishedAt: '2026-11-27T14:02:30.000Z' },
+    ],
   }]
+  let historyRefreshes = 0
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.route('**/backend/auth/session', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true, user: { id: 'history-e2e', email: 'qa@dealer.local', displayName: 'QA Dealer', accountType: 'user' } }) }))
   await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ dealers: [{ id: dealerId, name: 'Dealer E2E' }] }) }))
@@ -135,11 +152,24 @@ test('dealer reviews a failed automation run and confirms a replay', async ({ pa
     if (request.method() === 'POST') return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ workflow: { id: workflowId, name: 'Workflow con ejecuciones', draft: { revision: 1, definition: { schemaVersion: 1, name: 'Workflow con ejecuciones', nodes: [], edges: [] }, updatedAt: '2026-11-27T12:00:00.000Z' }, published: null }, validationIssues: [] }) })
     return route.fallback()
   })
-  await page.route(`**/backend/auth/automation/workflows/${workflowId}/runs**`, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ runs }) }))
+  await page.route(`**/backend/auth/automation/workflows/${workflowId}/runs**`, (route) => {
+    historyRefreshes++
+    if (historyRefreshes > 1) {
+      const delivery = runs[0]!.steps[1]!.delivery as { status: string; providerStatus: string | null }
+      delivery.status = 'sent'
+      delivery.providerStatus = 'local_recorded'
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ runs }) })
+  })
   await page.route('**/backend/auth/automation/runs/*/replay', async (route) => {
     replayCount++
     expect(route.request().postDataJSON()).toMatchObject({ dealerId })
     return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ run: { id: '40000000-0000-4000-8000-000000000002', status: 'queued', generation: 2 } }) })
+  })
+  await page.route('**/backend/auth/automation/deliveries/*/retry', async (route) => {
+    deliveryRetryCount++
+    expect(route.request().postDataJSON()).toMatchObject({ dealerId })
+    return route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ delivery: { id: 'delivery-e2e', status: 'pending', attempts: 3 } }) })
   })
 
   await page.goto('/')
@@ -151,6 +181,20 @@ test('dealer reviews a failed automation run and confirms a replay', async ({ pa
   await expect(page.getByRole('heading', { name: 'opportunity.stage_changed' })).toBeVisible()
   await expect(page.getByText('La actualización de la etapa falló.')).toBeVisible()
   await expect(page.getByText('No se pudo actualizar la oportunidad.')).toBeVisible()
+  await expect(page.getByText('Entrega sin confirmar')).toBeVisible()
+  await expect(page.getByText('Messenger · 3 intentos · Actualizada', { exact: false })).toBeVisible()
+  await expect(page.getByText('No se recibió confirmación de entrega.')).toBeVisible()
+  await page.getByRole('button', { name: 'Reintentar localmente' }).click()
+  await expect(page.getByRole('dialog', { name: '¿Reintentar la entrega local?' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toContainText('No se contactará a Meta.')
+  expect(deliveryRetryCount).toBe(0)
+  await page.getByRole('button', { name: 'Confirmar' }).click()
+  await expect.poll(() => deliveryRetryCount).toBe(1)
+  await expect(page.getByText('Registrado localmente', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Actualizar historial' }).click()
+  await expect(page.getByText('Registrado localmente', { exact: true })).toBeVisible()
+  await expect(page.getByText('Registro local guardado', { exact: true })).toBeVisible()
+  await expect.poll(() => historyRefreshes).toBe(3)
   mkdirSync('output/evidence', { recursive: true })
   await page.screenshot({ path: 'output/evidence/crm-05-i-historial-ejecuciones.png', fullPage: true })
   await page.getByRole('button', { name: 'Reproducir desde el inicio' }).click()
@@ -347,4 +391,118 @@ test('dealer configures and publishes an allowlisted contact field action', asyn
   await expect(page.locator('.automation-canvas-toolbar')).toContainText('Publicado · v2')
   mkdirSync('output/evidence', { recursive: true })
   await page.screenshot({ path: 'output/evidence/crm-05f-workflow-actualizar-campo.png', fullPage: true })
+})
+
+test('dealer runs a saved draft with the local QA fixture and inspects its real execution history', async ({ page }) => {
+  const triggerId = '00000000-0000-4000-8000-000000000201'
+  const actionId = '00000000-0000-4000-8000-000000000202'
+  const endId = '00000000-0000-4000-8000-000000000203'
+  const testRunId = '50000000-0000-4000-8000-000000000201'
+  const definition = {
+    schemaVersion: 1, name: 'Prueba local E2E',
+    nodes: [
+      { id: triggerId, type: 'trigger.event', position: { x: 80, y: 80 }, config: { eventType: 'message.received' } },
+      { id: actionId, type: 'message.send', position: { x: 360, y: 80 }, config: { body: 'Respuesta QA local' } },
+      { id: endId, type: 'flow.end', position: { x: 640, y: 80 }, config: { outcome: 'complete' } },
+    ],
+    edges: [
+      { id: '10000000-0000-4000-8000-000000000201', source: triggerId, sourcePort: 'next', target: actionId, targetPort: 'in' },
+      { id: '10000000-0000-4000-8000-000000000202', source: actionId, sourcePort: 'next', target: endId, targetPort: 'in' },
+    ],
+  }
+  let testRequest: { dealerId: string; eventType: string; requestKey: string } | null = null
+  await page.route('**/backend/auth/session', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true, user: { id: 'local-test-e2e', email: 'qa@dealer.local', displayName: 'QA Dealer', accountType: 'user' } }) }))
+  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ dealers: [{ id: dealerId, name: 'Dealer E2E' }] }) }))
+  await page.route('**/backend/auth/automation/workflows**', async (route) => {
+    const request = route.request(); const url = new URL(request.url())
+    if (request.method() === 'GET' && url.pathname.endsWith('/workflows')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ workflows: [] }) })
+    if (request.method() === 'POST' && url.pathname.endsWith('/test-runs')) {
+      testRequest = request.postDataJSON() as { dealerId: string; eventType: string; requestKey: string }
+      return route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ run: { id: testRunId, status: 'queued', generation: 1 }, fixture: { contactName: 'QA Automatizaciones local' } }) })
+    }
+    if (request.method() === 'GET' && url.pathname.endsWith(`/workflows/${workflowId}/runs`)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ runs: [{ id: testRunId, status: 'succeeded', generation: 1, eventType: 'message.received', workflowRevision: 1, currentNodeId: null, attempts: 0, availableAt: new Date().toISOString(), lastError: null, createdAt: new Date().toISOString(), startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), steps: [{ nodeId: actionId, nodeType: 'message.send', status: 'succeeded', attempts: 1, output: { status: 'pending', deliveryId: '70000000-0000-4000-8000-000000000201' }, delivery: { id: '70000000-0000-4000-8000-000000000201', status: 'sent', channel: 'messenger', attempts: 1, providerStatus: 'local_recorded', providerStatusAt: new Date().toISOString(), lastError: null, updatedAt: new Date().toISOString(), canResolveLocally: true }, error: null, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString() }] }] }) })
+    if (request.method() === 'POST') return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ workflow: { id: workflowId, name: 'Prueba local E2E', draft: { revision: 1, definition, updatedAt: '2026-12-01T12:00:00.000Z' }, published: null }, validationIssues: [] }) })
+    return route.fallback()
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Automatizaciones', exact: true }).click()
+  await page.getByRole('button', { name: 'Nueva automatización' }).click()
+  await page.getByRole('textbox', { name: 'Nombre' }).fill('Prueba local E2E')
+  await page.getByRole('button', { name: 'Crear borrador' }).click()
+  await expect(page.getByRole('button', { name: 'Probar localmente' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Probar localmente' }).click()
+  await expect(page.getByRole('dialog', { name: 'Ejecutar prueba local' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toContainText('No usa contactos reales ni llama a Meta.')
+  await page.getByRole('button', { name: 'Ejecutar prueba' }).click()
+
+  await expect.poll(() => testRequest).toMatchObject({ dealerId, eventType: 'message.received' })
+  expect(testRequest?.requestKey).toMatch(/^[0-9a-f-]{36}$/i)
+  await expect(page.getByRole('heading', { name: 'message.received' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /message\.received.*Generación 1/ })).toBeVisible()
+  await expect(page.getByText('Registrado localmente', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Messenger · 1 intentos/)).toBeVisible()
+})
+
+test('dealer reviews webhook delivery status and HTTP details in automation history', async ({ page }) => {
+  const historyDealerId = '30000000-0000-4000-8000-000000000011'
+  const historyWorkflowId = '20000000-0000-4000-8000-000000000011'
+  await page.setViewportSize({ width: 1500, height: 950 })
+  await page.route('**/backend/auth/session', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true, user: { id: 'webhook-e2e', email: 'qa@dealer.local', displayName: 'QA Dealer', accountType: 'user' } }) }))
+  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ dealers: [{ id: historyDealerId, name: 'Dealer E2E' }] }) }))
+  await page.route('**/backend/auth/conversations/assignees**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ assignees: [] }) }))
+  await page.route('**/backend/auth/automation/workflow-folders**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ folders: [] }) }))
+  await page.route('**/backend/auth/automation/workflows**', async (route) => {
+    const url = new URL(route.request().url())
+    if (route.request().method() === 'GET' && url.pathname === '/backend/auth/automation/workflows') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ workflows: [{ id: historyWorkflowId, name: 'QA webhook history', folderId: null, draftRevision: 1, publishedRevision: 1, updatedAt: '2026-12-01T12:00:00.000Z' }] }) })
+    }
+    if (route.request().method() === 'GET' && url.pathname === `/backend/auth/automation/workflows/${historyWorkflowId}`) {
+      const definition = { schemaVersion: 1, name: 'QA webhook history', nodes: [{ id: 'trigger', type: 'trigger.event', position: { x: 0, y: 0 }, config: { eventType: 'contact.created' } }, { id: 'end', type: 'flow.end', position: { x: 320, y: 0 }, config: { outcome: 'complete' } }], edges: [{ id: 'edge', source: 'trigger', sourcePort: 'next', target: 'end', targetPort: 'in' }] }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ workflow: { id: historyWorkflowId, name: 'QA webhook history', draft: { revision: 1, definition, updatedAt: '2026-12-01T12:00:00.000Z' }, published: { revision: 1, definition, publishedAt: '2026-12-01T12:00:00.000Z' } }, validationIssues: [] }) })
+    }
+    return route.fallback()
+  })
+  await page.route('**/backend/auth/automation/workflows/*/runs**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ runs: [] }) }))
+  await page.route('**/backend/auth/automation/webhook-deliveries**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ deliveries: [{ id: 'webhook-delivery-1', eventId: 'event-1', eventType: 'contact.created', status: 'sent', attempts: 1, responseStatus: 202, lastError: null, createdAt: '2026-12-01T12:00:00.000Z', updatedAt: '2026-12-01T12:01:00.000Z', deliveredAt: '2026-12-01T12:01:00.000Z', origin: 'crm', entityType: 'contact' }] }) }))
+  await page.route('**/backend/auth/automation/webhook-settings**', async (route) => {
+    const defaults = { enabled: false, receiverUrl: 'http://webhook-receiver:3031/events', eventTypes: ['contact.created'], secretConfigured: false, updatedAt: null, localOnly: true }
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ settings: defaults, availableEventTypes: ['contact.created', 'contact.updated', 'message.received'] }) })
+    const input = route.request().postDataJSON() as { enabled: boolean; receiverUrl: string; eventTypes: string[]; signingSecret: string }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ settings: { ...defaults, enabled: input.enabled, receiverUrl: input.receiverUrl, eventTypes: input.eventTypes, secretConfigured: Boolean(input.signingSecret), updatedAt: '2026-12-01T12:02:00.000Z' }, availableEventTypes: ['contact.created', 'contact.updated', 'message.received'] }) })
+  })
+  const inboundEndpoint = `http://localhost:3000/webhooks/inbound/${historyDealerId}/contacts`
+  await page.route('**/backend/auth/automation/inbound-webhook-settings**', async (route) => {
+    const defaults = { enabled: false, endpointUrl: inboundEndpoint, tokenConfigured: false, updatedAt: null, localOnly: true }
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ settings: defaults }) })
+    const input = route.request().postDataJSON() as { enabled: boolean; token: string }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ settings: { ...defaults, enabled: input.enabled, tokenConfigured: Boolean(input.token), updatedAt: '2026-12-01T12:03:00.000Z' } }) })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Automatizaciones' }).click()
+  await page.locator('.automation-list-row-open').filter({ hasText: 'QA webhook history' }).click()
+  await page.getByRole('button', { name: 'Ejecuciones' }).click()
+  await page.getByRole('button', { name: 'Webhooks salientes' }).click()
+  await expect(page.getByRole('heading', { name: 'Webhooks salientes' })).toBeVisible()
+  await expect(page.getByText('contact.created')).toBeVisible()
+  await expect(page.getByText('Entregado')).toBeVisible()
+  await expect(page.getByText('202', { exact: true })).toBeVisible()
+  await expect(page.getByText('1', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Configuración local' }).click()
+  await expect(page.getByRole('heading', { name: 'Configuración de webhooks' })).toBeVisible()
+  await expect(page.getByLabel('Destino local')).toHaveValue('http://webhook-receiver:3031/events')
+  await page.getByLabel(/Activar entregas locales/).check()
+  await page.getByLabel('Secreto de firma HMAC-SHA256').fill('synthetic-e2e-signing-key-with-more-than-32-bytes')
+  await page.getByRole('button', { name: 'Guardar configuración' }).click()
+  await expect(page.getByText('Configuración local guardada.')).toBeVisible()
+  await expect(page.getByText('Secreto guardado cifrado. No se vuelve a mostrar.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recibir contactos por webhook' })).toBeVisible()
+  await expect(page.getByLabel('URL de entrada')).toHaveValue(inboundEndpoint)
+  await page.getByLabel('Activar webhook de entrada local').check()
+  await page.getByRole('button', { name: 'Generar token' }).click()
+  await expect(page.locator('#crm-inbound-webhook-token')).toHaveValue(/^[a-f0-9]{64}$/)
+  await page.getByRole('button', { name: 'Guardar entrada' }).click()
+  await expect(page.getByText('Webhook guardado. Copia el token; por seguridad no se puede recuperar después.')).toBeVisible()
+  await expect(page.getByText('Token configurado')).toBeVisible()
 })

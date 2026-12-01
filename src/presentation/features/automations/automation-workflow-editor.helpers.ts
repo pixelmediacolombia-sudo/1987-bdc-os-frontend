@@ -61,7 +61,7 @@ export const NODE_PALETTE: Array<{ type: WorkflowNodeType; title: string; descri
   { type: 'conversation.assign', title: 'Asignar conversación', description: 'Elegir un asesor activo del dealer', icon: 'message-user', tone: 'conversation' },
   { type: 'conversation.update_read_status', title: 'Actualizar estado de lectura', description: 'Marcar la conversación leída o no leída', icon: 'mail-check', tone: 'conversation' },
   { type: 'notification.create', title: 'Aviso interno', description: 'Notificar a un usuario activo de este dealer', icon: 'bell', tone: 'communication' },
-  { type: 'message.send', title: 'Enviar mensaje (sandbox)', description: 'Simular una respuesta segura en local', icon: 'message-send', tone: 'communication' },
+  { type: 'message.send', title: 'Enviar mensaje', description: 'Enviar al contacto por el canal Meta conectado', icon: 'message-send', tone: 'communication' },
   { type: 'flow.end', title: 'Fin', description: 'Cierra una ruta', icon: 'stop-circle', tone: 'terminal' },
 ]
 
@@ -123,7 +123,7 @@ export function nodeTitle(node: WorkflowNode): string {
   if (node.type === 'conversation.assign') return 'Asignar conversación'
   if (node.type === 'conversation.update_read_status') return node.config.isRead ? 'Marcar conversación leída' : 'Marcar conversación no leída'
   if (node.type === 'notification.create') return 'Enviar aviso interno'
-  if (node.type === 'message.send') return 'Enviar mensaje sandbox'
+  if (node.type === 'message.send') return 'Enviar mensaje'
   return 'Fin de ruta'
 }
 

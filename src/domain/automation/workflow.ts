@@ -5,6 +5,8 @@ export const AUTOMATION_EVENTS = [
 ] as const
 
 export type AutomationEvent = typeof AUTOMATION_EVENTS[number]
+export type AutomationLocalTestEvent = Extract<AutomationEvent, 'contact.created' | 'contact.updated' | 'message.received'>
+export type AutomationLocalTestResult = { run: { id: string; status: AutomationRunStatus; generation: number }; fixture: { contactName: string } }
 export type WorkflowFolder = { id: string; name: string; workflowCount: number }
 export type WorkflowNodeType = 'trigger.event' | 'condition.if' | 'condition.switch' | 'conversation.evaluate_messages' | 'conversation.classify_intent' | 'flow.wait' | 'opportunity.update_stage' | 'opportunity.assign' | 'appointment.update_status' | 'contact.manage_tag' | 'contact.update_field' | 'task.create' | 'conversation.assign' | 'conversation.update_read_status' | 'notification.create' | 'message.send' | 'flow.end'
 export type ConditionField = 'event.type' | 'event.origin' | 'contact.source' | 'message.channel' | 'conversation.status' | 'opportunity.stage' | 'appointment.status'
@@ -39,12 +41,64 @@ export type WorkflowRecord = {
 }
 
 export type AutomationRunStatus = 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'dead_letter' | 'cancelled'
+export type AutomationMessageDeliveryStatus = 'pending' | 'processing' | 'sent' | 'uncertain' | 'failed' | 'suppressed'
+export type AutomationMessageDelivery = {
+  id: string
+  status: AutomationMessageDeliveryStatus
+  channel: 'messenger' | 'instagram' | 'whatsapp'
+  attempts: number
+  providerStatus: string | null
+  providerStatusAt: string | null
+  lastError: string | null
+  updatedAt: string
+  canResolveLocally?: boolean
+}
+export type AutomationWebhookDeliveryStatus = 'pending' | 'processing' | 'sent' | 'failed' | 'suppressed'
+export type AutomationWebhookDelivery = {
+  id: string
+  eventId: string
+  eventType: string
+  status: AutomationWebhookDeliveryStatus
+  attempts: number
+  responseStatus: number | null
+  lastError: string | null
+  createdAt: string
+  updatedAt: string
+  deliveredAt: string | null
+  origin: string
+  entityType: string
+}
+export type AutomationWebhookSettings = {
+  enabled: boolean
+  receiverUrl: string
+  eventTypes: string[]
+  secretConfigured: boolean
+  updatedAt: string | null
+  localOnly: true
+}
+export type AutomationWebhookSettingsResult = { settings: AutomationWebhookSettings; availableEventTypes: string[] }
+export type AutomationWebhookSettingsUpdate = {
+  enabled: boolean
+  receiverUrl: string
+  eventTypes: string[]
+  signingSecret: string
+}
+export type CrmInboundWebhookSettings = {
+  enabled: boolean
+  endpointUrl: string
+  tokenConfigured: boolean
+  updatedAt: string | null
+  localOnly: true
+}
+export type CrmInboundWebhookSettingsResult = { settings: CrmInboundWebhookSettings }
+export type CrmInboundWebhookSettingsUpdate = { enabled: boolean; token: string }
 export type AutomationRunStep = {
   nodeId: string
   nodeType: WorkflowNodeType
   status: 'running' | 'succeeded' | 'failed' | 'cancelled'
   attempts: number
   output: unknown
+  delivery?: AutomationMessageDelivery | null
   error: string | null
   startedAt: string | null
   finishedAt: string | null

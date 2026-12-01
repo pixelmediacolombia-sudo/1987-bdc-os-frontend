@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
 import type { ContactDealer, InboxAssignee } from '../../../domain/contact/contact'
-import { AUTOMATION_EVENTS, validateWorkflow, type AutomationEvent, type ConditionField, type ConditionOperator, type WorkflowDefinition, type WorkflowFolder, type WorkflowRecord } from '../../../domain/automation/workflow'
+import { AUTOMATION_EVENTS, validateWorkflow, type AutomationEvent, type AutomationLocalTestEvent, type ConditionField, type ConditionOperator, type WorkflowDefinition, type WorkflowFolder, type WorkflowNodeType, type WorkflowRecord } from '../../../domain/automation/workflow'
 import Icon from '../../components/Icon'
 import AutomationRunHistory from './AutomationRunHistory'
-import { APPOINTMENT_STATUS_OPTIONS, canvasSize, contactFieldTitle, EDITOR_WORKFLOW_KEY, EVENT_DESCRIPTIONS, fieldTitle, FIELD_OPTIONS, MINIMAP_HEIGHT, MINIMAP_INSET, MINIMAP_WIDTH, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeIconName, nodeIconTone, nodeTitle, OPERATOR_OPTIONS, OPPORTUNITY_STAGE_OPTIONS, outputPortOffset, outputPorts, type WorkflowListItem } from './automation-workflow-editor.helpers'
+import { APPOINTMENT_STATUS_OPTIONS, canvasSize, contactFieldTitle, createWorkflowNode, EDITOR_WORKFLOW_KEY, EVENT_DESCRIPTIONS, fieldTitle, FIELD_OPTIONS, MINIMAP_HEIGHT, MINIMAP_INSET, MINIMAP_WIDTH, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeIconName, nodeIconTone, nodeTitle, OPERATOR_OPTIONS, OPPORTUNITY_STAGE_OPTIONS, outputPortOffset, outputPorts, type WorkflowListItem } from './automation-workflow-editor.helpers'
 import { useAutomationCanvasInteractions } from './useAutomationCanvasInteractions'
 import { useAutomationWorkflowActions } from './useAutomationWorkflowActions'
 import './automation-workflows.css'
 
 type Props = { search: string }
+const NODE_DRAG_MIME = 'application/x-bdc-workflow-node'
 
 export default function AutomationWorkflowsView({ search }: Props) {
   const [dealers, setDealers] = useState<ContactDealer[]>([])
@@ -40,13 +41,55 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const [zoom, setZoom] = useState(0.9)
   const [savedNotice, setSavedNotice] = useState('')
   const [showRuns, setShowRuns] = useState(false)
+  const [showLocalTest, setShowLocalTest] = useState(false)
+  const [localTestBusy, setLocalTestBusy] = useState(false)
+  const [localTestError, setLocalTestError] = useState('')
+  const [localTestEvent, setLocalTestEvent] = useState<AutomationLocalTestEvent | null>(null)
+  const [isCanvasDropTarget, setIsCanvasDropTarget] = useState(false)
   const canvasRef = useRef<HTMLDivElement>(null)
   const canvasFrameRef = useRef<HTMLDivElement>(null)
   const minimapViewportRef = useRef<HTMLSpanElement>(null)
+  const canvasUndoStackRef = useRef<Array<{ definition: WorkflowDefinition; selectedNodeId: string | null }>>([])
   const worldSize = useMemo(() => canvasSize(definition?.nodes ?? []), [definition?.nodes])
   const editorOpen = definition !== null
-  const canvasInteractions = useAutomationCanvasInteractions({ definition, setDefinition, selectedNodeId, setSelectedNodeId, zoom, canvasRef })
+  function captureCanvasUndo() {
+    if (!definition) return
+    canvasUndoStackRef.current.push({ definition, selectedNodeId })
+    if (canvasUndoStackRef.current.length > 50) canvasUndoStackRef.current.shift()
+  }
+  const canvasInteractions = useAutomationCanvasInteractions({ definition, setDefinition, selectedNodeId, setSelectedNodeId, zoom, canvasRef, onBeforeChange: captureCanvasUndo })
   const { addNode, changeNode, removeSwitchCase, removeSelectedNode, clickOutput, clickInput, startMove, moveNode, startPan, endMove, isPanning, isMovingNode, movingNodeId, connectFrom, connectMessage, resetConnections, setConnectMessage } = canvasInteractions
+
+  useEffect(() => {
+    canvasUndoStackRef.current = []
+  }, [dealerId, workflow?.id])
+
+  useEffect(() => {
+    if (!workflow || !definition || showRuns) return
+    const handleEditorKeyDown = (event: KeyboardEvent) => {
+      const target = event.target
+      if (!(target instanceof HTMLElement) || !target.closest('.automation-editor')) return
+      if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')) return
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
+        event.preventDefault()
+        const previous = canvasUndoStackRef.current.pop()
+        if (!previous) return
+        setDefinition(previous.definition)
+        setSelectedNodeId(previous.selectedNodeId && previous.definition.nodes.some((node) => node.id === previous.selectedNodeId) ? previous.selectedNodeId : null)
+        resetConnections()
+        setConnectMessage('Cambio deshecho.')
+        return
+      }
+
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedNodeId) {
+        event.preventDefault()
+        removeSelectedNode()
+      }
+    }
+    window.addEventListener('keydown', handleEditorKeyDown)
+    return () => window.removeEventListener('keydown', handleEditorKeyDown)
+  }, [workflow, definition, showRuns, selectedNodeId, resetConnections, removeSelectedNode])
 
   useEffect(() => {
     const shell = canvasRef.current
@@ -135,6 +178,8 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const hasUnsavedDraft = Boolean(workflow && definition && JSON.stringify(definition) !== JSON.stringify(workflow.draft.definition))
   const hasImplementedAction = Boolean(definition?.nodes.some((node) => node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.update_read_status' || node.type === 'conversation.evaluate_messages' || node.type === 'conversation.classify_intent' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send'))
   const isPublished = Boolean(workflow && workflow.published?.revision === workflow.draft.revision)
+  const triggerEvent = definition?.nodes.find((node) => node.type === 'trigger.event')?.config.eventType
+  const canRunLocalTest = Boolean(triggerEvent && isLocalTestEvent(triggerEvent) && !hasUnsavedDraft && !saving && !publishing && localIssues.length === 0)
   const canPublish = Boolean(workflow && definition && !saving && !publishing && !hasUnsavedDraft && hasImplementedAction && localIssues.length === 0 && workflow.published?.revision !== workflow.draft.revision)
   const { returnToList, requestReturnToList, openWorkflow, createWorkflow, saveDraft, publishWorkflow } = useAutomationWorkflowActions({
     dealerId, workflow, definition, nameDraft, hasUnsavedDraft, canPublish,
@@ -142,6 +187,45 @@ export default function AutomationWorkflowsView({ search }: Props) {
     setSaving, setPublishing, setError, setSavedNotice, setShowCreate,
     setShowRuns, setShowDiscardConfirm, resetConnections,
   })
+
+  async function submitLocalTest() {
+    if (!dealerId || !workflow || !localTestEvent || !canRunLocalTest || localTestBusy) return
+    setLocalTestBusy(true); setLocalTestError('')
+    try {
+      await appServices.automationWorkflows.runLocalTest(dealerId, workflow.id, localTestEvent, crypto.randomUUID())
+      setShowLocalTest(false)
+      setSavedNotice('Prueba local iniciada con el motor real del backend.')
+      setShowRuns(true)
+    } catch (cause) {
+      setLocalTestError(cause instanceof Error ? cause.message : 'No pudimos iniciar la prueba local.')
+    } finally { setLocalTestBusy(false) }
+  }
+
+  function startPaletteDrag(event: DragEvent<HTMLButtonElement>, type: WorkflowNodeType) {
+    event.dataTransfer.setData(NODE_DRAG_MIME, type)
+    event.dataTransfer.effectAllowed = 'copy'
+  }
+
+  function allowCanvasDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+    setIsCanvasDropTarget(true)
+  }
+
+  function finishCanvasDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault()
+    setIsCanvasDropTarget(false)
+    const type = event.dataTransfer.getData(NODE_DRAG_MIME) as WorkflowNodeType
+    if (!NODE_PALETTE.some((item) => item.type === type)) return
+    const canvas = event.currentTarget.querySelector('.automation-canvas')
+    if (!canvas) return
+    const bounds = canvas.getBoundingClientRect()
+    const createdNode = createWorkflowNode(type, definition?.nodes.length ?? 0)
+    addNode(type, {
+      x: Math.max(0, (event.clientX - bounds.left) / zoom - NODE_WIDTH / 2),
+      y: Math.max(0, (event.clientY - bounds.top) / zoom - nodeHeight(createdNode) / 2),
+    })
+  }
 
   async function createAutomationFolder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -176,20 +260,25 @@ export default function AutomationWorkflowsView({ search }: Props) {
       <div className="automation-title-group"><label className="automation-name-label" htmlFor="workflow-name">Nombre del borrador</label><input id="workflow-name" value={definition.name} maxLength={120} onChange={(event) => setDefinition((current) => current ? { ...current, name: event.target.value } : current)} /></div>
       <span className="automation-draft-badge">Borrador · v{workflow.draft.revision}</span>
       <button className="automation-view-toggle" onClick={() => setShowRuns((current) => !current)} aria-pressed={showRuns}>{showRuns ? 'Volver al canvas' : 'Ejecuciones'}</button>
-      <div className="automation-save-actions"><span role="status">{saving || publishing ? 'Guardando…' : savedNotice}</span><button className="primary" disabled={saving || publishing || !definition.name.trim()} onClick={() => void saveDraft()}>Guardar borrador</button><button className="secondary" disabled={!canPublish} title={hasUnsavedDraft ? 'Guarda el borrador antes de publicarlo.' : !hasImplementedAction ? 'Añade una acción CRM implementada para publicar.' : localIssues.length ? 'Corrige la validación del workflow antes de publicarlo.' : workflow.published?.revision === workflow.draft.revision ? 'Esta revisión ya está publicada.' : 'Publica la última revisión guardada para ejecutar las acciones CRM soportadas.'} onClick={() => void publishWorkflow()}>{workflow.published?.revision === workflow.draft.revision ? `Publicado · v${workflow.draft.revision}` : 'Publicar'}</button></div>
+      <div className="automation-save-actions"><span role="status">{saving || publishing ? 'Guardando…' : savedNotice}</span><button className="secondary" disabled={!canRunLocalTest} title={hasUnsavedDraft ? 'Guarda el borrador antes de probarlo.' : !triggerEvent || !isLocalTestEvent(triggerEvent) ? 'Las pruebas locales admiten contacto creado, contacto actualizado o mensaje entrante.' : localIssues.length ? 'Corrige la validación del workflow antes de probarlo.' : 'Ejecuta el borrador con datos QA y el motor local.'} onClick={() => { setLocalTestError(''); setLocalTestEvent(triggerEvent && isLocalTestEvent(triggerEvent) ? triggerEvent : null); setShowLocalTest(true) }}>Probar localmente</button><button className="primary" disabled={saving || publishing || !definition.name.trim()} onClick={() => void saveDraft()}>Guardar borrador</button><button className="secondary" disabled={!canPublish} title={hasUnsavedDraft ? 'Guarda el borrador antes de publicarlo.' : !hasImplementedAction ? 'Añade una acción CRM implementada para publicar.' : localIssues.length ? 'Corrige la validación del workflow antes de publicarlo.' : workflow.published?.revision === workflow.draft.revision ? 'Esta revisión ya está publicada.' : 'Publica la última revisión guardada para ejecutar las acciones CRM soportadas.'} onClick={() => void publishWorkflow()}>{workflow.published?.revision === workflow.draft.revision ? `Publicado · v${workflow.draft.revision}` : 'Publicar'}</button></div>
     </header>
+    {showLocalTest && <div className="automation-modal-backdrop" role="presentation"><section className="automation-run-confirm automation-local-test-dialog" role="dialog" aria-modal="true" aria-labelledby="automation-local-test-title"><p className="eyebrow">MODO LOCAL</p><h2 id="automation-local-test-title">Ejecutar prueba local</h2><p>Usará el borrador guardado v{workflow.draft.revision}, un contacto sintético de QA y el mismo motor que procesa eventos en local. Sólo se ejecutará este workflow.</p><label className="automation-local-test-field">Evento del trigger<select aria-label="Evento de prueba" value={localTestEvent ?? ''} onChange={(event) => setLocalTestEvent(isLocalTestEvent(event.target.value) ? event.target.value : null)}>{triggerEvent && isLocalTestEvent(triggerEvent) ? <option value={triggerEvent}>{triggerEvent} · {EVENT_DESCRIPTIONS[triggerEvent]}</option> : null}</select></label><label className="automation-local-test-field">Contacto de prueba<select aria-label="Contacto de prueba" value="qa-local" disabled><option value="qa-local">QA Automatizaciones local · sintético</option></select></label><p className="automation-local-test-note">Crea o reutiliza el fixture local. Los mensajes, si el workflow los incluye, pasan por el outbox local. No usa contactos reales ni llama a Meta.</p>{localTestError && <p className="automation-run-error" role="alert">{localTestError}</p>}<div><button className="secondary" onClick={() => setShowLocalTest(false)} disabled={localTestBusy}>Cancelar</button><button className="primary" onClick={() => void submitLocalTest()} disabled={!canRunLocalTest || !localTestEvent || localTestBusy}>{localTestBusy ? 'Iniciando…' : 'Ejecutar prueba'}</button></div></section></div>}
     {error && <div className="automation-alert" role="alert">{error}</div>}
     {showRuns ? <AutomationRunHistory dealerId={dealerId} workflowId={workflow.id} /> : <>
     <div className="automation-editor-body">
       <aside className="automation-palette" aria-label="Agregar nodos"><p className="eyebrow">NODOS DEL CANVAS</p><h2>Agregar nodo</h2>
         <input className="automation-node-search" aria-label="Buscar nodo" placeholder="Buscar nodo" value={nodeSearch} onChange={(event) => setNodeSearch(event.target.value)} />
-        {visibleNodes.map((item) => <button key={item.type} onClick={() => addNode(item.type)} disabled={item.type === 'trigger.event' && definition.nodes.some((node) => node.type === 'trigger.event')}><span className={`palette-symbol palette-symbol--${item.tone}`}><Icon name={item.icon} size={18} /></span><span><strong>{item.title}</strong><small>{item.description}</small></span><Icon name="plus" size={15} /></button>)}
+        <p className="automation-node-drag-hint">Arrastra un nodo al canvas o pulsa + para añadirlo.</p>
+        {visibleNodes.map((item) => {
+          const disabled = item.type === 'trigger.event' && definition.nodes.some((node) => node.type === 'trigger.event')
+          return <button key={item.type} className="automation-node-palette-item" draggable={!disabled} onDragStart={(event) => startPaletteDrag(event, item.type)} onDragEnd={() => setIsCanvasDropTarget(false)} onClick={() => addNode(item.type)} disabled={disabled}><span className={`palette-symbol palette-symbol--${item.tone}`}><Icon name={item.icon} size={18} /></span><span><strong>{item.title}</strong><small>{item.description}</small></span><Icon name="plus" size={15} /></button>
+        })}
         {visibleNodes.length === 0 && <p className="automation-node-search-empty">No se encontraron nodos.</p>}
         <div className="automation-palette-note"><Icon name="clock" size={15} /><span>Las acciones CRM modifican solo el registro que originó el evento y dentro del dealer del workflow.</span></div>
       </aside>
       <div className="automation-workspace">
         <div className="automation-canvas-toolbar"><div><span className={`automation-status-dot${isPublished ? ' is-published' : ''}`} /> {isPublished ? `Publicado · v${workflow.draft.revision}` : 'Borrador sin publicar'} <span className="automation-separator">·</span> Nueva York</div><div className="automation-canvas-tools"><button aria-label="Alejar" onClick={() => setZoom((value) => Math.max(.55, Math.round((value - .1) * 10) / 10))}>−</button><span>{Math.round(zoom * 100)}%</span><button aria-label="Acercar" onClick={() => setZoom((value) => Math.min(1.35, Math.round((value + .1) * 10) / 10))}>+</button><button onClick={() => { setZoom(.9); if (canvasRef.current) canvasRef.current.scrollTo({ left: 0, top: 0, behavior: 'smooth' }) }}>Ajustar</button></div></div>
-        <div className={`automation-canvas-shell${isPanning ? ' is-panning' : ''}`} ref={canvasRef} onPointerDown={startPan} onPointerMove={moveNode} onPointerUp={endMove} onPointerCancel={endMove}>
+        <div className={`automation-canvas-shell${isPanning ? ' is-panning' : ''}${isCanvasDropTarget ? ' is-drop-target' : ''}`} ref={canvasRef} onDragOver={allowCanvasDrop} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsCanvasDropTarget(false) }} onDrop={finishCanvasDrop} onPointerDown={startPan} onPointerMove={moveNode} onPointerUp={endMove} onPointerCancel={endMove}>
           <div ref={canvasFrameRef} className="automation-canvas-frame" style={{ width: worldSize.width * zoom, height: worldSize.height * zoom }}>
           <div className="automation-canvas" style={{ width: worldSize.width, height: worldSize.height, transform: `scale(${zoom})` }} onClick={(event) => { if (event.target === event.currentTarget) { setSelectedNodeId(null); setConnectMessage('') } }}>
             <svg className="automation-edges" width={worldSize.width} height={worldSize.height} aria-hidden="true">{definition.edges.map((edge) => {
@@ -204,7 +293,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
             {definition.nodes.map((node) => <article key={node.id} className={`automation-node automation-node--${node.type.replace('.', '-')} ${selectedNodeId === node.id ? 'is-selected' : ''}${isMovingNode && movingNodeId === node.id ? ' is-dragging' : ''}`} style={{ left: node.position.x, top: node.position.y, height: nodeHeight(node) }} onPointerDown={(event) => startMove(event, node)} onClick={() => setSelectedNodeId(node.id)}>
               {node.type !== 'trigger.event' && <button className={`automation-port automation-port--input ${definition.edges.some((edge) => edge.target === node.id) ? 'is-connected' : ''}`} aria-label={`Entrada de ${nodeTitle(node)}`} onClick={(event) => { event.stopPropagation(); clickInput(node.id) }} />}
               <header className="automation-node-header"><span className={`automation-node-icon node-icon--${nodeIconTone(node.type)}`}><Icon name={nodeIconName(node.type)} size={18} /></span><span><small>{node.type === 'trigger.event' ? 'TRIGGER' : node.type === 'conversation.classify_intent' || node.type === 'conversation.evaluate_messages' ? 'CONTEXTO' : node.type === 'condition.if' || node.type === 'condition.switch' ? 'CONDICIÓN' : node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.update_read_status' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send' ? 'ACCIÓN CRM' : 'CONTROL'}</small><strong>{nodeTitle(node)}</strong></span><button className="automation-node-menu" aria-label={`Seleccionar ${nodeTitle(node)}`} onClick={(event) => { event.stopPropagation(); setSelectedNodeId(node.id) }}>•••</button></header>
-              <div className="automation-node-detail">{node.type === 'trigger.event' ? <><span>Cuando ocurra</span><b>{node.config.eventType}</b></> : node.type === 'condition.if' ? <><span>{fieldTitle(node.config.field)} {OPERATOR_OPTIONS.find((item) => item.value === node.config.operator)?.label}</span><b>{node.config.value || 'sin valor'}</b></> : node.type === 'condition.switch' ? <><span>Comparar {fieldTitle(node.config.field)}</span><b>{node.config.cases.length} casos + por defecto</b></> : node.type === 'conversation.classify_intent' ? <><span>Pregunta de clasificación</span><b>{node.config.question || 'sin configurar'}</b></> : node.type === 'conversation.evaluate_messages' ? <><span>{node.config.source === 'latest' ? 'Último mensaje' : `Historial · ${node.config.maxMessages} mensajes máx.`}</span><b>{node.config.operator === 'contains' ? 'Contiene' : 'No contiene'}: {node.config.text || 'sin configurar'}</b></> : node.type === 'flow.wait' ? <><span>Pausar durante</span><b>{node.config.durationSeconds} segundos</b></> : node.type === 'opportunity.update_stage' ? <><span>Etapa objetivo</span><b>{OPPORTUNITY_STAGE_OPTIONS.find((stage) => stage.value === node.config.stage)?.label}</b></> : node.type === 'appointment.update_status' ? <><span>Estado objetivo</span><b>{APPOINTMENT_STATUS_OPTIONS.find((status) => status.value === node.config.status)?.label}</b></> : node.type === 'conversation.update_read_status' ? <><span>Estado de lectura</span><b>{node.config.isRead ? 'Leída' : 'No leída'}</b></> : node.type === 'opportunity.assign' || node.type === 'conversation.assign' ? <><span>Responsable</span><b>{assignees.find((assignee) => assignee.id === node.config.assignedUserId)?.displayName ?? 'Sin asignar'}</b></> : node.type === 'contact.manage_tag' ? <><span>{node.config.action === 'add' ? 'Añadir etiqueta' : 'Quitar etiqueta'}</span><b>{node.config.tag || 'Sin configurar'}</b></> : node.type === 'contact.update_field' ? <><span>{contactFieldTitle(node.config.field)}</span><b>{node.config.value}</b></> : node.type === 'task.create' ? <><span>Crear seguimiento</span><b>{node.config.title || 'Sin título configurado'}</b></> : node.type === 'notification.create' ? <><span>Destinatario</span><b>{assignees.find((assignee) => assignee.id === node.config.recipientUserId)?.displayName ?? 'Sin configurar'}</b></> : node.type === 'message.send' ? <><span>Modo de entrega</span><b>Simulación local · no sale a Meta</b></> : <><span>Resultado de la ruta</span><b>{node.config.outcome === 'complete' ? 'Completar' : 'Detener'}</b></>}</div>
+              <div className="automation-node-detail">{node.type === 'trigger.event' ? <><span>Cuando ocurra</span><b>{node.config.eventType}</b></> : node.type === 'condition.if' ? <><span>{fieldTitle(node.config.field)} {OPERATOR_OPTIONS.find((item) => item.value === node.config.operator)?.label}</span><b>{node.config.value || 'sin valor'}</b></> : node.type === 'condition.switch' ? <><span>Comparar {fieldTitle(node.config.field)}</span><b>{node.config.cases.length} casos + por defecto</b></> : node.type === 'conversation.classify_intent' ? <><span>Pregunta de clasificación</span><b>{node.config.question || 'sin configurar'}</b></> : node.type === 'conversation.evaluate_messages' ? <><span>{node.config.source === 'latest' ? 'Último mensaje' : `Historial · ${node.config.maxMessages} mensajes máx.`}</span><b>{node.config.operator === 'contains' ? 'Contiene' : 'No contiene'}: {node.config.text || 'sin configurar'}</b></> : node.type === 'flow.wait' ? <><span>Pausar durante</span><b>{node.config.durationSeconds} segundos</b></> : node.type === 'opportunity.update_stage' ? <><span>Etapa objetivo</span><b>{OPPORTUNITY_STAGE_OPTIONS.find((stage) => stage.value === node.config.stage)?.label}</b></> : node.type === 'appointment.update_status' ? <><span>Estado objetivo</span><b>{APPOINTMENT_STATUS_OPTIONS.find((status) => status.value === node.config.status)?.label}</b></> : node.type === 'conversation.update_read_status' ? <><span>Estado de lectura</span><b>{node.config.isRead ? 'Leída' : 'No leída'}</b></> : node.type === 'opportunity.assign' || node.type === 'conversation.assign' ? <><span>Responsable</span><b>{assignees.find((assignee) => assignee.id === node.config.assignedUserId)?.displayName ?? 'Sin asignar'}</b></> : node.type === 'contact.manage_tag' ? <><span>{node.config.action === 'add' ? 'Añadir etiqueta' : 'Quitar etiqueta'}</span><b>{node.config.tag || 'Sin configurar'}</b></> : node.type === 'contact.update_field' ? <><span>{contactFieldTitle(node.config.field)}</span><b>{node.config.value}</b></> : node.type === 'task.create' ? <><span>Crear seguimiento</span><b>{node.config.title || 'Sin título configurado'}</b></> : node.type === 'notification.create' ? <><span>Destinatario</span><b>{assignees.find((assignee) => assignee.id === node.config.recipientUserId)?.displayName ?? 'Sin configurar'}</b></> : node.type === 'message.send' ? <><span>Entrega</span><b>Meta · Messenger, Instagram o WhatsApp</b></> : <><span>Resultado de la ruta</span><b>{node.config.outcome === 'complete' ? 'Completar' : 'Detener'}</b></>}</div>
               {node.type === 'trigger.event' || node.type === 'flow.wait' || node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.update_read_status' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send' ? <button className={`automation-port automation-port--output ${connectFrom?.nodeId === node.id ? 'is-armed' : ''}`} aria-label={`Salida siguiente de ${nodeTitle(node)}`} onClick={(event) => { event.stopPropagation(); clickOutput(node.id, 'next') }} /> : node.type === 'condition.if' || node.type === 'condition.switch' || node.type === 'conversation.evaluate_messages' || node.type === 'conversation.classify_intent' ? <div className={`automation-branch-ports${node.type === 'condition.switch' ? ' automation-branch-ports--switch' : ''}`}>{outputPorts(node).map((item) => <button key={item.port} className={`automation-port automation-port--branch ${item.port === 'false' ? 'automation-port--false' : ''}${connectFrom?.nodeId === node.id && connectFrom.port === item.port ? ' is-armed' : ''}`} aria-label={`Salida ${item.label}`} style={node.type === 'condition.switch' ? { top: outputPortOffset(node, item.port) - 9 } : undefined} onClick={(event) => { event.stopPropagation(); clickOutput(node.id, item.port) }}><span>{node.type === 'condition.if' || node.type === 'conversation.evaluate_messages' || node.type === 'conversation.classify_intent' ? item.port === 'true' ? 'V' : 'F' : item.label.slice(0, 2).toUpperCase()}</span></button>)}</div> : null}
             </article>)}
           </div>
@@ -245,7 +334,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
         {(selectedNode.type === 'conversation.assign' || selectedNode.type === 'opportunity.assign') && <label className="automation-field">Responsable<select aria-label={selectedNode.type === 'conversation.assign' ? 'Asesor responsable de la conversación' : 'Asesor responsable de la oportunidad'} value={selectedNode.config.assignedUserId ?? ''} disabled={assigneesLoading} onChange={(event) => changeNode(selectedNode.id, (node) => node.type === selectedNode.type ? { ...node, config: { assignedUserId: event.target.value || null } } : node)}><option value="">Sin asignar</option>{assignees.map((assignee) => <option key={assignee.id} value={assignee.id}>{assignee.displayName}</option>)}</select><small>{assigneesError || (assigneesLoading ? 'Cargando asesores activos…' : selectedNode.type === 'conversation.assign' ? 'Reasigna la conversación que originó el evento. Solo aparecen asesores activos de este dealer.' : 'Reasigna la oportunidad que originó el evento. Solo aparecen asesores activos de este dealer.')}</small></label>}
         {selectedNode.type === 'conversation.update_read_status' && <label className="automation-field">Estado de lectura<select aria-label="Estado de lectura" value={selectedNode.config.isRead ? 'read' : 'unread'} onChange={(event) => changeNode(selectedNode.id, (node) => node.type === 'conversation.update_read_status' ? { ...node, config: { isRead: event.target.value === 'read' } } : node)}><option value="read">Leída</option><option value="unread">No leída</option></select><small>Actualiza read_at en la conversación del evento dentro del dealer del workflow. No genera un nuevo evento.</small></label>}
         {selectedNode.type === 'notification.create' && <><label className="automation-field">Destinatario<select aria-label="Destinatario del aviso" value={selectedNode.config.recipientUserId} disabled={assigneesLoading} onChange={(event) => changeNode(selectedNode.id, (node) => node.type === 'notification.create' ? { ...node, config: { ...node.config, recipientUserId: event.target.value } } : node)}><option value="">Selecciona un usuario</option>{assignees.map((assignee) => <option key={assignee.id} value={assignee.id}>{assignee.displayName}</option>)}</select><small>{assigneesError || (assigneesLoading ? 'Cargando usuarios activos…' : 'El aviso solo se entrega a un usuario activo de este dealer.')}</small></label><label className="automation-field">Título<input aria-label="Título del aviso" value={selectedNode.config.title} maxLength={120} onChange={(event) => changeNode(selectedNode.id, (node) => node.type === 'notification.create' ? { ...node, config: { ...node.config, title: event.target.value } } : node)} placeholder="Ej. Nuevo lead necesita seguimiento" /></label><label className="automation-field">Aviso<textarea aria-label="Texto del aviso" value={selectedNode.config.body} maxLength={1000} rows={3} onChange={(event) => changeNode(selectedNode.id, (node) => node.type === 'notification.create' ? { ...node, config: { ...node.config, body: event.target.value } } : node)} placeholder="Describe lo que debe revisar el asesor" /><small>Se verá en la bandeja de notificaciones del asesor. Hasta 1.000 caracteres.</small></label></>}
-        {selectedNode.type === 'message.send' && <><label className="automation-field">Texto del mensaje<textarea aria-label="Texto del mensaje sandbox" value={selectedNode.config.body} maxLength={1000} rows={4} onChange={(event) => changeNode(selectedNode.id, (node) => node.type === 'message.send' ? { ...node, config: { body: event.target.value } } : node)} placeholder="Escribe la respuesta de prueba" /></label><p className="automation-field-hint">Solo guarda una entrega simulada en sandbox local. Requiere consentimiento otorgado y mensaje entrante en las últimas 24 horas; respeta opt-out y nuevas respuestas. No envía a Meta.</p></>}
+        {selectedNode.type === 'message.send' && <><label className="automation-field">Texto del mensaje<textarea aria-label="Texto del mensaje" value={selectedNode.config.body} maxLength={1000} rows={4} onChange={(event) => changeNode(selectedNode.id, (node) => node.type === 'message.send' ? { ...node, config: { body: event.target.value } } : node)} placeholder="Escribe la respuesta al cliente" /></label><p className="automation-field-hint">Se enviará por Messenger, Instagram o WhatsApp según la conversación. Requiere conexión Meta del dealer, habilitación de envíos en backend y consentimiento vigente; respeta las bajas, nuevas respuestas y la ventana de 24 horas.</p></>}
         {selectedNode.type === 'flow.end' && <label className="automation-field">Al terminar<select value={selectedNode.config.outcome} onChange={(event) => changeNode(selectedNode.id, (node) => node.type === 'flow.end' ? { ...node, config: { outcome: event.target.value as 'complete' | 'stop' } } : node)}><option value="complete">Completar workflow</option><option value="stop">Detener esta ruta</option></select></label>}
         <button className="automation-delete-node" onClick={removeSelectedNode}>Eliminar nodo</button>
       </> : <div className="automation-inspector-empty"><span>⌖</span><strong>Selecciona un nodo</strong><p>Sus opciones de configuración aparecerán aquí.</p></div>}
@@ -299,4 +388,8 @@ export default function AutomationWorkflowsView({ search }: Props) {
     {showCreate && <div className="automation-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false) }}><section className="automation-create-dialog" role="dialog" aria-modal="true" aria-labelledby="automation-create-title"><button className="automation-dialog-close" aria-label="Cerrar" onClick={() => setShowCreate(false)}>×</button><p className="eyebrow">NUEVO WORKFLOW</p><h2 id="automation-create-title">Crea un borrador</h2><p>Ponle un nombre y abre el canvas para conectar su primer trigger.</p><form onSubmit={(event) => void createWorkflow(event)}><label htmlFor="automation-create-name">Nombre</label><input id="automation-create-name" value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} maxLength={120} required autoFocus placeholder="Ej. Seguimiento de mensajes entrantes" /><div><button type="button" className="secondary" onClick={() => setShowCreate(false)}>Cancelar</button><button className="primary" disabled={saving || !nameDraft.trim()}>{saving ? 'Creando…' : 'Crear borrador'}</button></div></form></section></div>}
     {showCreateFolder && <div className="automation-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !creatingFolder) setShowCreateFolder(false) }}><section className="automation-create-dialog" role="dialog" aria-modal="true" aria-labelledby="automation-folder-title"><button className="automation-dialog-close" aria-label="Cerrar" onClick={() => !creatingFolder && setShowCreateFolder(false)}>×</button><p className="eyebrow">ORGANIZA WORKFLOWS</p><h2 id="automation-folder-title">Nueva carpeta</h2><p>Crea una carpeta para agrupar automatizaciones de este dealer.</p><form onSubmit={(event) => void createAutomationFolder(event)}><label htmlFor="automation-folder-name">Nombre</label><input id="automation-folder-name" value={folderNameDraft} onChange={(event) => setFolderNameDraft(event.target.value)} maxLength={60} required autoFocus placeholder="Ej. Seguimiento de leads" /><div><button type="button" className="secondary" onClick={() => setShowCreateFolder(false)} disabled={creatingFolder}>Cancelar</button><button className="primary" disabled={creatingFolder || !folderNameDraft.trim()}>{creatingFolder ? 'Creando…' : 'Crear carpeta'}</button></div></form></section></div>}
   </section>
+}
+
+function isLocalTestEvent(value: unknown): value is AutomationLocalTestEvent {
+  return value === 'contact.created' || value === 'contact.updated' || value === 'message.received'
 }

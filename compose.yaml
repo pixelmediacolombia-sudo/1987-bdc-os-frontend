@@ -63,7 +63,12 @@ services:
       MEDIA_UNDERSTANDING_ENABLED: "false"
       AUTOMATION_ENGINE_ENABLED: "true"
       AUTOMATION_ENGINE_POLL_MS: "1000"
-      AUTOMATION_MESSAGE_SANDBOX_ENABLED: "true"
+      AUTOMATION_LOCAL_MESSAGE_OUTBOX_ENABLED: ${AUTOMATION_LOCAL_MESSAGE_OUTBOX_ENABLED:-true}
+      AUTOMATION_MESSAGE_DELIVERY_ENABLED: ${AUTOMATION_MESSAGE_DELIVERY_ENABLED:-false}
+      AUTOMATION_LOCAL_WEBHOOK_DELIVERY_ENABLED: "true"
+      AUTOMATION_LOCAL_WEBHOOK_RECEIVER_URL: http://webhook-receiver:3031/events
+      AUTOMATION_LOCAL_WEBHOOK_SECRET: local-webhook-signing-secret-only-for-docker-2026
+      CRM_LOCAL_INBOUND_WEBHOOK_ENABLED: "true"
       INTERNAL_DIAGNOSTICS_ENABLED: "false"
     ports:
       - "127.0.0.1:3000:3000"
@@ -74,6 +79,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      webhook-receiver:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -100,6 +107,22 @@ services:
       - "127.0.0.1:8025:8025"
     expose:
       - "1025"
+
+  webhook-receiver:
+    image: bdc-os-local-webhook-receiver:local
+    build:
+      context: ./docker/webhook-receiver
+      dockerfile: Dockerfile
+    environment:
+      PORT: "3031"
+      WEBHOOK_RECEIVER_SECRET: local-webhook-signing-secret-only-for-docker-2026
+    ports:
+      - "127.0.0.1:3031:3031"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3031/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
 volumes:
   bdc_os_pgdata:

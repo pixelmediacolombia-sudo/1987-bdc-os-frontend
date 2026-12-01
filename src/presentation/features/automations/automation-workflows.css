@@ -39,6 +39,34 @@
 .automation-minimap-node--flow-end{fill:#e6ede4;stroke:#68806b}
 .automation-minimap>span{z-index:1;border-color:#46515d;background:#46515d0d;box-shadow:inset 0 0 0 1px #fff}
 @media(max-width:720px){.automation-minimap{right:8px;bottom:42px;width:150px;height:100px}}
+
+.automation-webhook-settings{min-height:0;flex:1;overflow:auto;padding:clamp(18px,3vw,34px);background:#f8f9fb;color:#202833}
+.automation-webhook-settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;max-width:980px;margin:0 auto;padding-bottom:20px;border-bottom:1px solid #e1e5ea}
+.automation-webhook-settings-heading h2{margin:4px 0 0;font-size:21px;letter-spacing:-.02em}
+.automation-webhook-settings-heading .eyebrow{margin:0;color:#778293;font-size:10px;letter-spacing:.08em}
+.automation-webhook-settings-heading p:not(.eyebrow){margin:7px 0 0;color:#697586;font-size:12px}
+.automation-webhook-settings-state{flex:none;padding:6px 10px;border:1px solid #e0e4e9;border-radius:999px;background:#fff;color:#697586;font-size:11px}
+.automation-webhook-settings-state.is-enabled{border-color:#cde8d5;background:#f0faf3;color:#287443}
+.automation-webhook-settings-form{display:grid;gap:18px;max-width:980px;margin:0 auto;padding:20px 0 36px}
+.automation-webhook-enable{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border:1px solid #e1e5ea;border-radius:9px;background:#fff;cursor:pointer}
+.automation-webhook-enable input,.automation-webhook-events input{width:16px;height:16px;margin:2px 0 0;accent-color:#46515d}
+.automation-webhook-enable span{display:grid;gap:4px}.automation-webhook-enable strong{font-size:12px}.automation-webhook-enable small,.automation-webhook-url small,.automation-webhook-secret-field small,.automation-webhook-events>p{color:#758091;font-size:11px;line-height:1.45}
+.automation-webhook-url,.automation-webhook-secret-field{display:grid;gap:7px;color:#4c5664;font-size:12px;font-weight:600}
+.automation-webhook-url input,.automation-webhook-secret-field input{box-sizing:border-box;width:100%;min-height:39px;padding:0 11px;border:1px solid #d9dee5;border-radius:7px;background:#fff;color:#29313c;font:inherit;font-size:12px;outline:none}
+.automation-webhook-url input:focus,.automation-webhook-secret-field input:focus{border-color:#73859b;box-shadow:0 0 0 3px #73859b1c}
+.automation-webhook-secret-field>div{display:flex;gap:8px}.automation-webhook-secret-field>div input{flex:1;min-width:0}.automation-webhook-secret-field>div button{flex:none;min-height:39px;white-space:nowrap}
+.automation-webhook-events{display:grid;gap:14px;margin:0;padding:17px;border:1px solid #e1e5ea;border-radius:10px;background:#fff}
+.automation-webhook-events legend{padding:0 5px;color:#303946;font-size:13px;font-weight:650}
+.automation-webhook-events>p{margin:-7px 0 0}
+.automation-webhook-event-group{display:grid;gap:8px;padding-top:12px;border-top:1px solid #edf0f3}
+.automation-webhook-event-group h3{margin:0;color:#586474;font-size:11px;font-weight:650}
+.automation-webhook-event-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.automation-webhook-event-group label{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;min-height:34px;color:#3e4855;font-size:11px;cursor:pointer}
+.automation-webhook-event-group code{overflow:hidden;color:#8993a0;font:10px ui-monospace,SFMono-Regular,Consolas,monospace;text-overflow:ellipsis;white-space:nowrap}
+.automation-webhook-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px solid #e1e5ea;color:#6c7786;font-size:11px}
+.automation-webhook-settings-message{max-width:980px;margin:12px auto 0;color:#287443;font-size:12px}.automation-webhook-settings-message.is-error{color:#a33e35}
+.automation-webhook-settings button:focus-visible,.automation-webhook-settings input:focus-visible{outline-color:#73859b;outline-offset:2px}
+@media(max-width:760px){.automation-history-tabs{flex-wrap:wrap}.automation-webhook-settings{padding:16px 12px}.automation-webhook-settings-heading{align-items:flex-start;flex-direction:column}.automation-webhook-event-group>div{grid-template-columns:minmax(0,1fr)}.automation-webhook-event-group code{max-width:42vw}.automation-webhook-settings-footer{align-items:flex-start;flex-direction:column}.automation-webhook-secret-field>div{align-items:stretch;flex-direction:column}.automation-webhook-secret-field>div button{align-self:flex-end}}
 .automation-canvas-frame{position:relative;flex:none}
 .automation-canvas{position:absolute;top:0;left:0;width:1800px;height:1150px;transform-origin:0 0}
 .automation-node{cursor:grab;touch-action:none}
@@ -171,6 +199,10 @@
 .automation-create-folder-button{height:40px;min-height:40px;align-self:flex-end;box-sizing:border-box}
 .automation-list-version{display:block;visibility:visible;min-height:1em;text-align:left}
 .automation-palette>button{gap:12px;min-height:72px;padding:10px 11px;border-radius:10px}
+.automation-node-drag-hint{margin:-8px 0 12px;color:#78818d;font-size:10px;line-height:1.45}
+.automation-palette>button[draggable="true"]{cursor:grab}
+.automation-palette>button[draggable="true"]:active{cursor:grabbing}
+.automation-canvas-shell.is-drop-target .automation-canvas-frame{outline:2px dashed #829184;outline-offset:-8px;background:#fbfcfa}
 .palette-symbol{width:36px;height:36px;flex:none;border:1px solid #e8e5de;border-radius:10px;font-size:initial}
 .palette-symbol svg,.automation-node-icon svg{display:block}
 .palette-symbol--trigger,.node-icon--trigger{background:#f0eef8;color:#66558d}
@@ -190,3 +222,53 @@
 .automation-folder-row .automation-folder-icon{color:#53616e}
 .automation-folder-action-trigger .automation-folder-icon{color:#343d47}
 .automation-folder-menu .automation-folder-icon{color:#68727d}
+.automation-delivery-status{display:grid;gap:6px;margin-top:10px;padding:10px 11px;border:1px solid #e3e8ee;border-radius:8px;background:#fafbfc}
+.automation-delivery-status>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.automation-delivery-status>div>span{color:#667284;font-size:10px;font-weight:600}
+.automation-delivery-badge{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border:1px solid #dce3ea;border-radius:999px;background:#f3f6f9;color:#516071;font-size:10px;font-weight:600}
+.automation-delivery-badge.delivery--sent{border-color:#cde8d5;background:#f0faf3;color:#287443}
+.automation-delivery-badge.delivery--failed,.automation-delivery-badge.delivery--uncertain{border-color:#f1d2cf;background:#fff5f4;color:#a33e35}
+.automation-delivery-badge.delivery--pending,.automation-delivery-badge.delivery--processing{border-color:#d6e2f2;background:#f2f7fd;color:#315e91}
+.automation-delivery-badge.delivery--suppressed{border-color:#eadfc5;background:#fffaf0;color:#8b6b2c}
+.automation-delivery-status>small{color:#788394;font-size:10px}
+.automation-delivery-badge.delivery--missing{border-color:#e3e8ee;background:#fafbfc;color:#788394}
+.automation-delivery-status .automation-run-step-error{margin:0}
+.automation-local-test-dialog{max-height:min(90vh,720px);overflow:auto}.automation-local-test-field{display:grid;gap:7px;margin-top:14px;color:#465468;font-size:11px;font-weight:600}.automation-local-test-field select{width:100%;min-height:38px;padding:8px 10px;border:1px solid #d7dfe8;border-radius:7px;background:#fff;color:#283343;font:inherit;font-weight:500}.automation-local-test-field select:disabled{background:#f7f8fa;color:#4f5c6d;opacity:1}.automation-local-test-note{padding:10px 12px;border:1px solid #dce8e0;border-radius:7px;background:#f5faf6;color:#466653!important;font-size:11px!important}
+.automation-history-tabs{display:flex;gap:4px;padding:10px 18px;border-bottom:1px solid #e1e5ea;background:#fff}
+.automation-history-tabs button{min-height:34px;padding:0 13px;border:1px solid transparent;border-radius:7px;background:transparent;color:#657184;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.automation-history-tabs button:hover{background:#f5f7fa;color:#303946}
+.automation-history-tabs button.is-active{border-color:#dce2e8;background:#f3f5f7;color:#27313d}
+.automation-webhook-history{min-height:0;flex:1;overflow:auto;background:#f8f9fb;color:#202833}
+.automation-webhook-history-heading{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px clamp(18px,4vw,48px);border-bottom:1px solid #e1e5ea;background:#fff}
+.automation-webhook-history-heading .eyebrow{margin:0;color:#778293;font-size:10px;letter-spacing:.08em}
+.automation-webhook-history-heading h2{margin:5px 0 0;font-size:20px}
+.automation-webhook-history-heading p:not(.eyebrow){margin:6px 0 0;color:#697586;font-size:12px}
+.automation-webhook-history-heading .secondary{min-height:32px;white-space:nowrap}
+.automation-webhook-list{display:grid;gap:10px;padding:18px clamp(18px,4vw,48px)}
+.automation-webhook-card{display:grid;gap:14px;padding:16px 18px;border:1px solid #e1e5ea;border-radius:10px;background:#fff;box-shadow:0 2px 8px #17203308}
+.automation-webhook-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.automation-webhook-card-heading>div{display:grid;gap:5px;min-width:0}
+.automation-webhook-card-heading strong{overflow-wrap:anywhere;color:#202833;font-size:13px}
+.automation-webhook-card-heading small{color:#788394;font-size:11px}
+.webhook-status--sent{border-color:#cde8d5;background:#f0faf3;color:#287443}
+.webhook-status--failed{border-color:#f1d2cf;background:#fff5f4;color:#a33e35}
+.webhook-status--pending,.webhook-status--processing{border-color:#d6e2f2;background:#f2f7fd;color:#315e91}
+.automation-webhook-facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0;padding-top:12px;border-top:1px solid #edf0f3}
+.automation-webhook-facts>div{display:grid;gap:4px;min-width:75px}
+.automation-webhook-facts dt{color:#788394;font-size:10px}
+.automation-webhook-facts dd{margin:0;color:#303946;font-size:11px;font-weight:600}
+.automation-webhook-error{display:grid;gap:5px;margin:0;padding:10px 12px;border:1px solid #f1d2cf;border-radius:7px;background:#fff8f7;color:#8d3932;font-size:11px}
+.automation-webhook-error span{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){.automation-history-tabs{padding:8px 10px}.automation-history-tabs button{padding:0 9px;font-size:11px}.automation-webhook-history-heading{align-items:flex-start;padding:16px 12px}.automation-webhook-history-heading h2{font-size:16px}.automation-webhook-list{padding:12px}.automation-webhook-card{padding:13px}.automation-webhook-card-heading{align-items:flex-start}}
+.automation-inbound-webhook{display:grid;gap:16px;margin:0 clamp(18px,4vw,48px) 28px;padding:20px;border:1px solid #e1e5ea;border-radius:10px;background:#fff;color:#202833}
+.automation-inbound-webhook-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.automation-inbound-webhook-heading .eyebrow{margin:0;color:#778293;font-size:10px;letter-spacing:.08em}
+.automation-inbound-webhook-heading h2{margin:5px 0;font-size:18px}
+.automation-inbound-webhook-heading p:not(.eyebrow){max-width:680px;margin:0;color:#697586;font-size:12px;line-height:1.5}
+.automation-inbound-webhook-form{display:grid;gap:16px}
+.automation-inbound-webhook-example{display:grid;gap:7px;padding:13px;border:1px solid #e1e5ea;border-radius:8px;background:#f8f9fb}
+.automation-inbound-webhook-example>strong{font-size:12px}
+.automation-inbound-webhook-example p,.automation-inbound-webhook-example small{margin:0;color:#697586;font-size:11px;line-height:1.5}
+.automation-inbound-webhook-example pre{overflow:auto;margin:0;padding:12px;border-radius:6px;background:#202833;color:#f3f5f7;font-size:11px;line-height:1.55}
+.automation-inbound-webhook-example code{overflow-wrap:anywhere;color:#405b78}
+@media(max-width:760px){.automation-inbound-webhook{margin:0 12px 18px;padding:14px}.automation-inbound-webhook-heading{align-items:flex-start;flex-direction:column}.automation-inbound-webhook-heading h2{font-size:16px}.automation-inbound-webhook .automation-webhook-secret-field>div{flex-wrap:wrap}.automation-inbound-webhook .automation-webhook-secret-field input{min-width:0;flex:1 1 100%}}

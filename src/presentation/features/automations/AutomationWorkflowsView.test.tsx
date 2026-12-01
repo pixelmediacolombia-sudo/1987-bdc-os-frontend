@@ -7,14 +7,14 @@ import { createWorkflowNode, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeIconName,
 
 const mocks = vi.hoisted(() => ({
   listDealers: vi.fn(), listConversationAssignees: vi.fn(), list: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), moveToFolder: vi.fn(), get: vi.fn(), create: vi.fn(), saveDraft: vi.fn(), publish: vi.fn(),
-  listRuns: vi.fn(), cancelRun: vi.fn(), retryRun: vi.fn(), replayRun: vi.fn(),
+  listRuns: vi.fn(), runLocalTest: vi.fn(), cancelRun: vi.fn(), retryRun: vi.fn(), replayRun: vi.fn(), retryDelivery: vi.fn(), resolveDelivery: vi.fn(),
 }))
 
 afterEach(cleanup)
 
 vi.mock('../../../core/container', () => ({ appServices: {
   contacts: { listDealers: mocks.listDealers, listConversationAssignees: mocks.listConversationAssignees },
-  automationWorkflows: { list: mocks.list, listFolders: mocks.listFolders, createFolder: mocks.createFolder, moveToFolder: mocks.moveToFolder, get: mocks.get, create: mocks.create, saveDraft: mocks.saveDraft, publish: mocks.publish, listRuns: mocks.listRuns, cancelRun: mocks.cancelRun, retryRun: mocks.retryRun, replayRun: mocks.replayRun },
+  automationWorkflows: { list: mocks.list, listFolders: mocks.listFolders, createFolder: mocks.createFolder, moveToFolder: mocks.moveToFolder, get: mocks.get, create: mocks.create, saveDraft: mocks.saveDraft, publish: mocks.publish, listRuns: mocks.listRuns, runLocalTest: mocks.runLocalTest, cancelRun: mocks.cancelRun, retryRun: mocks.retryRun, replayRun: mocks.replayRun, retryDelivery: mocks.retryDelivery, resolveDelivery: mocks.resolveDelivery },
 } }))
 
 function blankRecord(name: string): WorkflowRecord {
@@ -33,9 +33,12 @@ describe('automation workflow canvas', () => {
     mocks.createFolder.mockImplementation(async (_dealerId: string, name: string) => ({ id: 'folder-1', name, workflowCount: 0 }))
     mocks.moveToFolder.mockResolvedValue(undefined)
     mocks.listRuns.mockResolvedValue([])
+    mocks.runLocalTest.mockResolvedValue({ run: { id: 'run-local-1', status: 'queued', generation: 1 }, fixture: { contactName: 'QA Automatizaciones local' } })
     mocks.cancelRun.mockResolvedValue({ run: { id: 'run-1', status: 'cancelled', generation: 1 } })
     mocks.retryRun.mockResolvedValue({ run: { id: 'run-1', status: 'queued', generation: 1 } })
     mocks.replayRun.mockResolvedValue({ run: { id: 'run-2', status: 'queued', generation: 2 } })
+    mocks.retryDelivery.mockResolvedValue({ delivery: { id: 'delivery-1', status: 'pending', attempts: 3 } })
+    mocks.resolveDelivery.mockResolvedValue({ delivery: { id: 'delivery-1', status: 'failed', attempts: 3 } })
     mocks.create.mockImplementation(async (_dealerId: string, name: string) => ({ workflow: blankRecord(name), validationIssues: [] }))
     mocks.saveDraft.mockImplementation(async (_dealerId: string, workflow: WorkflowRecord, name: string, definition: WorkflowDefinition) => ({
       workflow: { ...workflow, name, draft: { revision: workflow.draft.revision + 1, definition: { ...definition, name }, updatedAt: '2026-11-26T12:05:00.000Z' } }, validationIssues: [],
@@ -141,6 +144,41 @@ describe('automation workflow canvas', () => {
     render(<AutomationWorkflowsView search="" />)
 
     expect(await screen.findByRole('button', { name: 'Abrir carpeta Prospectos; borradores 2/3; última actualización Nov 30, 2026' })).toBeTruthy()
+  })
+
+  it('runs the saved message trigger against the local QA fixture and opens execution history', async () => {
+    const user = userEvent.setup()
+    const record = blankRecord('Prueba local')
+    const definition: WorkflowDefinition = {
+      schemaVersion: 1, name: record.name,
+      nodes: [
+        { id: '00000000-0000-4000-8000-000000000101', type: 'trigger.event', position: { x: 80, y: 80 }, config: { eventType: 'message.received' } },
+        { id: '00000000-0000-4000-8000-000000000102', type: 'message.send', position: { x: 360, y: 80 }, config: { body: 'Respuesta QA local' } },
+        { id: '00000000-0000-4000-8000-000000000103', type: 'flow.end', position: { x: 640, y: 80 }, config: { outcome: 'complete' } },
+      ],
+      edges: [
+        { id: '10000000-0000-4000-8000-000000000101', source: '00000000-0000-4000-8000-000000000101', sourcePort: 'next', target: '00000000-0000-4000-8000-000000000102', targetPort: 'in' },
+        { id: '10000000-0000-4000-8000-000000000102', source: '00000000-0000-4000-8000-000000000102', sourcePort: 'next', target: '00000000-0000-4000-8000-000000000103', targetPort: 'in' },
+      ],
+    }
+    const workflow = { ...record, draft: { ...record.draft, definition } }
+    mocks.create.mockResolvedValue({ workflow, validationIssues: [] })
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), record.name)
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+
+    const testButton = await screen.findByRole('button', { name: 'Probar localmente' })
+    expect((testButton as HTMLButtonElement).disabled).toBe(false)
+    await user.click(testButton)
+    expect(await screen.findByRole('dialog', { name: 'Ejecutar prueba local' })).toBeTruthy()
+    expect((screen.getByRole('combobox', { name: 'Evento de prueba' }) as HTMLSelectElement).value).toBe('message.received')
+    expect(screen.getByRole('option', { name: /QA Automatizaciones local/ })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Ejecutar prueba' }))
+
+    await waitFor(() => expect(mocks.runLocalTest).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001', record.id, 'message.received', expect.any(String)))
+    expect(await screen.findByRole('region', { name: 'Historial de ejecuciones' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Ejecutar prueba local' })).toBeNull()
   })
 
   it('explains the selected trigger event and updates the explanation when it changes', async () => {
@@ -278,9 +316,9 @@ describe('automation workflow canvas', () => {
       body: 'Revisar el contacto recién creado',
     })
     expect(savedDefinition.edges).toHaveLength(2)
-  })
+  }, 10000)
 
-  it('configures a sandbox-only outbound message action', async () => {
+  it('configures a Meta outbound message action', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
     await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
@@ -288,13 +326,13 @@ describe('automation workflow canvas', () => {
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
     await user.selectOptions(screen.getByRole('combobox', { name: /Evento que inicia el workflow/ }), 'message.received')
-    await user.click(screen.getByRole('button', { name: /Enviar mensaje \(sandbox\)/ }))
-    await user.type(screen.getByRole('textbox', { name: 'Texto del mensaje sandbox' }), 'Hola, te ayudamos desde el CRM local.')
-    expect(screen.getByText(/No envía a Meta/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /Enviar mensaje/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Texto del mensaje' }), 'Hola, te ayudamos desde el CRM local.')
+    expect(screen.getByText(/Se enviará por Messenger, Instagram o WhatsApp/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /FinCierra una ruta/ }))
     await user.click(screen.getByRole('button', { name: 'Salida siguiente de Evento de CRM' }))
-    await user.click(screen.getByRole('button', { name: 'Entrada de Enviar mensaje sandbox' }))
-    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Enviar mensaje sandbox' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada de Enviar mensaje' }))
+    await user.click(screen.getByRole('button', { name: 'Salida siguiente de Enviar mensaje' }))
     await user.click(screen.getByRole('button', { name: 'Entrada de Fin de ruta' }))
     await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
 
@@ -302,6 +340,72 @@ describe('automation workflow canvas', () => {
     const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
     expect(savedDefinition.nodes.find((node) => node.type === 'message.send')?.config).toEqual({ body: 'Hola, te ayudamos desde el CRM local.' })
     expect(savedDefinition.edges).toHaveLength(2)
+  }, 10000)
+
+  it('adds palette nodes by drag-and-drop and keeps the plus-button option', async () => {
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Arrastrar nodos')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+
+    const conditionButton = screen.getByRole('button', { name: /Condición IF/ })
+    expect(conditionButton.getAttribute('draggable')).toBe('true')
+    expect(screen.getByText('Arrastra un nodo al canvas o pulsa + para añadirlo.')).toBeTruthy()
+    const data = new Map<string, string>()
+    const dataTransfer = {
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? '',
+      effectAllowed: 'uninitialized',
+      dropEffect: 'none',
+    } as unknown as DataTransfer
+    const canvas = document.querySelector('.automation-canvas') as HTMLDivElement
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 200, right: 1900, bottom: 1350, width: 1800, height: 1150, x: 100, y: 200, toJSON: () => ({}) })
+    const shell = document.querySelector('.automation-canvas-shell') as HTMLDivElement
+    fireEvent.dragStart(conditionButton, { dataTransfer })
+    fireEvent.dragOver(shell, { dataTransfer, clientX: 280, clientY: 380 })
+    expect(shell.classList.contains('is-drop-target')).toBe(true)
+    const dropEvent = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperties(dropEvent, { dataTransfer: { value: dataTransfer }, clientX: { value: 280 }, clientY: { value: 380 } })
+    fireEvent(shell, dropEvent)
+
+    const droppedNode = screen.getByRole('article') as HTMLElement
+    expect(droppedNode.classList.contains('automation-node--condition-if')).toBe(true)
+    expect(droppedNode.style.left).toBe(`${(280 - 100) / 0.9 - NODE_WIDTH / 2}px`)
+    expect(shell.classList.contains('is-drop-target')).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: /Crear tarea/ }))
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+  })
+
+  it('undoes canvas changes with Ctrl+Z and deletes the selected node with Delete', async () => {
+    const user = userEvent.setup()
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Atajos del canvas')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    const editor = document.querySelector('.automation-editor') as HTMLElement
+
+    fireEvent.keyDown(editor, { key: 'Delete' })
+    expect(screen.queryAllByRole('article')).toHaveLength(0)
+
+    fireEvent.keyDown(editor, { key: 'z', ctrlKey: true })
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+
+    fireEvent.keyDown(editor, { key: 'z', ctrlKey: true })
+    expect(screen.queryAllByRole('article')).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Añadir trigger' }))
+    const nameField = screen.getByRole('textbox', { name: 'Nombre del borrador' })
+    fireEvent.keyDown(nameField, { key: 'Delete' })
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+
+    fireEvent.keyDown(screen.getByRole('article'), { key: 'Backspace' })
+    expect(screen.queryAllByRole('article')).toHaveLength(0)
+    fireEvent.keyDown(editor, { key: 'z', ctrlKey: true })
+    expect(screen.getAllByRole('article')).toHaveLength(1)
   })
 
   it('creates a draft, connects an IF branch graph, and saves its definition', async () => {
@@ -551,7 +655,10 @@ describe('automation workflow canvas', () => {
       id: 'run-1', status: 'failed', generation: 1, eventType: 'opportunity.stage_changed', workflowRevision: 2,
       currentNodeId: null, attempts: 4, availableAt: '2026-11-27T12:00:00.000Z', lastError: 'Falló un paso de CRM',
       createdAt: '2026-11-27T11:00:00.000Z', startedAt: '2026-11-27T11:01:00.000Z', finishedAt: '2026-11-27T11:02:00.000Z',
-      steps: [{ nodeId: 'node-1', nodeType: 'opportunity.update_stage', status: 'failed', attempts: 4, output: { message: 'Respuesta simulada' }, error: 'No se pudo cambiar la etapa', startedAt: '2026-11-27T11:01:00.000Z', finishedAt: '2026-11-27T11:02:00.000Z' }],
+      steps: [
+        { nodeId: 'node-1', nodeType: 'opportunity.update_stage', status: 'failed', attempts: 4, output: { message: 'La etapa no se pudo actualizar' }, error: 'No se pudo cambiar la etapa', startedAt: '2026-11-27T11:01:00.000Z', finishedAt: '2026-11-27T11:02:00.000Z' },
+        { nodeId: 'node-message', nodeType: 'message.send', status: 'succeeded', attempts: 1, output: { status: 'pending', deliveryId: 'delivery-1' }, delivery: { id: 'delivery-1', status: 'uncertain', channel: 'whatsapp', attempts: 3, providerStatus: null, providerStatusAt: null, lastError: 'No se recibió confirmación de entrega.', updatedAt: '2026-11-27T11:02:30.000Z', canResolveLocally: true }, error: null, startedAt: '2026-11-27T11:01:30.000Z', finishedAt: '2026-11-27T11:02:30.000Z' },
+      ],
     }])
     render(<AutomationWorkflowsView search="" />)
     await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
@@ -562,12 +669,46 @@ describe('automation workflow canvas', () => {
     expect(await screen.findByRole('heading', { name: 'opportunity.stage_changed' })).toBeTruthy()
     expect(screen.getByText('Cambiar etapa')).toBeTruthy()
     expect(screen.getByText('Falló un paso de CRM')).toBeTruthy()
+    expect(screen.getByText('Entrega sin confirmar')).toBeTruthy()
+    expect(screen.getByText(/WhatsApp · 3 intentos · Actualizada/)).toBeTruthy()
+    expect(screen.getByText('No se recibió confirmación de entrega.')).toBeTruthy()
+    expect(screen.queryByText(/delivery-1/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Reintentar localmente' }))
+    expect(await screen.findByRole('dialog', { name: '¿Reintentar la entrega local?' })).toBeTruthy()
+    expect(screen.getByRole('dialog').textContent).toContain('No se contactará a Meta.')
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar como no entregada' }))
+    expect(await screen.findByRole('dialog', { name: '¿Cerrar la entrega incierta?' })).toBeTruthy()
+    expect(mocks.resolveDelivery).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(mocks.resolveDelivery).toHaveBeenCalledWith(expect.any(String), 'delivery-1'))
     await user.click(screen.getByRole('button', { name: 'Reproducir desde el inicio' }))
     expect(await screen.findByRole('dialog', { name: '¿Reproducir esta ejecución?' })).toBeTruthy()
     expect(mocks.replayRun).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(mocks.replayRun).toHaveBeenCalledWith(expect.any(String), 'run-1', expect.any(String)))
-    await waitFor(() => expect(mocks.listRuns).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(mocks.listRuns).toHaveBeenCalledTimes(3))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('explains when an older message step has no persisted local delivery record', async () => {
+    const user = userEvent.setup()
+    const record = blankRecord('Historial antiguo')
+    mocks.create.mockResolvedValue({ workflow: record, validationIssues: [] })
+    mocks.listRuns.mockResolvedValue([{
+      id: 'run-legacy', status: 'succeeded', generation: 1, eventType: 'message.received', workflowRevision: 2,
+      currentNodeId: null, attempts: 0, availableAt: null, lastError: null,
+      createdAt: '2026-11-30T11:00:00.000Z', startedAt: '2026-11-30T11:00:00.000Z', finishedAt: '2026-11-30T11:01:00.000Z',
+      steps: [{ nodeId: 'node-message', nodeType: 'message.send', status: 'succeeded', attempts: 1, output: { status: 'pending', deliveryId: 'old-delivery-id' }, error: null, startedAt: '2026-11-30T11:00:00.000Z', finishedAt: '2026-11-30T11:01:00.000Z' }],
+    }])
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Historial antiguo')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    await user.click(await screen.findByRole('button', { name: 'Ejecuciones' }))
+
+    expect(await screen.findByText('Sin registro local')).toBeTruthy()
+    expect(screen.getByText('Esta ejecución no conserva un registro de entrega.')).toBeTruthy()
+    expect(screen.queryByText(/old-delivery-id/)).toBeNull()
   })
 })

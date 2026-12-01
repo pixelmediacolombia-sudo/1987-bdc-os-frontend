@@ -1,4 +1,4 @@
-import type { AutomationRun, AutomationRunActionResult, WorkflowDefinition, WorkflowFolder, WorkflowIssue, WorkflowRecord } from '../../domain/automation/workflow'
+import type { AutomationLocalTestEvent, AutomationLocalTestResult, AutomationRun, AutomationRunActionResult, AutomationWebhookDelivery, AutomationWebhookSettingsResult, AutomationWebhookSettingsUpdate, CrmInboundWebhookSettingsResult, CrmInboundWebhookSettingsUpdate, WorkflowDefinition, WorkflowFolder, WorkflowIssue, WorkflowRecord } from '../../domain/automation/workflow'
 import { HttpClient } from '../http/http-client'
 
 type ListItem = { id: string; name: string; folderId: string | null; draftRevision: number; publishedRevision: number | null; updatedAt: string }
@@ -50,6 +50,31 @@ export class HttpAutomationWorkflowRepository {
     return result.runs
   }
 
+  async listWebhookDeliveries(dealerId: string): Promise<AutomationWebhookDelivery[]> {
+    const result = await this.http.get<{ deliveries: AutomationWebhookDelivery[] }>(`/auth/automation/webhook-deliveries?dealerId=${encodeURIComponent(dealerId)}&limit=50`)
+    return result.deliveries
+  }
+
+  async getWebhookSettings(dealerId: string): Promise<AutomationWebhookSettingsResult> {
+    return this.http.get(`/auth/automation/webhook-settings?dealerId=${encodeURIComponent(dealerId)}`)
+  }
+
+  async saveWebhookSettings(dealerId: string, settings: AutomationWebhookSettingsUpdate): Promise<AutomationWebhookSettingsResult> {
+    return this.http.put('/auth/automation/webhook-settings', { dealerId, ...settings })
+  }
+
+  async getCrmInboundWebhookSettings(dealerId: string): Promise<CrmInboundWebhookSettingsResult> {
+    return this.http.get(`/auth/automation/inbound-webhook-settings?dealerId=${encodeURIComponent(dealerId)}`)
+  }
+
+  async saveCrmInboundWebhookSettings(dealerId: string, settings: CrmInboundWebhookSettingsUpdate): Promise<CrmInboundWebhookSettingsResult> {
+    return this.http.put('/auth/automation/inbound-webhook-settings', { dealerId, ...settings })
+  }
+
+  async runLocalTest(dealerId: string, workflowId: string, eventType: AutomationLocalTestEvent, requestKey: string): Promise<AutomationLocalTestResult> {
+    return this.http.post(`/auth/automation/workflows/${encodeURIComponent(workflowId)}/test-runs`, { dealerId, eventType, requestKey })
+  }
+
   async cancelRun(dealerId: string, runId: string): Promise<AutomationRunActionResult> {
     return this.http.post(`/auth/automation/runs/${encodeURIComponent(runId)}/cancel`, { dealerId })
   }
@@ -60,5 +85,13 @@ export class HttpAutomationWorkflowRepository {
 
   async replayRun(dealerId: string, runId: string, requestKey: string): Promise<AutomationRunActionResult> {
     return this.http.post(`/auth/automation/runs/${encodeURIComponent(runId)}/replay`, { dealerId, requestKey })
+  }
+
+  async retryDelivery(dealerId: string, deliveryId: string): Promise<{ delivery: { id: string; status: string; attempts: number } }> {
+    return this.http.post(`/auth/automation/deliveries/${encodeURIComponent(deliveryId)}/retry`, { dealerId })
+  }
+
+  async resolveDelivery(dealerId: string, deliveryId: string): Promise<{ delivery: { id: string; status: string; attempts: number } }> {
+    return this.http.post(`/auth/automation/deliveries/${encodeURIComponent(deliveryId)}/resolve`, { dealerId, resolution: 'close_failed' })
   }
 }
