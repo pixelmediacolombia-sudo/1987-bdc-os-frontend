@@ -1,4 +1,5 @@
 import type { AutomationEvent, ConditionField, ConditionOperator, WorkflowEdge, WorkflowNode, WorkflowNodeType } from '../../../domain/automation/workflow'
+import type { IconName } from '../../app/navigation'
 
 export type WorkflowListItem = { id: string; name: string; folderId: string | null; draftRevision: number; publishedRevision: number | null; updatedAt: string }
 
@@ -42,25 +43,35 @@ export const EVENT_DESCRIPTIONS: Record<AutomationEvent, string> = {
   'appointment.rescheduled': 'Se activa cuando una cita cambia de fecha u hora.',
 }
 
-export const NODE_PALETTE: Array<{ type: WorkflowNodeType; title: string; description: string; symbol: string; tone: 'trigger' | 'condition' | 'end' }> = [
-  { type: 'trigger.event', title: 'Trigger de evento', description: 'Entrada del workflow', symbol: '↳', tone: 'trigger' },
-  { type: 'condition.if', title: 'Condición IF', description: 'Rutas verdadero / falso', symbol: '◇', tone: 'condition' },
-  { type: 'condition.switch', title: 'Condición Switch', description: 'Rutas por valor y una salida por defecto', symbol: '⑂', tone: 'condition' },
-  { type: 'conversation.evaluate_messages', title: 'Evaluar mensajes', description: 'Buscar texto en el último mensaje o historial reciente', symbol: '⌕', tone: 'condition' },
-  { type: 'conversation.classify_intent', title: 'Clasificar intención con IA', description: 'Responder una pregunta sí/no con hasta 5 mensajes recientes', symbol: '✳', tone: 'condition' },
-  { type: 'flow.wait', title: 'Esperar', description: 'Pausa y reanuda el workflow', symbol: '◷', tone: 'condition' },
-  { type: 'opportunity.update_stage', title: 'Cambiar etapa', description: 'Actualizar oportunidad del evento', symbol: '↗', tone: 'condition' },
-  { type: 'opportunity.assign', title: 'Asignar oportunidad', description: 'Elegir un asesor activo para la oportunidad', symbol: '↔', tone: 'condition' },
-  { type: 'appointment.update_status', title: 'Cambiar estado de cita', description: 'Actualizar la cita del evento', symbol: '◷', tone: 'condition' },
-  { type: 'contact.manage_tag', title: 'Gestionar etiqueta', description: 'Añadir o quitar del contacto', symbol: '#', tone: 'condition' },
-  { type: 'contact.update_field', title: 'Actualizar campo', description: 'Nombre o idioma preferido', symbol: 'Aa', tone: 'condition' },
-  { type: 'task.create', title: 'Crear tarea', description: 'Crear seguimiento para el contacto del evento', symbol: '✓', tone: 'condition' },
-  { type: 'conversation.assign', title: 'Asignar conversación', description: 'Elegir un asesor activo del dealer', symbol: '↔', tone: 'condition' },
-  { type: 'conversation.update_read_status', title: 'Actualizar estado de lectura', description: 'Marcar la conversación leída o no leída', symbol: '◉', tone: 'condition' },
-  { type: 'notification.create', title: 'Aviso interno', description: 'Notificar a un usuario activo de este dealer', symbol: '!', tone: 'condition' },
-  { type: 'message.send', title: 'Enviar mensaje (sandbox)', description: 'Simular una respuesta segura en local', symbol: '↗', tone: 'condition' },
-  { type: 'flow.end', title: 'Fin', description: 'Cierra una ruta', symbol: '■', tone: 'end' },
+export type WorkflowNodeTone = 'trigger' | 'logic' | 'conversation' | 'intelligence' | 'timing' | 'sales' | 'assignment' | 'appointment' | 'contact' | 'task' | 'communication' | 'terminal'
+
+export const NODE_PALETTE: Array<{ type: WorkflowNodeType; title: string; description: string; icon: IconName; tone: WorkflowNodeTone }> = [
+  { type: 'trigger.event', title: 'Trigger de evento', description: 'Entrada del workflow', icon: 'zap', tone: 'trigger' },
+  { type: 'condition.if', title: 'Condición IF', description: 'Rutas verdadero / falso', icon: 'git-branch', tone: 'logic' },
+  { type: 'condition.switch', title: 'Condición Switch', description: 'Rutas por valor y una salida por defecto', icon: 'route', tone: 'logic' },
+  { type: 'conversation.evaluate_messages', title: 'Evaluar mensajes', description: 'Buscar texto en el último mensaje o historial reciente', icon: 'message-search', tone: 'conversation' },
+  { type: 'conversation.classify_intent', title: 'Clasificar intención con IA', description: 'Responder una pregunta sí/no con hasta 5 mensajes recientes', icon: 'brain', tone: 'intelligence' },
+  { type: 'flow.wait', title: 'Esperar', description: 'Pausa y reanuda el workflow', icon: 'clock', tone: 'timing' },
+  { type: 'opportunity.update_stage', title: 'Cambiar etapa', description: 'Actualizar oportunidad del evento', icon: 'trending-up', tone: 'sales' },
+  { type: 'opportunity.assign', title: 'Asignar oportunidad', description: 'Elegir un asesor activo para la oportunidad', icon: 'user-round', tone: 'assignment' },
+  { type: 'appointment.update_status', title: 'Cambiar estado de cita', description: 'Actualizar la cita del evento', icon: 'calendar-check', tone: 'appointment' },
+  { type: 'contact.manage_tag', title: 'Gestionar etiqueta', description: 'Añadir o quitar del contacto', icon: 'tags', tone: 'contact' },
+  { type: 'contact.update_field', title: 'Actualizar campo', description: 'Nombre o idioma preferido', icon: 'contact-edit', tone: 'contact' },
+  { type: 'task.create', title: 'Crear tarea', description: 'Crear seguimiento para el contacto del evento', icon: 'list-check', tone: 'task' },
+  { type: 'conversation.assign', title: 'Asignar conversación', description: 'Elegir un asesor activo del dealer', icon: 'message-user', tone: 'conversation' },
+  { type: 'conversation.update_read_status', title: 'Actualizar estado de lectura', description: 'Marcar la conversación leída o no leída', icon: 'mail-check', tone: 'conversation' },
+  { type: 'notification.create', title: 'Aviso interno', description: 'Notificar a un usuario activo de este dealer', icon: 'bell', tone: 'communication' },
+  { type: 'message.send', title: 'Enviar mensaje (sandbox)', description: 'Simular una respuesta segura en local', icon: 'message-send', tone: 'communication' },
+  { type: 'flow.end', title: 'Fin', description: 'Cierra una ruta', icon: 'stop-circle', tone: 'terminal' },
 ]
+
+export function nodeIconName(type: WorkflowNodeType): IconName {
+  return NODE_PALETTE.find((item) => item.type === type)!.icon
+}
+
+export function nodeIconTone(type: WorkflowNodeType): WorkflowNodeTone {
+  return NODE_PALETTE.find((item) => item.type === type)!.tone
+}
 
 export const NODE_WIDTH = 250
 export const NODE_HEIGHT = 136

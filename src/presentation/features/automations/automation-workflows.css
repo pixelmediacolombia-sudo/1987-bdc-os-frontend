@@ -124,8 +124,8 @@
 .automation-folder-nav>button{width:auto;min-width:116px;min-height:36px;padding:0 10px;border:1px solid #e0e5ea;border-radius:7px;background:#fff}
 .automation-folder-nav>button>span{gap:7px}
 .automation-folder-nav>button.is-selected{border-color:#cfd6de;background:#f1f3f5}
-.automation-folder-emoji{flex:none;font-size:15px;line-height:1;filter:grayscale(1) brightness(.12)}
-.automation-folder-action-trigger.has-folder .automation-folder-emoji{margin-right:1px}
+.automation-folder-icon{width:18px;height:18px;flex:none;color:#59636f}
+.automation-folder-action-trigger.has-folder .automation-folder-icon{margin-right:1px}
 .automation-folder-menu>button{display:flex;align-items:center;gap:6px}
 @media(max-width:760px){.automation-library-toolbar{grid-template-columns:minmax(0,1fr);align-items:stretch}.automation-create-folder-button{align-self:flex-start}.automation-folder-nav{display:flex;align-items:center}.automation-folder-nav>button{min-width:0;max-width:100%;font-size:10px}.automation-folder-nav>p{width:100%;margin-bottom:2px}}
 .automation-library-layout{display:block}
@@ -143,7 +143,7 @@
 .automation-folder-updated{color:#596474;font-size:12px}
 .automation-library-item-name{display:flex;align-items:center;gap:12px;min-width:0}
 .automation-library-item-name strong{overflow:hidden;color:#222a35;font-size:14px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
-.automation-folder-row .automation-folder-emoji{font-size:20px}
+.automation-folder-row .automation-folder-icon{width:20px;height:20px}
 .automation-list-row{display:block;position:relative;padding:0 14px}
 .automation-list-row-open{display:grid;width:100%;grid-template-columns:minmax(0,1fr) 132px 72px 150px 38px;gap:12px;align-items:center;min-height:62px;padding:0;border:0;background:transparent;text-align:left;color:#424b57;font:inherit;cursor:pointer}
 .automation-list-row-open:hover{background:transparent}
@@ -152,12 +152,12 @@
 .automation-folder-action-trigger{display:grid;place-items:center;width:32px;min-height:32px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#596474;cursor:pointer}
 .automation-folder-action-trigger:hover,.automation-folder-action-trigger[aria-expanded=true]{border-color:#dfe3e8;background:#f6f7f8;color:#17191c}
 .automation-folder-action-trigger.has-folder{color:#17191c}
-.automation-folder-action-trigger .automation-folder-emoji{font-size:16px;filter:grayscale(1) brightness(.12)}
+.automation-folder-action-trigger .automation-folder-icon{width:16px;height:16px}
 .automation-folder-action-trigger>svg:last-child{display:none}
 .automation-folder-menu{position:absolute;z-index:5;top:calc(100% + 3px);right:0;min-width:190px;padding:5px;border:1px solid #dfe3e8;border-radius:8px;background:#fff;box-shadow:0 8px 24px #161a221a}
 .automation-folder-menu>button{display:flex;align-items:center;gap:7px;width:100%;min-height:34px;padding:0 9px;border:0;border-radius:5px;background:#fff;color:#343a44;text-align:left;white-space:nowrap;font:inherit;font-size:12px;cursor:pointer}
 .automation-folder-menu>button:hover,.automation-folder-menu>button[aria-current=true]{background:#f1f3f5}
-.automation-folder-menu .automation-folder-emoji{filter:grayscale(1) brightness(.12)}
+.automation-folder-menu .automation-folder-icon{width:15px;height:15px}
 @media(max-width:1100px){.automation-list-columns>div,.automation-folder-row,.automation-list-row-open{grid-template-columns:minmax(0,1fr) 108px 58px 110px 34px;gap:8px}.automation-list-columns{padding:0 10px}.automation-folder-row,.automation-list-row{padding-right:10px;padding-left:10px}.automation-folder-action{right:10px;width:34px}}
 @media(max-width:760px){.automation-list-columns{display:none}.automation-folder-row{display:flex;min-height:54px;padding:0 12px}.automation-list-row{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:8px;padding:0 8px 0 12px}.automation-list-row-open{width:auto;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:58px}.automation-list-row-open>span:nth-child(3),.automation-list-row-open>span:nth-child(4),.automation-list-row-open>span:nth-child(5){display:none}.automation-list-row-open .automation-list-name{gap:7px}.automation-folder-action{position:relative;right:auto;z-index:auto;width:auto;height:auto}.automation-folder-action-trigger{width:30px;min-height:30px}}
 .automation-list-name i{width:20px;height:20px;border:0;border-radius:0;color:#17191c}
@@ -170,3 +170,23 @@
 .automation-library-search>div{height:40px;box-sizing:border-box}
 .automation-create-folder-button{height:40px;min-height:40px;align-self:flex-end;box-sizing:border-box}
 .automation-list-version{display:block;visibility:visible;min-height:1em;text-align:left}
+.automation-palette>button{gap:12px;min-height:72px;padding:10px 11px;border-radius:10px}
+.palette-symbol{width:36px;height:36px;flex:none;border:1px solid #e8e5de;border-radius:10px;font-size:initial}
+.palette-symbol svg,.automation-node-icon svg{display:block}
+.palette-symbol--trigger,.node-icon--trigger{background:#f0eef8;color:#66558d}
+.palette-symbol--logic,.node-icon--logic{background:#f5f0e3;color:#92733a}
+.palette-symbol--conversation,.node-icon--conversation{background:#edf2f4;color:#536875}
+.palette-symbol--intelligence,.node-icon--intelligence{background:#f3eff8;color:#755a9f}
+.palette-symbol--timing,.node-icon--timing{background:#edf2f5;color:#536d82}
+.palette-symbol--sales,.node-icon--sales{background:#edf2e9;color:#596f47}
+.palette-symbol--assignment,.node-icon--assignment{background:#eef2f4;color:#4d6170}
+.palette-symbol--appointment,.node-icon--appointment{background:#eef1f6;color:#57678a}
+.palette-symbol--contact,.node-icon--contact{background:#f5f0e8;color:#8a7046}
+.palette-symbol--task,.node-icon--task{background:#f0f2ec;color:#647153}
+.palette-symbol--communication,.node-icon--communication{background:#eef4f0;color:#4b7660}
+.palette-symbol--terminal,.node-icon--terminal{background:#edf1ec;color:#57705a}
+.automation-node-icon{font-size:initial;font-weight:400}
+.automation-folder-icon{flex:none;color:#59636f}
+.automation-folder-row .automation-folder-icon{color:#53616e}
+.automation-folder-action-trigger .automation-folder-icon{color:#343d47}
+.automation-folder-menu .automation-folder-icon{color:#68727d}

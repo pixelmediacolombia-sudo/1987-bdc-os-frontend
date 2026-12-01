@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import AutomationWorkflowsView from './AutomationWorkflowsView'
 import type { WorkflowDefinition, WorkflowRecord } from '../../../domain/automation/workflow'
-import { createWorkflowNode, NODE_WIDTH, nodeHeight } from './automation-workflow-editor.helpers'
+import { createWorkflowNode, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeIconName, nodeIconTone } from './automation-workflow-editor.helpers'
 
 const mocks = vi.hoisted(() => ({
   listDealers: vi.fn(), listConversationAssignees: vi.fn(), list: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), moveToFolder: vi.fn(), get: vi.fn(), create: vi.fn(), saveDraft: vi.fn(), publish: vi.fn(),
@@ -43,6 +43,15 @@ describe('automation workflow canvas', () => {
     mocks.publish.mockImplementation(async (_dealerId: string, workflow: WorkflowRecord) => ({
       workflow: { ...workflow, published: { revision: workflow.draft.revision, definition: workflow.draft.definition, publishedAt: '2026-11-26T12:10:00.000Z' } }, validationIssues: [],
     }))
+  })
+
+  it('assigns a distinct semantic SVG icon and tone to every workflow node', () => {
+    const icons = NODE_PALETTE.map((item) => item.icon)
+    expect(new Set(icons).size).toBe(NODE_PALETTE.length)
+    for (const item of NODE_PALETTE) {
+      expect(nodeIconName(item.type)).toBe(item.icon)
+      expect(nodeIconTone(item.type)).toBe(item.tone)
+    }
   })
 
   it('places a large workflow graph without overlapping its node cards', () => {
