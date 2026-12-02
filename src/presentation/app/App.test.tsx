@@ -166,6 +166,30 @@ describe('BDC OS CRM first screen', () => {
     expect(screen.queryByRole('button', { name: 'Nueva oportunidad' })).toBeNull()
   })
 
+  it('reopens the dealer returned by a successful Meta OAuth callback', async () => {
+    window.history.replaceState(null, '', '/?meta_connection=connected&dealer_id=dealer-andino')
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/admin/dealers')) return Promise.resolve(jsonResponse({ dealers: adminDealers }))
+      if (url.endsWith('/admin/dealers/dealer-andino/configuration')) return Promise.resolve(jsonResponse({
+        dealer: { id: 'dealer-andino', name: 'Grupo Andino Motors', status: 'active', timezone: 'America/Bogota' },
+        policy: { version: 'local-v1', financialPolicyKeys: [] },
+        flags: { sofiaEnabled: false, qualificationFlowEnabled: false, qualificationSignalEnabled: false, metaCapiEnabled: false, conversationAiShadowEnabled: false, conversationAiSendEnabled: false, facebookPageConfigured: true },
+        integrations: {
+          metaCapi: { enabled: false, status: 'disabled', credentialSource: 'none', hasCredential: false, datasetId: null, eventName: 'LeadSubmitted', testEventCodeConfigured: false, lastEventStatus: null, lastEventAt: null },
+          metaMessaging: { oauthConfigured: false, status: 'healthy', pageId: 'local-page', instagramBusinessId: null, whatsappPhoneNumberId: null, grantedScopes: ['pages_messaging'], connectedAt: null, updatedAt: null },
+        },
+      }))
+      return Promise.resolve(jsonResponse({ authenticated: true, user: localAdmin }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<App />)
+
+    expect(await screen.findByRole('dialog', { name: 'Grupo Andino Motors' })).toBeTruthy()
+    expect(await screen.findByText('La conexión Meta quedó actualizada para este dealer.')).toBeTruthy()
+    await waitFor(() => expect(window.location.search).toBe(''))
+  })
+
   it('opens the admin user directory with accounts and pending invitations', async () => {
     const user = userEvent.setup()
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {

@@ -22,5 +22,15 @@ export type DealerConfiguration = {
       lastEventStatus: string | null
       lastEventAt: string | null
     }
+    metaMessaging: {
+      oauthConfigured: boolean
+      status: 'healthy' | 'degraded' | 'revoked' | 'unknown' | 'not_connected'
+      pageId: string | null
+      instagramBusinessId: string | null
+      whatsappPhoneNumberId: string | null
+      grantedScopes: string[]
+      connectedAt: string | null
+      updatedAt: string | null
+    }
   }
 }

@@ -84,6 +84,16 @@ function App() {
     }).finally(() => { if (mounted) setAdminLoading(false) })
     return () => { mounted = false }
   }, [authUser, adminRetryCount])
+  useEffect(() => {
+    if (authUser?.accountType !== 'admin' || adminLoading) return
+    const params = new URLSearchParams(window.location.search)
+    if (!['connected', 'error'].includes(params.get('meta_connection') ?? '')) return
+    const dealerId = params.get('dealer_id')
+    const dealer = dealerId ? dealers.find((item) => item.id === dealerId) : undefined
+    if (!dealer) return
+    setActive('Dealers')
+    setSelectedDealer(dealer)
+  }, [authUser, adminLoading, dealers])
   const visibleDealers = useMemo(() => filterDealers(dealers, { status: dealerStatusFilter, query: search }), [dealers, dealerStatusFilter, search])
   async function signIn(email: string, password: string) {
     setAuthError('')
