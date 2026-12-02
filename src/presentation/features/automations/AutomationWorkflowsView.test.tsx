@@ -168,17 +168,17 @@ describe('automation workflow canvas', () => {
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), record.name)
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
 
-    const testButton = await screen.findByRole('button', { name: 'Probar localmente' })
+    const testButton = await screen.findByRole('button', { name: 'Ejecutar con QA' })
     expect((testButton as HTMLButtonElement).disabled).toBe(false)
     await user.click(testButton)
-    expect(await screen.findByRole('dialog', { name: 'Ejecutar prueba local' })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Ejecutar con contacto sintético' })).toBeTruthy()
     expect((screen.getByRole('combobox', { name: 'Evento de prueba' }) as HTMLSelectElement).value).toBe('message.received')
     expect(screen.getByRole('option', { name: /QA Automatizaciones local/ })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Ejecutar prueba' }))
+    await user.click(screen.getByRole('button', { name: 'Crear ejecución QA' }))
 
     await waitFor(() => expect(mocks.runLocalTest).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001', record.id, 'message.received', expect.any(String)))
     expect(await screen.findByRole('region', { name: 'Historial de ejecuciones' })).toBeTruthy()
-    expect(screen.queryByRole('dialog', { name: 'Ejecutar prueba local' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Ejecutar con contacto sintético' })).toBeNull()
   })
 
   it('explains the selected trigger event and updates the explanation when it changes', async () => {
