@@ -57,17 +57,35 @@ describe('automation workflow canvas', () => {
     }
   })
 
-  it('requires consent, previews an AI proposal in canvas, and persists it only on explicit save', async () => {
+  it('requires consent, keeps an AI proposal transient, and reopens only the explicitly saved draft', async () => {
     const user = userEvent.setup()
     const proposed: WorkflowDefinition = {
-      schemaVersion: 1, name: 'Asignar lead nuevo',
+      schemaVersion: 1, name: 'Seguimiento de lead nuevo',
       nodes: [
         { id: '10000000-0000-4000-8000-000000000001', type: 'trigger.event', position: { x: 80, y: 120 }, config: { eventType: 'contact.created' } },
-        { id: '10000000-0000-4000-8000-000000000002', type: 'flow.end', position: { x: 420, y: 120 }, config: { outcome: 'complete' } },
+        { id: '10000000-0000-4000-8000-000000000002', type: 'task.create', position: { x: 420, y: 120 }, config: { title: 'Llamar al lead nuevo', assignedUserId: null, dueInHours: 24 } },
+        { id: '10000000-0000-4000-8000-000000000003', type: 'flow.end', position: { x: 760, y: 120 }, config: { outcome: 'complete' } },
       ],
-      edges: [{ id: '10000000-0000-4000-8000-000000000003', source: '10000000-0000-4000-8000-000000000001', sourcePort: 'next', target: '10000000-0000-4000-8000-000000000002', targetPort: 'in' }],
+      edges: [
+        { id: '10000000-0000-4000-8000-000000000004', source: '10000000-0000-4000-8000-000000000001', sourcePort: 'next', target: '10000000-0000-4000-8000-000000000002', targetPort: 'in' },
+        { id: '10000000-0000-4000-8000-000000000005', source: '10000000-0000-4000-8000-000000000002', sourcePort: 'next', target: '10000000-0000-4000-8000-000000000003', targetPort: 'in' },
+      ],
     }
+    let persistedRecord: WorkflowRecord | null = null
     mocks.generateWorkflow.mockResolvedValue({ definition: proposed })
+    mocks.create.mockImplementation(async (_dealerId: string, name: string, definition?: WorkflowDefinition) => {
+      const savedDefinition: WorkflowDefinition = { ...(definition ?? { schemaVersion: 1, name, nodes: [], edges: [] }), name }
+      persistedRecord = {
+        id: 'workflow-ai-saved-1', name,
+        draft: { revision: 1, definition: savedDefinition, updatedAt: '2026-12-03T12:00:00.000Z' },
+        published: null,
+      }
+      return { workflow: persistedRecord, validationIssues: [] }
+    })
+    mocks.get.mockImplementation(async (_dealerId: string, id: string) => {
+      expect(id).toBe('workflow-ai-saved-1')
+      return { workflow: persistedRecord }
+    })
     render(<AutomationWorkflowsView search="" />)
     await user.click(await screen.findByRole('button', { name: 'Crear con IA' }))
     await user.type(screen.getByRole('textbox', { name: 'Describe el flujo' }), 'Cuando llegue un lead nuevo, inicia su seguimiento')
@@ -75,17 +93,41 @@ describe('automation workflow canvas', () => {
     expect((generateButton as HTMLButtonElement).disabled).toBe(true)
     await user.click(screen.getByRole('checkbox'))
     await user.click(generateButton)
-    expect(await screen.findByText('Propuesta lista: Asignar lead nuevo')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Workflow generado correctamente' })).toBeTruthy()
+    expect(screen.getByText(/“Seguimiento de lead nuevo” está listo para revisar/)).toBeTruthy()
     expect(mocks.generateWorkflow).toHaveBeenCalledWith(expect.any(String), 'Cuando llegue un lead nuevo, inicia su seguimiento', true)
     expect(mocks.create).not.toHaveBeenCalled()
     expect(mocks.saveDraft).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Revisar en canvas' }))
-    expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Asignar lead nuevo')
+    await user.click(screen.getByRole('button', { name: 'Ver en canvas' }))
+    expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Seguimiento de lead nuevo')
     expect(mocks.create).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
-    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.any(String), 'Asignar lead nuevo', proposed))
-    expect(mocks.saveDraft).not.toHaveBeenCalled()
     expect(mocks.publish).not.toHaveBeenCalled()
+    expect(mocks.runLocalTest).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.any(String), 'Seguimiento de lead nuevo', proposed))
+    expect(mocks.saveDraft).not.toHaveBeenCalled()
+    expect(await screen.findByText('Borrador guardado')).toBeTruthy()
+    expect(persistedRecord?.draft.revision).toBe(1)
+    expect(persistedRecord?.published).toBeNull()
+    expect(persistedRecord?.draft.definition.nodes).toHaveLength(3)
+    expect(mocks.publish).not.toHaveBeenCalled()
+    expect(mocks.runLocalTest).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Volver a automatizaciones' }))
+    const savedWorkflowRow = await waitFor(() => {
+      const row = document.querySelector('.automation-list-row-open')
+      expect(row).not.toBeNull()
+      return row as HTMLButtonElement
+    })
+    expect(savedWorkflowRow.textContent).toContain('Borrador')
+    await user.click(savedWorkflowRow)
+    expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Seguimiento de lead nuevo')
+    expect(await screen.findByText('Crear tarea de seguimiento')).toBeTruthy()
+    expect(mocks.get).toHaveBeenCalledWith(expect.any(String), 'workflow-ai-saved-1')
+    expect(persistedRecord?.draft.revision).toBe(1)
+    expect(persistedRecord?.published).toBeNull()
+    expect(mocks.publish).not.toHaveBeenCalled()
+    expect(mocks.runLocalTest).not.toHaveBeenCalled()
   })
 
   it('places a large workflow graph without overlapping its node cards', () => {
