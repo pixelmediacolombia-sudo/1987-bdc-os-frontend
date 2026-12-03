@@ -71,20 +71,21 @@ describe('automation workflow canvas', () => {
         { id: '10000000-0000-4000-8000-000000000005', source: '10000000-0000-4000-8000-000000000002', sourcePort: 'next', target: '10000000-0000-4000-8000-000000000003', targetPort: 'in' },
       ],
     }
-    let persistedRecord: WorkflowRecord | null = null
+    const persistedRecords: WorkflowRecord[] = []
     mocks.generateWorkflow.mockResolvedValue({ definition: proposed })
     mocks.create.mockImplementation(async (_dealerId: string, name: string, definition?: WorkflowDefinition) => {
       const savedDefinition: WorkflowDefinition = { ...(definition ?? { schemaVersion: 1, name, nodes: [], edges: [] }), name }
-      persistedRecord = {
+      const persistedRecord: WorkflowRecord = {
         id: 'workflow-ai-saved-1', name,
         draft: { revision: 1, definition: savedDefinition, updatedAt: '2026-12-03T12:00:00.000Z' },
         published: null,
       }
+      persistedRecords.push(persistedRecord)
       return { workflow: persistedRecord, validationIssues: [] }
     })
     mocks.get.mockImplementation(async (_dealerId: string, id: string) => {
       expect(id).toBe('workflow-ai-saved-1')
-      return { workflow: persistedRecord }
+      return { workflow: persistedRecords[0]! }
     })
     render(<AutomationWorkflowsView search="" />)
     await user.click(await screen.findByRole('button', { name: 'Crear con IA' }))
@@ -107,9 +108,9 @@ describe('automation workflow canvas', () => {
     await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.any(String), 'Seguimiento de lead nuevo', proposed))
     expect(mocks.saveDraft).not.toHaveBeenCalled()
     expect(await screen.findByText('Borrador guardado')).toBeTruthy()
-    expect(persistedRecord?.draft.revision).toBe(1)
-    expect(persistedRecord?.published).toBeNull()
-    expect(persistedRecord?.draft.definition.nodes).toHaveLength(3)
+    expect(persistedRecords[0]?.draft.revision).toBe(1)
+    expect(persistedRecords[0]?.published).toBeNull()
+    expect(persistedRecords[0]?.draft.definition.nodes).toHaveLength(3)
     expect(mocks.publish).not.toHaveBeenCalled()
     expect(mocks.runLocalTest).not.toHaveBeenCalled()
 
@@ -124,8 +125,8 @@ describe('automation workflow canvas', () => {
     expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Seguimiento de lead nuevo')
     expect(await screen.findByText('Crear tarea de seguimiento')).toBeTruthy()
     expect(mocks.get).toHaveBeenCalledWith(expect.any(String), 'workflow-ai-saved-1')
-    expect(persistedRecord?.draft.revision).toBe(1)
-    expect(persistedRecord?.published).toBeNull()
+    expect(persistedRecords[0]?.draft.revision).toBe(1)
+    expect(persistedRecords[0]?.published).toBeNull()
     expect(mocks.publish).not.toHaveBeenCalled()
     expect(mocks.runLocalTest).not.toHaveBeenCalled()
   })
