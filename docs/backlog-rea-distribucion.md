@@ -141,7 +141,7 @@ Definir métricas con fuentes de verdad, ventana temporal y zona horaria; entreg
 
 La memoria existente consulta el transcript reciente (8–12 mensajes), hechos activos y objetivos bajo filtros/aislamiento de tenant, dentro del flujo de calificación existente. El adapter OpenAI actual es para extracción estructurada y no es todavía un agente de respuesta libre. No se encontró un módulo de base de conocimiento en el backend inspeccionado. La prueba de modelos OpenAI queda fuera de la auditoría y no se hizo ninguna llamada. La memoria contextual puede reducir respuestas sin sustento, pero no garantizar que el modelo nunca alucine.
 
-### CRM-07 — Asistente Conversacional BDC (P3, futuro)
+### CRM-07 — Asistente Conversacional BDC (P3)
 
 **Estado 2026-12-03:** primera versión independiente implementada localmente. El dealer configura nombre, instrucciones, modelo permitido, KB de texto opcional y el único switch del agente. En Bandeja, el agente prepara solo un borrador con memoria de la conversación; cada generación exige confirmar el envío a OpenAI y nunca envía el mensaje. No hay acciones API ni MCP. Flag local por defecto apagado y bloqueado en `production`; validación y pendientes detallados en `crm-07-asistente-conversacional-bdc.md`. Sin llamada real a OpenAI ni despliegue de producción. CRM-07 permanece separado de CRM-05.
 
@@ -150,7 +150,7 @@ La memoria existente consulta el transcript reciente (8–12 mensajes), hechos a
 1. CAPI-01 y REA-01 pueden arrancar en paralelo; no habilitar envíos productivos durante el levantamiento.
 2. ADM-07 y ADM-08 llevan el panel actual a un flujo productivo verificable.
 3. ADM-09 a ADM-12 cierran decisiones de plataforma/configuración antes de abrir controles sensibles.
-4. REA-02, REA-04 y CRM-01/CRM-02/CRM-03/CRM-04 quedaron cerrados localmente; CRM-05-A/B completan la investigación y CRM-05-C/D/E están implementados localmente, con CRM-05-F todavía parcial. La implementación del agente CRM-07 queda para una tarea posterior; cualquier prueba OpenAI local también queda pendiente y no se hizo en esta auditoría.
+4. REA-02, REA-04 y CRM-01/CRM-02/CRM-03/CRM-04 quedaron cerrados localmente; CRM-05-A/B completan la investigación y CRM-05-C/D/E están implementados localmente, con CRM-05-F todavía parcial. CRM-07 ya tiene su primera versión local; la prueba real con OpenAI y su despliegue quedan pendientes y no se hicieron en esta entrega.
 5. Cada paquete se cierra con PR/commit sobre las ramas de trabajo existentes, checks acordados, evidencia de aislamiento por dealer y nota de despliegue cuando aplique. No se ha iniciado ninguno de estos paquetes en esta actualización documental.
 
 ## Referencias retenidas
