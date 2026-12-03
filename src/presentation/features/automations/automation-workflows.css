@@ -338,4 +338,18 @@
 .automation-ai-consent-copy small{color:#707986;font-size:11px;font-weight:400;line-height:1.45}
 .automation-ai-actions{gap:10px;margin-top:2px}
 .automation-ai-actions .primary:disabled{cursor:not-allowed;opacity:.52}
-@media(max-width:560px){.automation-modal-backdrop{padding:12px}.automation-ai-dialog{padding:22px 18px}.automation-ai-actions{flex-direction:column-reverse;align-items:stretch}.automation-ai-actions button{width:100%}}
+.automation-library-pagination{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 0;padding:10px 12px;border:1px solid #e1e5eb;border-radius:9px;background:#fff;color:#697586;font-size:12px}
+.automation-list-view{min-height:0}
+@media(min-width:761px){.content:has(.automation-list-view){overflow-y:hidden}.automation-list-view{height:100%;min-height:0;overflow:hidden}}
+@media(min-width:761px) and (max-height:760px){.content:has(.automation-list-view){padding-top:10px;padding-bottom:8px}.automation-list-view .automation-page-heading{margin-bottom:12px}.automation-list-view .automation-library-toolbar{margin-bottom:8px;padding-top:9px;padding-bottom:9px}}
+.automation-library-pagination>div{display:flex;align-items:center;gap:10px}
+.automation-library-pagination button{min-height:34px;padding:0 11px}
+.automation-library-pagination [aria-current=page]{min-width:92px;text-align:center;color:#424b57;font-variant-numeric:tabular-nums}
+.automation-ai-result-dialog{width:min(520px,100%)}
+.automation-ai-result-dialog .automation-ai-result-mark{display:grid;place-items:center;width:42px;height:42px;margin-bottom:8px;border-radius:50%;background:#e8f6ed;color:#248044;font-size:24px;font-weight:700}
+.automation-ai-result-dialog--error .automation-ai-result-mark{background:#fff0ee;color:#b13e35}
+.automation-ai-result-dialog .automation-ai-result-message{margin:0 0 15px;color:#697586;font-size:13px;line-height:1.55}
+.automation-ai-result-nodes{display:grid;gap:8px;margin:0 0 16px;padding:13px 15px;border:1px solid #e2e7e4;border-radius:9px;background:#f8fbf9;color:#34443a;font-size:12px}
+.automation-ai-result-nodes ul{display:grid;gap:6px;margin:0;padding-left:19px;color:#506055;line-height:1.45}
+.automation-ai-result-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:560px){.automation-modal-backdrop{padding:12px}.automation-ai-dialog{padding:22px 18px}.automation-ai-actions{flex-direction:column-reverse;align-items:stretch}.automation-ai-actions button{width:100%}.automation-library-pagination{align-items:flex-start;flex-direction:column}.automation-library-pagination>div{width:100%;justify-content:space-between}}

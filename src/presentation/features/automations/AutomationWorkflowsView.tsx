@@ -9,6 +9,7 @@ import CreateWorkflowDialog from './dialogs/CreateWorkflowDialog'
 import CreateWorkflowFolderDialog from './dialogs/CreateWorkflowFolderDialog'
 import DiscardWorkflowChangesDialog from './dialogs/DiscardWorkflowChangesDialog'
 import LocalAutomationTestDialog from './dialogs/LocalAutomationTestDialog'
+import WorkflowGenerationResultDialog, { type WorkflowGenerationOutcome } from './dialogs/WorkflowGenerationResultDialog'
 import AutomationWorkflowLocalReview from './AutomationWorkflowLocalReview'
 import { APPOINTMENT_STATUS_OPTIONS, canvasSize, contactFieldTitle, createWorkflowNode, EDITOR_WORKFLOW_KEY, EVENT_DESCRIPTIONS, fieldTitle, FIELD_OPTIONS, MINIMAP_HEIGHT, MINIMAP_INSET, MINIMAP_WIDTH, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeIconName, nodeIconTone, nodeTitle, OPERATOR_OPTIONS, OPPORTUNITY_STAGE_OPTIONS, outputPortOffset, outputPorts, type WorkflowListItem } from './automation-workflow-editor.helpers'
 import { useAutomationCanvasInteractions } from './useAutomationCanvasInteractions'
@@ -17,6 +18,7 @@ import './automation-workflows.css'
 
 type Props = { search: string }
 const NODE_DRAG_MIME = 'application/x-bdc-workflow-node'
+const WORKFLOWS_PAGE_SIZE = 4
 
 export default function AutomationWorkflowsView({ search }: Props) {
   const [dealers, setDealers] = useState<ContactDealer[]>([])
@@ -33,6 +35,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const [creatingFolder, setCreatingFolder] = useState(false)
   const [folderMenuWorkflowId, setFolderMenuWorkflowId] = useState<string | null>(null)
   const [movingWorkflowId, setMovingWorkflowId] = useState<string | null>(null)
+  const [libraryPage, setLibraryPage] = useState(1)
   const [workflow, setWorkflow] = useState<WorkflowRecord | null>(null)
   const [definition, setDefinition] = useState<WorkflowDefinition | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
@@ -47,9 +50,9 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const [aiPrompt, setAiPrompt] = useState('')
   const [aiConsent, setAiConsent] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
-  const [aiResult, setAiResult] = useState<WorkflowDefinition | null>(null)
-  const [aiClarification, setAiClarification] = useState('')
-  const [aiError, setAiError] = useState('')
+  const [aiOutcome, setAiOutcome] = useState<WorkflowGenerationOutcome | null>(null)
+  const [showAiResult, setShowAiResult] = useState(false)
+  const [pendingAiWorkflow, setPendingAiWorkflow] = useState<WorkflowRecord | null>(null)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const [zoom, setZoom] = useState(0.9)
   const [savedNotice, setSavedNotice] = useState('')
@@ -187,6 +190,16 @@ export default function AutomationWorkflowsView({ search }: Props) {
       : item.folderId === selectedFolderId
     return inFolder && (!query || item.name.toLocaleLowerCase('es').includes(query))
   })
+  const libraryEntries = [
+    ...visibleFolders.map((folder) => ({ kind: 'folder' as const, value: folder })),
+    ...visibleItems.map((item) => ({ kind: 'workflow' as const, value: item })),
+  ]
+  const libraryPageCount = Math.max(1, Math.ceil(libraryEntries.length / WORKFLOWS_PAGE_SIZE))
+  const pageEntries = libraryEntries.slice((libraryPage - 1) * WORKFLOWS_PAGE_SIZE, libraryPage * WORKFLOWS_PAGE_SIZE)
+  const pageFolders = pageEntries.filter((entry): entry is { kind: 'folder'; value: WorkflowFolder } => entry.kind === 'folder').map((entry) => entry.value)
+  const pageItems = pageEntries.filter((entry): entry is { kind: 'workflow'; value: WorkflowListItem } => entry.kind === 'workflow').map((entry) => entry.value)
+  useEffect(() => setLibraryPage(1), [query, selectedFolderId])
+  useEffect(() => setLibraryPage((page) => Math.min(page, libraryPageCount)), [libraryPageCount])
   const visibleNodes = NODE_PALETTE.filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase('es').includes(nodeSearch.trim().toLocaleLowerCase('es')))
   const isGeneratedWorkflow = Boolean(workflow?.id.startsWith('generated:'))
   const hasUnsavedDraft = Boolean(workflow && definition && (isGeneratedWorkflow || JSON.stringify(definition) !== JSON.stringify(workflow.draft.definition)))
@@ -218,22 +231,48 @@ export default function AutomationWorkflowsView({ search }: Props) {
   async function generateAiWorkflow(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!dealerId || !aiConsent || aiBusy) return
-    setAiBusy(true); setAiError(''); setAiResult(null); setAiClarification('')
+    setAiBusy(true); setError(''); setAiOutcome(null)
     try {
       const result = await appServices.automationWorkflows.generateWorkflow(dealerId, aiPrompt.trim(), aiConsent)
-      if ('clarification' in result) setAiClarification(result.clarification)
-      else setAiResult(result.definition)
+      if ('clarification' in result) {
+        setShowAiBuilder(false)
+        setShowAiResult(true)
+        setPendingAiWorkflow(null)
+        setAiOutcome({ kind: 'error', message: `La IA pidió una aclaración y no creó nodos: ${result.clarification}`, nodes: [] })
+      } else {
+        const draft = { ...result.definition, name: result.definition.name.trim() || 'Workflow generado con IA' }
+        const now = new Date().toISOString()
+        setPendingAiWorkflow({ id: `generated:${crypto.randomUUID()}`, name: draft.name, draft: { revision: 0, definition: draft, updatedAt: now }, published: null })
+        setShowAiBuilder(false)
+        setShowAiResult(true)
+        setAiOutcome({
+          kind: 'success',
+          message: `“${draft.name}” está listo para revisar. Aún no se abrió el canvas ni se guardó o publicó el borrador.`,
+          nodes: draft.nodes.map((node) => {
+            if (node.type === 'trigger.event') return `${nodeTitle(node)}: ${EVENT_DESCRIPTIONS[node.config.eventType] ?? node.config.eventType}`
+            if (node.type === 'task.create') return `${nodeTitle(node)}: ${node.config.title}`
+            if (node.type === 'flow.end') return `${nodeTitle(node)}: ${node.config.outcome === 'complete' ? 'Completar' : 'Detener'}`
+            return nodeTitle(node)
+          }),
+        })
+      }
+      setAiPrompt(''); setAiConsent(false)
     } catch (cause) {
-      setAiError(cause instanceof Error ? cause.message : 'No pudimos generar la propuesta.')
+      setShowAiBuilder(false); setAiPrompt(''); setAiConsent(false)
+      setShowAiResult(true); setPendingAiWorkflow(null)
+      setAiOutcome({ kind: 'error', message: cause instanceof Error ? cause.message : 'No pudimos generar la propuesta.', nodes: [] })
     } finally { setAiBusy(false) }
   }
 
-  function reviewAiWorkflow() {
-    if (!aiResult) return
-    const draft = { ...aiResult, name: aiResult.name.trim() || 'Workflow generado con IA' }
-    const now = new Date().toISOString()
-    setWorkflow({ id: `generated:${crypto.randomUUID()}`, name: draft.name, draft: { revision: 0, definition: draft, updatedAt: now }, published: null })
-    setDefinition(draft); setSelectedNodeId(null); setShowRuns(false); setShowAiBuilder(false); setAiPrompt(''); setAiConsent(false); setAiResult(null); setAiClarification('')
+  function continueToGeneratedWorkflow() {
+    if (!pendingAiWorkflow) return
+    const draft = pendingAiWorkflow.draft.definition
+    setWorkflow(pendingAiWorkflow); setDefinition(draft); setSelectedNodeId(null); setShowRuns(false)
+    setShowAiResult(false); setPendingAiWorkflow(null); setAiOutcome(null)
+  }
+
+  function closeAiResult() {
+    setShowAiResult(false); setPendingAiWorkflow(null); setAiOutcome(null)
   }
 
   function startPaletteDrag(event: DragEvent<HTMLButtonElement>, type: WorkflowNodeType) {
@@ -383,7 +422,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
   </section>
 
   return <section className="automation-list-view">
-    <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions">{dealers.length > 1 && <label className="automation-dealer-select">Dealer<select value={dealerId} onChange={(event) => setDealerId(event.target.value)}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name}</option>)}</select></label>}<button type="button" className="secondary" onClick={() => { setShowAiBuilder(true); setAiPrompt(''); setAiConsent(false); setAiResult(null); setAiClarification(''); setAiError('') }} disabled={!dealerId}>Crear con IA</button><button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
+    <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions">{dealers.length > 1 && <label className="automation-dealer-select">Dealer<select value={dealerId} onChange={(event) => setDealerId(event.target.value)}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name}</option>)}</select></label>}<button type="button" className="secondary" onClick={() => { setShowAiBuilder(true); setAiPrompt(''); setAiConsent(false); setAiOutcome(null); setError('') }} disabled={!dealerId}>Crear con IA</button><button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
     {error && <div className="automation-alert" role="alert">{error}<button className="secondary" onClick={() => { setError(''); setLoading(true); void Promise.all([appServices.automationWorkflows.list(dealerId), appServices.automationWorkflows.listFolders(dealerId)]).then(([workflows, loadedFolders]) => { setItems(workflows); setFolders(loadedFolders) }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No pudimos cargar las automatizaciones.')).finally(() => setLoading(false)) }}>Reintentar</button></div>}
     <div className="automation-library-toolbar">
       <form className="automation-library-search" role="search" onSubmit={(event) => event.preventDefault()}>
@@ -399,7 +438,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
           {activeFolder && <><Icon name="chevron" size={14} /><span aria-current="page">{activeFolder.name}</span></>}
         </nav>
         {visibleFolders.length || visibleItems.length ? <div className="automation-list-panel"><div className="automation-list-columns"><div><span>Workflow</span><span>Estado</span><span>Borrador</span><span>Última actualización</span><span /></div></div>
-          {visibleFolders.map((folder) => {
+          {pageFolders.map((folder) => {
             const folderItems = items.filter((item) => item.folderId === folder.id)
             const draftItems = folderItems.filter((item) => item.publishedRevision !== item.draftRevision)
             const latestUpdate = folderItems.reduce<string | null>((latest, item) => !latest || Date.parse(item.updatedAt) > Date.parse(latest) ? item.updatedAt : latest, null)
@@ -408,7 +447,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
             const draftDescription = folderItems.length ? `${draftItems.length} de ${folderItems.length} workflows con cambios en borrador` : 'La carpeta está vacía'
             return <button type="button" className="automation-folder-row" key={folder.id} aria-label={`Abrir carpeta ${folder.name}; borradores ${draftSummary}; última actualización ${lastUpdated}`} onClick={() => { setSelectedFolderId(folder.id); setWorkflowSearch('') }}><span className="automation-library-item-name"><Icon name="folder" size={19} className="automation-folder-icon"/><strong>{folder.name}</strong></span><span className="automation-folder-not-applicable" title="No aplica a carpetas" aria-label="Estado no aplicable">—</span><span className="automation-folder-draft-count" title={draftDescription}>{draftSummary}</span><span className="automation-folder-updated" title="Última actualización entre los workflows de la carpeta">{lastUpdated}</span><span /></button>
           })}
-          {visibleItems.map((item) => {
+          {pageItems.map((item) => {
           const currentFolder = folders.find((folder) => folder.id === item.folderId)
           const folderLabel = item.folderId ? currentFolder?.name ?? 'Carpeta' : 'Sin carpeta'
           return <div className="automation-list-row" key={item.id}>
@@ -420,8 +459,13 @@ export default function AutomationWorkflowsView({ search }: Props) {
         })}</div> : <div className="automation-empty automation-library-empty"><span className="automation-empty-mark"><Icon name={workflowSearch ? 'search' : 'workflow'} size={22} /></span><h2>{query ? 'No encontramos automatizaciones' : selectedFolderId === 'all' ? 'Empieza con un borrador' : 'Esta carpeta está vacía'}</h2><p>{query ? `No hay resultados para «${query}». Prueba otro nombre o limpia la búsqueda.` : selectedFolderId === 'all' ? 'Construye un workflow en el canvas y guárdalo para continuar después.' : 'Mueve una automatización aquí desde su menú de carpeta.'}</p>{!query && selectedFolderId === 'all' && <button className="primary" onClick={() => setShowCreate(true)}><Icon name="plus" size={15} /> Crear automatización</button>}{query && <button type="button" className="secondary" onClick={() => setWorkflowSearch('')}>Limpiar búsqueda</button>}</div>}
       </div>
     </div>}
+    {!loading && libraryEntries.length > WORKFLOWS_PAGE_SIZE && <nav className="automation-library-pagination" aria-label="Paginación de workflows">
+      <span>Mostrando {(libraryPage - 1) * WORKFLOWS_PAGE_SIZE + 1}–{Math.min(libraryPage * WORKFLOWS_PAGE_SIZE, libraryEntries.length)} de {libraryEntries.length}</span>
+      <div><button type="button" className="secondary" onClick={() => setLibraryPage((page) => Math.max(1, page - 1))} disabled={libraryPage <= 1}>Anterior</button><span aria-current="page">Página {libraryPage} de {libraryPageCount}</span><button type="button" className="secondary" onClick={() => setLibraryPage((page) => Math.min(libraryPageCount, page + 1))} disabled={libraryPage >= libraryPageCount}>Siguiente</button></div>
+    </nav>}
     {showCreate && <CreateWorkflowDialog name={nameDraft} saving={saving} onNameChange={setNameDraft} onCancel={() => setShowCreate(false)} onSubmit={(event) => void createWorkflow(event)} />}
-    {showAiBuilder && <CreateWorkflowAiDialog prompt={aiPrompt} consent={aiConsent} busy={aiBusy} result={aiResult} clarification={aiClarification} error={aiError} onPromptChange={setAiPrompt} onConsentChange={setAiConsent} onCancel={() => setShowAiBuilder(false)} onSubmit={(event) => void generateAiWorkflow(event)} onReview={reviewAiWorkflow} />}
+    {showAiBuilder && <CreateWorkflowAiDialog prompt={aiPrompt} consent={aiConsent} busy={aiBusy} onPromptChange={setAiPrompt} onConsentChange={setAiConsent} onCancel={() => setShowAiBuilder(false)} onSubmit={(event) => void generateAiWorkflow(event)} />}
+    {showAiResult && aiOutcome && <WorkflowGenerationResultDialog outcome={aiOutcome} onContinue={continueToGeneratedWorkflow} onClose={closeAiResult} />}
     {showCreateFolder && <CreateWorkflowFolderDialog name={folderNameDraft} creating={creatingFolder} onNameChange={setFolderNameDraft} onCancel={() => setShowCreateFolder(false)} onSubmit={(event) => void createAutomationFolder(event)} />}
   </section>
 }

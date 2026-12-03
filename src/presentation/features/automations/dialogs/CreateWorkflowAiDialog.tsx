@@ -1,33 +1,24 @@
 import type { FormEventHandler } from 'react'
-import type { WorkflowDefinition } from '../../../../domain/automation/workflow'
 import AutomationDialogShell from './AutomationDialogShell'
 
 type Props = {
   prompt: string
   consent: boolean
   busy: boolean
-  result: WorkflowDefinition | null
-  clarification: string
-  error: string
   onPromptChange: (prompt: string) => void
   onConsentChange: (consent: boolean) => void
   onCancel: () => void
   onSubmit: FormEventHandler<HTMLFormElement>
-  onReview: () => void
 }
 
 export default function CreateWorkflowAiDialog({
   prompt,
   consent,
   busy,
-  result,
-  clarification,
-  error,
   onPromptChange,
   onConsentChange,
   onCancel,
   onSubmit,
-  onReview,
 }: Props) {
   return (
     <AutomationDialogShell
@@ -60,14 +51,9 @@ export default function CreateWorkflowAiDialog({
             <small>No se adjunta información del CRM. La propuesta no se guarda ni publica hasta que la revises.</small>
           </span>
         </label>
-        {error && <p className="automation-alert" role="alert">{error}</p>}
-        {clarification && <p role="status">La IA necesita una aclaración: {clarification}</p>}
-        {result && <div role="status"><strong>Propuesta lista: {result.name}</strong><p>{result.nodes.length} nodos y {result.edges.length} conexiones. Se revisará en el canvas antes de guardar.</p></div>}
         <div className="automation-create-actions automation-ai-actions">
           <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancelar</button>
-          {result
-            ? <button type="button" className="primary" onClick={onReview}>Revisar en canvas</button>
-            : <button type="submit" className="primary" disabled={busy || !consent || prompt.trim().length < 12}>{busy ? 'Generando…' : 'Generar propuesta'}</button>}
+          <button type="submit" className="primary" disabled={busy || !consent || prompt.trim().length < 12}>{busy ? 'Generando…' : 'Generar propuesta'}</button>
         </div>
       </form>
     </AutomationDialogShell>
