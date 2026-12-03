@@ -21,12 +21,13 @@ La migración `conversation_agents` agrega una tabla por dealer con RLS forzado.
 ## Validación local
 
 - Build backend y frontend correctos.
-- Backend focalizado: 5/5 tests con proveedor simulado, incluyendo confirmación, membresía cross-dealer, agente apagado y generación de borrador.
+- Backend focalizado: 5/5 tests con proveedor simulado, incluyendo confirmación, membresía cross-dealer, agente apagado, generación de borrador y límite de frecuencia.
 - Frontend: 1/1 test de configuración; crear agente apagado y usar únicamente el modelo de la allowlist.
 - Docker: imágenes backend/frontend reconstruidas; migración confirmada, RLS activo y cero agentes de prueba en la tabla.
-- Chrome local mostró la navegación, configuración por dealer, `gpt-6-luna` y avisos de privacidad. No se creó un agente de prueba ni se invocó OpenAI.
-- Tras la revisión, el contenedor backend volvió a `CONVERSATION_AGENTS_ENABLED=false`; la clave del contenedor es la configuración local vacía.
+- Chrome local mostró la navegación, configuración por dealer, `gpt-6-luna` y avisos de privacidad. No se creó un agente de prueba.
+- Prueba real aislada: una llamada a `api.openai.com` con `gpt-6-luna` y un diálogo sintético devolvió una respuesta no vacía. No se enviaron datos del CRM y no se persistió el resultado.
+- Tras la revisión, el contenedor backend quedó en `CONVERSATION_AGENTS_ENABLED=false`, sin clave configurada; la llamada sintética se hizo directamente con el adaptador y la clave local.
 
 ## Pendiente antes de producción
 
-CRM-07 no se despliega ni habilita en producción. Falta una revisión operativa de datos/retención y autorización de uso de transcript por dealer, además de una prueba separada con credenciales y payload sintético si el usuario autoriza una llamada real. La base de conocimiento inicial es texto manual; no hay carga de archivos ni recuperación documental.
+CRM-07 no se despliega ni habilita en producción. Antes de producción falta una revisión operativa de datos/retención y autorización de uso de transcript por dealer, además de validar la integración completa del endpoint con las credenciales y la configuración que se aprueben para esa etapa. La prueba sintética del adaptador no valida aún ese flujo extremo a extremo. La base de conocimiento inicial es texto manual; no hay carga de archivos ni recuperación documental.
