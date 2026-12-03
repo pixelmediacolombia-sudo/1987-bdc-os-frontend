@@ -24,6 +24,22 @@ async function signInAdmin(page: Page) {
   await expect(page.getByRole('heading', { name: 'Administración de dealers' })).toBeVisible()
 }
 
+async function stubDealerDashboard(page: Page) {
+  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ dealers: [{ id: 'dealer-dashboard-e2e', name: 'Dealer Dashboard E2E' }] }),
+  }))
+  await page.route('**/backend/auth/dashboard**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ metrics: { unreadConversations: 2, newContacts: 2, activeOpportunities: 1, pipelineValueCents: '12500000' }, attention: [
+      { id: 'conversation-priority-e2e', contactId: 'contact-priority-e2e', name: 'Laura Méndez', channel: 'whatsapp', lastActivity: new Date().toISOString(), summary: 'Consulta prioritaria de prueba.' },
+      { id: 'conversation-second-e2e', contactId: 'contact-second-e2e', name: 'Mariana Ospina', channel: 'messenger', lastActivity: new Date().toISOString(), summary: 'Seguimiento de prueba.' },
+    ], activities: [] }),
+  }))
+}
+
 test('admin lands on the global dealer overview', async ({ page }) => {
   await signInAdmin(page)
   await expect(page.getByText('Dealers registrados')).toBeVisible()
@@ -80,6 +96,7 @@ test('admin creates a dealer and shares the generated invitation link', async ({
 })
 
 test('dealer users keep their attention dashboard and sales tools', async ({ page }) => {
+  await stubDealerDashboard(page)
   await page.route('**/backend/auth/session', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -96,16 +113,16 @@ test('dealer users keep their attention dashboard and sales tools', async ({ pag
   await expect(page.getByText('Andrés Rojas', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Todo', exact: true }).click()
   await page.getByRole('button', { name: /Laura Méndez/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Laura Méndez' })).toBeVisible()
-  await page.getByRole('button', { name: 'Cerrar detalle' }).click()
+  await expect(page.locator('.breadcrumb strong')).toHaveText('Bandeja')
+  await page.locator('.sidebar .nav-item').filter({ hasText: 'Inicio' }).click()
+  await expect(page.locator('.breadcrumb strong')).toHaveText('Inicio')
   await page.getByRole('button', { name: 'Nueva oportunidad' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Nueva oportunidad' })
-  await dialog.getByLabel('Nombre del contacto').fill('Andrea Gómez')
-  await dialog.getByRole('button', { name: 'Crear en demo' }).click()
-  await expect(page.getByText('Andrea Gómez')).toBeVisible()
+  await expect(page.locator('.breadcrumb strong')).toHaveText('Oportunidades')
+  await expect(page.getByRole('heading', { name: 'Oportunidades' })).toBeVisible()
 })
 
 test('dealer start dashboard fits a desktop viewport without document scroll', async ({ page }, testInfo) => {
+  await stubDealerDashboard(page)
   await page.setViewportSize({ width: 1536, height: 730 })
   await page.route('**/backend/auth/session', (route) => route.fulfill({
     status: 200,
