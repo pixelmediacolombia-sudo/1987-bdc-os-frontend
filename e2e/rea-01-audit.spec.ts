@@ -11,6 +11,7 @@ const dealerUser = { id: 'rea-dealer-local', email: 'dealer@rea.local', displayN
 async function stubBackendFallback(page: Page) {
   await page.route('**/backend/**', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Ruta no simulada en REA-01.' }) }))
   await page.route('**/backend/auth/notifications', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ notifications: [] }) }))
+  await page.route('**/backend/auth/logout', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }))
 }
 
 function captureApiResponses(page: Page) {
@@ -70,7 +71,7 @@ test('REA-01: el error 503 del directorio Admin ofrece reintento y se recupera',
   expect(responses).toContainEqual({ method: 'GET', path: '/backend/auth/admin/dealers', status: 200 })
 })
 
-test('REA-01: 401 después de entrar deja el shell visible y permite reintentar contactos', async ({ page }) => {
+test('REA-01: 401 durante la sesión cierra el shell y devuelve al login', async ({ page }) => {
   await stubBackendFallback(page)
   const responses = captureApiResponses(page)
   let contactRequests = 0
@@ -88,16 +89,13 @@ test('REA-01: 401 después de entrar deja el shell visible y permite reintentar 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeVisible()
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Contactos' }).click()
-  await expect(page.getByRole('heading', { name: 'Contactos', exact: true })).toBeVisible()
-  await expect(page.getByRole('alert')).toContainText('No pudimos cargar los contactos.')
-  await expect(page.locator('.app-shell')).toBeVisible()
-  expect(responses.filter((response) => response.status === 404)).toEqual([])
+  await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('Tu sesión expiró. Inicia sesión nuevamente.')
+  await expect(page.locator('.app-shell')).toHaveCount(0)
   await page.screenshot({ path: join(evidenceDirectory, 'rea-01-401-durante-sesion-dealer-local-2026-12-03.png'), fullPage: true })
-  await page.getByRole('button', { name: 'Reintentar' }).click()
-  await expect(page.getByRole('alert')).toHaveCount(0)
-  expect(contactRequests).toBe(2)
+  expect(contactRequests).toBe(1)
   expect(responses).toContainEqual({ method: 'GET', path: '/backend/auth/contacts', status: 401 })
-  expect(responses).toContainEqual({ method: 'GET', path: '/backend/auth/contacts', status: 200 })
+  expect(responses).toContainEqual({ method: 'POST', path: '/backend/auth/logout', status: 200 })
 })
 
 test('REA-01: el dealer no conserva una sección Admin guardada ni ve su navegación', async ({ page }) => {

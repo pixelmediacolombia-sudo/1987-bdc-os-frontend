@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import LoginScreen from '../features/auth/LoginScreen'
 import AdminDealerManager from '../features/admin/AdminDealerManager'
 import { AdminOverview, DealerDirectory, DealerDetails } from '../features/admin/AdminWorkspace'
@@ -41,6 +41,7 @@ function activeSectionFor(user: AuthUser): Section {
 
 function App() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null)
+  const authUserRef = useRef<AuthUser | null>(null)
   const [authStatus, setAuthStatus] = useState<'checking' | 'signed-out' | 'signed-in'>('checking')
   const [authError, setAuthError] = useState('')
   const [active, setActive] = useState<Section>('Inicio')
@@ -52,6 +53,7 @@ function App() {
   const [adminRetryCount, setAdminRetryCount] = useState(0)
   const [selectedDealer, setSelectedDealer] = useState<DealerEntry | null>(null)
   const [creatingDealer, setCreatingDealer] = useState(false)
+  authUserRef.current = authUser
   function retryAdminLoad() {
     setAdminLoading(true)
     setAdminError('')
@@ -61,12 +63,28 @@ function App() {
     let mounted = true
     appServices.auth.getCurrentSession.execute().then((user) => {
       if (!mounted) return
-      if (user) { setAuthUser(user); setActive(activeSectionFor(user)); setAuthStatus('signed-in') }
+      if (user) { authUserRef.current = user; setAuthUser(user); setActive(activeSectionFor(user)); setAuthStatus('signed-in') }
       else setAuthStatus('signed-out')
     }).catch(() => {
       if (mounted) { setAuthError('No pudimos conectar con el servicio de acceso. Revisa tu conexión e inténtalo de nuevo.'); setAuthStatus('signed-out') }
     })
     return () => { mounted = false }
+  }, [])
+  useEffect(() => {
+    appServices.auth.setUnauthorizedHandler(() => {
+      const user = authUserRef.current
+      if (!user) return
+      try { window.sessionStorage.removeItem(`${ACTIVE_SECTION_KEY}${user.id}`) } catch { /* Ignore unavailable browser storage. */ }
+      authUserRef.current = null
+      setAuthUser(null)
+      setAuthStatus('signed-out')
+      setAuthError('Tu sesión expiró. Inicia sesión nuevamente.')
+      setActive('Inicio')
+      setAdminLoading(true)
+      setAdminError('')
+      void appServices.auth.signOut.execute()
+    })
+    return () => appServices.auth.setUnauthorizedHandler(null)
   }, [])
   useEffect(() => {
     if (!authUser) return
@@ -99,6 +117,7 @@ function App() {
     setAuthError('')
     try {
       const user = await appServices.auth.signIn.execute(email, password)
+      authUserRef.current = user
       setAuthUser(user)
       setActive(activeSectionFor(user))
       setAuthStatus('signed-in')
@@ -107,15 +126,18 @@ function App() {
     }
   }
   async function signOut() {
-    if (authUser) {
-      try { window.sessionStorage.removeItem(`${ACTIVE_SECTION_KEY}${authUser.id}`) } catch { /* Ignore unavailable browser storage. */ }
+    const user = authUserRef.current
+    if (user) {
+      try { window.sessionStorage.removeItem(`${ACTIVE_SECTION_KEY}${user.id}`) } catch { /* Ignore unavailable browser storage. */ }
     }
-    await appServices.auth.signOut.execute()
+    authUserRef.current = null
     setAuthUser(null)
     setAuthStatus('signed-out')
+    setAuthError('')
     setActive('Inicio')
     setAdminLoading(true)
     setAdminError('')
+    await appServices.auth.signOut.execute()
   }
   if (authStatus === 'checking') return <main className="auth-loading" aria-live="polite"><img className="auth-logo" src="/bdc-os-crm.png" alt="BDC OS CRM" /><span>Verificando tu acceso…</span></main>
   if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} onSubmit={signIn} />

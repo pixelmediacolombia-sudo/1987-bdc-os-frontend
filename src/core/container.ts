@@ -43,6 +43,7 @@ export const appServices = {
     getCurrentSession: new GetCurrentSession(authRepository),
     signIn: new SignIn(authRepository),
     signOut: new SignOut(authRepository),
+    setUnauthorizedHandler: (handler: (() => void) | null) => http.setUnauthorizedHandler(handler),
   },
   dealers: {
     list: new ListDealers(dealerRepository),
