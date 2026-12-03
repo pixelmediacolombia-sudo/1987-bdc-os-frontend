@@ -143,14 +143,14 @@ La memoria existente consulta el transcript reciente (8–12 mensajes), hechos a
 
 ### CRM-07 — Asistente Conversacional BDC (P3)
 
-**Estado 2026-12-03:** primera versión independiente implementada localmente. El dealer configura nombre, instrucciones, modelo permitido, KB de texto opcional y el único switch del agente. En Bandeja, el agente prepara solo un borrador con memoria de la conversación; cada generación exige confirmar el envío a OpenAI y nunca envía el mensaje. No hay acciones API ni MCP. Flag local por defecto apagado y bloqueado en `production`; el endpoint HTTP local generó con `gpt-6-luna` un borrador a partir de diálogo sintético y confirmación explícita, usando persistencia/sesión simuladas y sin datos del CRM. Falta validarlo con la base y configuración del contenedor; no hay despliegue de producción. Ver validación y pendientes en `crm-07-asistente-conversacional-bdc.md`. CRM-07 permanece separado de CRM-05.
+**Estado 2026-12-03:** primera versión independiente implementada localmente. El dealer configura nombre, instrucciones, modelo permitido, KB de texto opcional y el único switch del agente. En Bandeja, el agente prepara solo un borrador con memoria de la conversación; cada generación exige confirmar el envío a OpenAI y nunca envía el mensaje. No hay acciones API ni MCP. El E2E local en Docker pasó con tenant, sesión y conversación sintéticos: crear/activar agente, generar con `gpt-6-luna`, comprobar que no se guardó mensaje y limpiar fixtures. Flag local apagado al cierre y bloqueado en `production`; no hay despliegue de producción. Ver validación y pendientes en `crm-07-asistente-conversacional-bdc.md`. CRM-07 permanece separado de CRM-05.
 
 ## Orden sugerido y criterios de cierre
 
 1. CAPI-01 y REA-01 pueden arrancar en paralelo; no habilitar envíos productivos durante el levantamiento.
 2. ADM-07 y ADM-08 llevan el panel actual a un flujo productivo verificable.
 3. ADM-09 a ADM-12 cierran decisiones de plataforma/configuración antes de abrir controles sensibles.
-4. REA-02, REA-04 y CRM-01/CRM-02/CRM-03/CRM-04 quedaron cerrados localmente; CRM-05-A/B completan la investigación y CRM-05-C/D/E están implementados localmente, con CRM-05-F todavía parcial. CRM-07 ya tiene su primera versión local y el endpoint pasó una llamada sintética real a `gpt-6-luna`; la validación con persistencia/sesión del contenedor y el despliegue quedan pendientes.
+4. REA-02, REA-04 y CRM-01/CRM-02/CRM-03/CRM-04 quedaron cerrados localmente; CRM-05-A/B completan la investigación y CRM-05-C/D/E están implementados localmente, con CRM-05-F todavía parcial. CRM-07 ya tiene su primera versión y E2E local en Docker con OpenAI validado; producción queda pendiente.
 5. Cada paquete se cierra con PR/commit sobre las ramas de trabajo existentes, checks acordados, evidencia de aislamiento por dealer y nota de despliegue cuando aplique. No se ha iniciado ninguno de estos paquetes en esta actualización documental.
 
 ## Referencias retenidas

@@ -25,9 +25,9 @@ La migración `conversation_agents` agrega una tabla por dealer con RLS forzado.
 - Frontend: 1/1 test de configuración; crear agente apagado y usar únicamente el modelo de la allowlist.
 - Docker: imágenes backend/frontend reconstruidas; migración confirmada, RLS activo y cero agentes de prueba en la tabla.
 - Chrome local mostró la navegación, configuración por dealer, `gpt-6-luna` y avisos de privacidad. No se creó un agente de prueba.
-- Prueba real aislada: el endpoint HTTP local recibió confirmación explícita y generó un borrador mediante `api.openai.com` con `gpt-6-luna` y un diálogo sintético. El handler pasó con pool/sesión simulados; no se usó la base del CRM ni se persistió el resultado.
-- Tras la revisión, el contenedor backend quedó en `CONVERSATION_AGENTS_ENABLED=false`, sin clave configurada; la prueba sintética se hizo con el adaptador y la clave local fuera del contenedor.
+- Prueba aislada del endpoint: con pool y sesión simulados, recibió confirmación explícita y generó mediante `api.openai.com` con `gpt-6-luna` a partir de diálogo sintético; no se usó la base del CRM.
+- E2E local en Docker: con tenant, usuario, sesión, conversación y mensaje sintéticos en PostgreSQL, se creó y activó un asistente por HTTP; el endpoint generó con OpenAI. Tras generar, los mensajes seguían en 1 (solo el mensaje semilla). Se eliminaron todos los fixtures; consultas posteriores confirmaron cero tenants, usuarios y asistentes de prueba. Backend saludable, flag `false` y clave vacía.
 
 ## Pendiente antes de producción
 
-CRM-07 no se despliega ni habilita en producción. Antes de producción falta una revisión operativa de datos/retención y autorización de uso de transcript por dealer, además de repetir la validación con base, sesión y credenciales del entorno que se apruebe para esa etapa. La prueba local del endpoint usó persistencia/autenticación simuladas. La base de conocimiento inicial es texto manual; no hay carga de archivos ni recuperación documental.
+CRM-07 no se despliega ni habilita en producción. Antes de producción falta una revisión operativa de datos/retención y autorización de uso de transcript por dealer, además de revisar credenciales, controles y configuración específicos de ese entorno. La integración local sí se probó contra PostgreSQL y el contenedor backend con fixtures sintéticos, que fueron eliminados. La base de conocimiento inicial es texto manual; no hay carga de archivos ni recuperación documental.
