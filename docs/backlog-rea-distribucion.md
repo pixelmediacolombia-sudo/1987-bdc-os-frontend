@@ -37,7 +37,7 @@ Los candidatos Admin recuperados por REA y contrastados en el router fuente incl
 | CRM-05 | P3 | Frontend + Backend + QA | Canvas visual de automatizaciones, nodos CRM, ejecución y logs | CRM-05-C/D/E implementados localmente; CRM-05-F MVP, CRM-05-G, CRM-05-I y CRM-05-J cerradas/verificadas para fase local; CRM-05-H sandbox outbound + aviso interno y smoke local webhook inbound/outbound verificados (2026-12-02: alta 201, retry idempotente 200, update 200, receptor HTTP 202; entrada desactivada al cierre), falta proveedor real/credenciales para fase final; K diferida |
 | CRM-06 | P3 | Backend + Frontend + Datos | Reportes de operación con métricas trazables | Placeholder frontend; depende de datos reales |
 | REA-04 | P2 | REA + AI + Backend + Producto | REA de Conversation AI en GHL y contraste con memoria existente en BDC | Investigación funcional de solo lectura completada; captura formal de cuenta no retenida por `cleanup_incomplete`; sin llamadas a modelos ni herramientas API/MCP; ver nota enlazada |
-| CRM-07 | P3 | AI + Backend + Frontend + QA | Implementar varios agentes de texto sencillos tipo Conversation AI con memoria inyectada | Futuro y separado de REA-04; UX mínima, un interruptor prender/apagar por agente, KB opcional, solo modelos OpenAI; sin acciones API ni MCP |
+| CRM-07 | P3 | AI + Backend + Frontend + QA | Implementar varios agentes de texto sencillos tipo Conversation AI con memoria inyectada | Primera versión local implementada: agentes por dealer, memoria inyectada, KB de texto opcional y switch por agente; solo borradores con confirmación antes de OpenAI, sin autoenvío/API/MCP. Producción pendiente; ver `crm-07-asistente-conversacional-bdc.md` |
 
 P0/P1 son tareas de continuidad de Admin, seguridad y obtención de evidencia. P2/P3 expanden el CRM; pueden dividirse en historias de diseño, API, UI y validación por cada equipo.
 
@@ -143,7 +143,7 @@ La memoria existente consulta el transcript reciente (8–12 mensajes), hechos a
 
 ### CRM-07 — Asistente Conversacional BDC (P3, futuro)
 
-Implementación independiente a futuro: permitir varios agentes de texto sencillos e independientes que ayuden al BDC con conversaciones de leads y aprovechen contexto de conversación persistido. La pantalla inicial debe ser fácil para el dealer: configurar solo nombre/instrucciones esenciales y modelo permitido de OpenAI; inyectar la memoria automáticamente; ofrecer KB solo cuando necesite información aprobada adicional; y mostrar un único interruptor por agente para prender/apagar. No incluir acciones API ni MCP. La memoria por agente, el modo de respuesta y el diseño seguro de activación se detallan al iniciar CRM-07. No iniciado; separado de CRM-05.
+**Estado 2026-12-03:** primera versión independiente implementada localmente. El dealer configura nombre, instrucciones, modelo permitido, KB de texto opcional y el único switch del agente. En Bandeja, el agente prepara solo un borrador con memoria de la conversación; cada generación exige confirmar el envío a OpenAI y nunca envía el mensaje. No hay acciones API ni MCP. Flag local por defecto apagado y bloqueado en `production`; validación y pendientes detallados en `crm-07-asistente-conversacional-bdc.md`. Sin llamada real a OpenAI ni despliegue de producción. CRM-07 permanece separado de CRM-05.
 
 ## Orden sugerido y criterios de cierre
 

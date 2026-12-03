@@ -1,6 +1,6 @@
 import type { AccountType } from '../../domain/auth/auth-user'
 
-export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Tareas' | 'Automatizaciones' | 'Calendario' | 'Reportes' | 'Configuración'
+export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Tareas' | 'Automatizaciones' | 'Asistentes' | 'Calendario' | 'Reportes' | 'Configuración'
 
 export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark' | 'checklist' | 'zap' | 'git-branch' | 'route' | 'message-search' | 'brain' | 'trending-up' | 'user-round' | 'calendar-check' | 'tags' | 'contact-edit' | 'list-check' | 'message-user' | 'mail-check' | 'bell' | 'message-send' | 'stop-circle' | 'folder'
 
@@ -13,6 +13,7 @@ const dealerNavigation: NavigationItem[] = [
   { name: 'Oportunidades', icon: 'target', group: 'Gestión' },
   { name: 'Tareas', icon: 'checklist', group: 'Gestión' },
   { name: 'Automatizaciones', icon: 'workflow', group: 'Gestión' },
+  { name: 'Asistentes', icon: 'brain', group: 'Gestión' },
   { name: 'Calendario', icon: 'calendar', group: 'Gestión' },
   { name: 'Reportes', icon: 'chart', group: 'Gestión' },
   { name: 'Configuración', icon: 'settings', group: 'Gestión' },
@@ -37,6 +38,7 @@ export const sectionTitles: Record<Section, string> = {
   Oportunidades: 'Oportunidades',
   Tareas: 'Tareas',
   Automatizaciones: 'Automatizaciones',
+  Asistentes: 'Asistentes conversacionales',
   Calendario: 'Calendario',
   Reportes: 'Reportes',
   Configuración: 'Configuración',

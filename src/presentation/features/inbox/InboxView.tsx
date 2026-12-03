@@ -4,6 +4,7 @@ import type { ContactConversation, ContactDealer, ContactMessage, InboxAssignee,
 import { contactInitials, contactLabel } from '../../../domain/contact/contact'
 import { HttpError } from '../../../infrastructure/http/http-client'
 import Icon from '../../components/Icon'
+import type { ConversationAgent } from '../../../domain/conversation-agent/conversation-agent'
 
 const channels: Record<string, string> = { messenger: 'Messenger', facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', ig: 'Instagram', whatsapp: 'WhatsApp' }
 function dateLabel(value: string) {
@@ -25,6 +26,12 @@ export default function InboxView({ search }: { search: string }) {
   const [replyNotice, setReplyNotice] = useState('')
   const [replyUncertain, setReplyUncertain] = useState(false)
   const [replySaving, setReplySaving] = useState(false)
+  const [conversationAgents, setConversationAgents] = useState<ConversationAgent[]>([])
+  const [showAgentDraft, setShowAgentDraft] = useState(false)
+  const [selectedAgentId, setSelectedAgentId] = useState('')
+  const [confirmAgentProcessing, setConfirmAgentProcessing] = useState(false)
+  const [agentDraftLoading, setAgentDraftLoading] = useState(false)
+  const [agentDraftError, setAgentDraftError] = useState('')
   const replyRequestId = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [detailLoading, setDetailLoading] = useState(false)
@@ -64,6 +71,31 @@ export default function InboxView({ search }: { search: string }) {
     }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [dealerId, search, channel, retryCount])
+
+  useEffect(() => {
+    if (!dealerId) { setConversationAgents([]); return }
+    let active = true
+    appServices.conversationAgents.list(dealerId).then((agents) => {
+      if (active) setConversationAgents(agents.filter((agent) => agent.enabled))
+    }).catch(() => { if (active) setConversationAgents([]) })
+    return () => { active = false }
+  }, [dealerId])
+
+  const generateAgentDraft = async () => {
+    if (!selected || !dealerId || !selectedAgentId || !confirmAgentProcessing || agentDraftLoading) return
+    setAgentDraftLoading(true)
+    setAgentDraftError('')
+    try {
+      const result = await appServices.conversationAgents.draft(dealerId, selectedAgentId, selected.id)
+      const agent = conversationAgents.find((item) => item.id === selectedAgentId)
+      setReplyDraft(result.draft)
+      setReplyNotice(`${agent?.name ?? 'El asistente'} preparó un borrador. Revísalo antes de enviarlo.`)
+      setShowAgentDraft(false)
+      setConfirmAgentProcessing(false)
+    } catch (cause) {
+      setAgentDraftError(cause instanceof Error ? cause.message : 'No pudimos generar el borrador.')
+    } finally { setAgentDraftLoading(false) }
+  }
 
   const updateSelected = async (input: { assignedUserId?: string | null; isRead?: boolean }) => {
     if (!selected || !dealerId || updating) return
@@ -159,7 +191,7 @@ export default function InboxView({ search }: { search: string }) {
             {replyNotice && <p className="inbox-reply-success" role="status">{replyNotice}</p>}
             {replyError && <p className="inbox-reply-error" role="alert">{replyError}</p>}
             <form className="inbox-reply-form" onSubmit={sendReply}>
-              <label htmlFor="inbox-reply-draft">Responder</label>
+              <div className="inbox-reply-label-row"><label htmlFor="inbox-reply-draft">Responder</label>{conversationAgents.length > 0 && <button type="button" className="secondary inbox-agent-draft-button" onClick={() => { setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setShowAgentDraft(true) }} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="brain" size={14} />Crear borrador con IA</button>}</div>
               <textarea id="inbox-reply-draft" aria-label="Escribe tu mensaje" rows={3} maxLength={2000} value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder="Escribe un mensaje…" disabled={replySaving || deliveryBlocked} />
               <footer><span>{replyDraft.length}/2000</span><button className="primary" type="submit" disabled={!replyDraft.trim() || replySaving || detailLoading || deliveryBlocked}>{replySaving ? 'Enviando…' : deliveryBlocked ? 'Entrega en revisión' : replyError ? 'Reintentar envío' : 'Enviar mensaje'}</button></footer>
             </form>
@@ -167,5 +199,6 @@ export default function InboxView({ search }: { search: string }) {
         </> : <div className="inbox-thread-empty"><span><Icon name="inbox" size={20} /></span><strong>Selecciona una conversación</strong><p>Verás aquí el historial persistido de mensajes.</p></div>}
       </section>
     </div>}
+    {showAgentDraft && selected && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !agentDraftLoading) setShowAgentDraft(false) }}><section className="dialog inbox-agent-draft-dialog" role="dialog" aria-modal="true" aria-labelledby="inbox-agent-draft-title"><header><span className="dialog-icon"><Icon name="brain" size={17} /></span><button className="icon-button" aria-label="Cerrar" onClick={() => setShowAgentDraft(false)} disabled={agentDraftLoading}><Icon name="close" /></button></header><h2 id="inbox-agent-draft-title">Crear borrador con IA</h2><p>Se enviarán a OpenAI los últimos mensajes de esta conversación, los hechos activos, las instrucciones del agente y su base aprobada. No se enviará ningún mensaje automáticamente.</p><label>Asistente<select value={selectedAgentId} onChange={(event) => setSelectedAgentId(event.target.value)}>{conversationAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name} · {agent.model}</option>)}</select></label><label className="inbox-agent-consent"><input type="checkbox" checked={confirmAgentProcessing} onChange={(event) => setConfirmAgentProcessing(event.target.checked)} /><span>Confirmo que quiero enviar este contexto a OpenAI para preparar un borrador.</span></label>{agentDraftError && <p className="conversation-agents-error" role="alert">{agentDraftError}</p>}<footer><button type="button" className="secondary" onClick={() => setShowAgentDraft(false)} disabled={agentDraftLoading}>Cancelar</button><button type="button" className="primary" onClick={() => void generateAgentDraft()} disabled={!confirmAgentProcessing || !selectedAgentId || agentDraftLoading}>{agentDraftLoading ? 'Generando…' : 'Generar borrador'}</button></footer></section></div>}
   </section>
 }

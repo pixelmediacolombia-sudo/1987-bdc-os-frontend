@@ -1,0 +1,31 @@
+import type { ConversationAgent, ConversationAgentInput } from '../../domain/conversation-agent/conversation-agent'
+import { HttpClient } from '../http/http-client'
+
+export class HttpConversationAgentRepository {
+  private readonly http: HttpClient
+
+  constructor(http: HttpClient) { this.http = http }
+
+  async models(dealerId: string): Promise<{ models: string[]; providerConfigured: boolean }> {
+    const query = new URLSearchParams({ dealerId })
+    return this.http.get(`/auth/conversation-agents/models?${query}`)
+  }
+
+  async list(dealerId: string): Promise<ConversationAgent[]> {
+    const query = new URLSearchParams({ dealerId })
+    return (await this.http.get<{ agents: ConversationAgent[] }>(`/auth/conversation-agents?${query}`)).agents
+  }
+
+  async save(input: ConversationAgentInput, agentId?: string): Promise<ConversationAgent> {
+    if (agentId) return (await this.http.put<{ agent: ConversationAgent }>(`/auth/conversation-agents/${encodeURIComponent(agentId)}`, input)).agent
+    return (await this.http.post<{ agent: ConversationAgent }>('/auth/conversation-agents', input)).agent
+  }
+
+  async draft(dealerId: string, agentId: string, conversationId: string): Promise<{ draft: string; model: string }> {
+    return this.http.post(`/auth/conversation-agents/${encodeURIComponent(agentId)}/draft`, {
+      dealerId,
+      conversationId,
+      confirmExternalProcessing: true,
+    })
+  }
+}

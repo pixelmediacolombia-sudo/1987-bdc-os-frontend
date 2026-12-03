@@ -1,0 +1,28 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import ConversationAgentsView from "./ConversationAgentsView";
+
+const mocks = vi.hoisted(() => ({ listDealers: vi.fn(), models: vi.fn(), list: vi.fn(), save: vi.fn() }));
+vi.mock("../../../core/container", () => ({ appServices: { contacts: { listDealers: mocks.listDealers }, conversationAgents: { models: mocks.models, list: mocks.list, save: mocks.save } } }));
+afterEach(cleanup);
+
+describe("conversation agent settings", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.listDealers.mockResolvedValue([{ id: "dealer-test", name: "Dealer de prueba" }]);
+    mocks.models.mockResolvedValue({ models: ["gpt-6-luna"], providerConfigured: true });
+    mocks.list.mockResolvedValue([]);
+    mocks.save.mockImplementation(async (input) => ({ id: "agent-test", ...input, createdAt: "2026-12-03T12:00:00.000Z", updatedAt: "2026-12-03T12:00:00.000Z" }));
+  });
+
+  it("creates agents disabled by default and exposes only the backend model allowlist", async () => {
+    render(<ConversationAgentsView />);
+    expect(await screen.findByRole("heading", { name: "Asistentes conversacionales" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: "gpt-6-luna" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Primer contacto" } });
+    fireEvent.change(screen.getByLabelText("Instrucciones esenciales"), { target: { value: "Saluda y pregunta en qué podemos ayudar." } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear asistente" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ name: "Primer contacto", model: "gpt-6-luna", enabled: false }), undefined));
+    expect(await screen.findByText("Primer contacto")).toBeTruthy();
+  });
+});

@@ -23,6 +23,7 @@ import { HttpAppointmentRepository } from '../infrastructure/appointments/http-a
 import { HttpAutomationWorkflowRepository } from '../infrastructure/automations/http-automation-workflow-repository'
 import { HttpTaskRepository } from '../infrastructure/tasks/http-task-repository'
 import { HttpNotificationRepository } from '../infrastructure/notifications/http-notification-repository'
+import { HttpConversationAgentRepository } from '../infrastructure/conversation-agents/http-conversation-agent-repository'
 
 const http = new HttpClient('/backend')
 const authRepository = new HttpAuthRepository(http)
@@ -37,6 +38,7 @@ const appointmentRepository = new HttpAppointmentRepository(http)
 const automationWorkflowRepository = new HttpAutomationWorkflowRepository(http)
 const taskRepository = new HttpTaskRepository(http)
 const notificationRepository = new HttpNotificationRepository(http)
+const conversationAgentRepository = new HttpConversationAgentRepository(http)
 
 export const appServices = {
   auth: {
@@ -114,5 +116,11 @@ export const appServices = {
   notifications: {
     list: () => notificationRepository.list(),
     markRead: (notification: import('../domain/notification/notification').NotificationRecord) => notificationRepository.markRead(notification),
+  },
+  conversationAgents: {
+    models: (dealerId: string) => conversationAgentRepository.models(dealerId),
+    list: (dealerId: string) => conversationAgentRepository.list(dealerId),
+    save: (input: import('../domain/conversation-agent/conversation-agent').ConversationAgentInput, agentId?: string) => conversationAgentRepository.save(input, agentId),
+    draft: (dealerId: string, agentId: string, conversationId: string) => conversationAgentRepository.draft(dealerId, agentId, conversationId),
   },
 }
