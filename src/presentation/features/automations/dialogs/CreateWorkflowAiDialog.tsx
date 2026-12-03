@@ -38,7 +38,7 @@ export default function CreateWorkflowAiDialog({
       <button className="automation-dialog-close" aria-label="Cerrar" disabled={busy} onClick={onCancel}>×</button>
       <p className="eyebrow">ASISTENTE DE WORKFLOWS · LOCAL</p>
       <h2 id="automation-ai-title">Crear un borrador con IA</h2>
-      <p className="automation-ai-intro">Describe la automatización y revisa la propuesta antes de guardarla. Solo se enviará el texto que escribas aquí; no incluyas datos de clientes.</p>
+      <p className="automation-ai-intro">Describe la automatización y revisa la propuesta antes de guardarla. Si la primera propuesta no valida, enviaremos también los problemas detectados para intentar corregirla una vez. No incluyas datos de clientes.</p>
       <form onSubmit={onSubmit}>
         <label className="automation-field" htmlFor="automation-ai-prompt">
           Describe el flujo
