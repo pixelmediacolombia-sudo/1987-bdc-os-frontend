@@ -2,26 +2,32 @@ import { useRef, useState, type Dispatch, type MutableRefObject, type PointerEve
 import type { WorkflowDefinition, WorkflowEdge, WorkflowNode, WorkflowNodeType } from '../../../domain/automation/workflow'
 import { createWorkflowNode } from './automation-workflow-editor.helpers'
 
-export type DragState = { id: string; pointerId: number; x: number; y: number; originX: number; originY: number; undoCaptured: boolean }
+export type DragState = { nodes: Array<{ id: string; originX: number; originY: number }>; pointerId: number; x: number; y: number; undoCaptured: boolean }
 export type PanState = { pointerId: number; x: number; y: number; scrollLeft: number; scrollTop: number }
+export type SelectionState = { pointerId: number; startX: number; startY: number; currentX: number; currentY: number; additive: boolean; initialNodeIds: string[] }
 
 type Options = {
   definition: WorkflowDefinition | null
   setDefinition: Dispatch<SetStateAction<WorkflowDefinition | null>>
   selectedNodeId: string | null
   setSelectedNodeId: Dispatch<SetStateAction<string | null>>
+  selectedNodeIds: string[]
+  setSelectedNodeIds: Dispatch<SetStateAction<string[]>>
+  multiSelectMode: boolean
   zoom: number
   canvasRef: MutableRefObject<HTMLDivElement | null>
   onBeforeChange: () => void
 }
 
-export function useAutomationCanvasInteractions({ definition, setDefinition, selectedNodeId, setSelectedNodeId, zoom, canvasRef, onBeforeChange }: Options) {
+export function useAutomationCanvasInteractions({ definition, setDefinition, selectedNodeId, setSelectedNodeId, selectedNodeIds, setSelectedNodeIds, multiSelectMode, zoom, canvasRef, onBeforeChange }: Options) {
   const [isPanning, setIsPanning] = useState(false)
   const [isMovingNode, setIsMovingNode] = useState(false)
+  const [selectionRect, setSelectionRect] = useState<SelectionState | null>(null)
   const [connectFrom, setConnectFrom] = useState<{ nodeId: string; port: WorkflowEdge['sourcePort'] } | null>(null)
   const [connectMessage, setConnectMessage] = useState('')
   const dragRef = useRef<DragState | null>(null)
   const panRef = useRef<PanState | null>(null)
+  const selectionRef = useRef<SelectionState | null>(null)
 
   function addNode(type: WorkflowNodeType, position?: { x: number; y: number }) {
     if (!definition) return
@@ -34,6 +40,7 @@ export function useAutomationCanvasInteractions({ definition, setDefinition, sel
     onBeforeChange()
     setDefinition((current) => current ? { ...current, nodes: [...current.nodes, node] } : current)
     setSelectedNodeId(node.id)
+    setSelectedNodeIds([node.id])
     setConnectMessage('')
   }
 
@@ -54,12 +61,13 @@ export function useAutomationCanvasInteractions({ definition, setDefinition, sel
   }
 
   function removeSelectedNode() {
-    if (!selectedNodeId) return
-    const id = selectedNodeId
-    if (!definition?.nodes.some((node) => node.id === id)) return
+    const ids = selectedNodeIds.length ? selectedNodeIds : selectedNodeId ? [selectedNodeId] : []
+    if (!ids.length) return
+    if (!definition?.nodes.some((node) => ids.includes(node.id))) return
     onBeforeChange()
-    setDefinition((current) => current ? { ...current, nodes: current.nodes.filter((node) => node.id !== id), edges: current.edges.filter((edge) => edge.source !== id && edge.target !== id) } : current)
+    setDefinition((current) => current ? { ...current, nodes: current.nodes.filter((node) => !ids.includes(node.id)), edges: current.edges.filter((edge) => !ids.includes(edge.source) && !ids.includes(edge.target)) } : current)
     setSelectedNodeId(null)
+    setSelectedNodeIds([])
   }
 
   function clickOutput(nodeId: string, port: WorkflowEdge['sourcePort']) {
@@ -89,12 +97,22 @@ export function useAutomationCanvasInteractions({ definition, setDefinition, sel
     event.preventDefault()
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
-    dragRef.current = { id: node.id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, originX: node.position.x, originY: node.position.y, undoCaptured: false }
+    const ids = multiSelectMode && selectedNodeIds.includes(node.id) ? selectedNodeIds : [node.id]
+    const nodes = (definition?.nodes ?? []).filter((item) => ids.includes(item.id)).map((item) => ({ id: item.id, originX: item.position.x, originY: item.position.y }))
+    dragRef.current = { nodes, pointerId: event.pointerId, x: event.clientX, y: event.clientY, undoCaptured: false }
     setSelectedNodeId(node.id)
+    setSelectedNodeIds(ids)
     setIsMovingNode(true)
   }
 
   function moveNode(event: PointerEvent<HTMLElement>) {
+    const selection = selectionRef.current
+    if (selection && selection.pointerId === event.pointerId) {
+      const next = { ...selection, currentX: event.clientX, currentY: event.clientY }
+      selectionRef.current = next
+      setSelectionRect(next)
+      return
+    }
     const pan = panRef.current
     if (pan && pan.pointerId === event.pointerId) {
       const shell = canvasRef.current
@@ -114,9 +132,10 @@ export function useAutomationCanvasInteractions({ definition, setDefinition, sel
     }
     setDefinition((current) => current ? {
       ...current,
-      nodes: current.nodes.map((node) => node.id === drag.id
-        ? { ...node, position: { x: Math.max(0, drag.originX + dx), y: Math.max(0, drag.originY + dy) } }
-        : node),
+      nodes: current.nodes.map((node) => {
+        const origin = drag.nodes.find((item) => item.id === node.id)
+        return origin ? { ...node, position: { x: Math.max(0, origin.originX + dx), y: Math.max(0, origin.originY + dy) } } : node
+      }),
     } : current)
   }
 
@@ -127,6 +146,12 @@ export function useAutomationCanvasInteractions({ definition, setDefinition, sel
     const shell = event.currentTarget
     event.preventDefault()
     shell.setPointerCapture(event.pointerId)
+    if (multiSelectMode) {
+      const selection: SelectionState = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, currentX: event.clientX, currentY: event.clientY, additive: event.shiftKey, initialNodeIds: event.shiftKey ? selectedNodeIds : [] }
+      selectionRef.current = selection
+      setSelectionRect(selection)
+      return
+    }
     panRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, scrollLeft: shell.scrollLeft, scrollTop: shell.scrollTop }
     setIsPanning(true)
   }
@@ -139,6 +164,25 @@ export function useAutomationCanvasInteractions({ definition, setDefinition, sel
     if (panRef.current?.pointerId === event.pointerId) {
       panRef.current = null
       setIsPanning(false)
+    }
+    const selection = selectionRef.current
+    if (selection?.pointerId === event.pointerId) {
+      const left = Math.min(selection.startX, selection.currentX)
+      const right = Math.max(selection.startX, selection.currentX)
+      const top = Math.min(selection.startY, selection.currentY)
+      const bottom = Math.max(selection.startY, selection.currentY)
+      const shell = canvasRef.current
+      const enclosed = (definition?.nodes ?? []).filter((node) => {
+        const element = shell?.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(node.id)}"]`)
+        if (!element) return false
+        const bounds = element.getBoundingClientRect()
+        return bounds.right >= left && bounds.left <= right && bounds.bottom >= top && bounds.top <= bottom
+      }).map((node) => node.id)
+      const ids = [...new Set([...selection.initialNodeIds, ...enclosed])]
+      setSelectedNodeIds(ids)
+      setSelectedNodeId(ids[0] ?? null)
+      selectionRef.current = null
+      setSelectionRect(null)
     }
   }
 
@@ -157,10 +201,11 @@ export function useAutomationCanvasInteractions({ definition, setDefinition, sel
     startMove,
     moveNode,
     startPan,
+    selectionRect,
     endMove,
     isPanning,
     isMovingNode,
-    movingNodeId: dragRef.current?.id ?? null,
+    movingNodeId: dragRef.current?.nodes[0]?.id ?? null,
     connectFrom,
     connectMessage,
     resetConnections,
