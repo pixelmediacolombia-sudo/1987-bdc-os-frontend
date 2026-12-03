@@ -32,6 +32,7 @@ export type WorkflowNode =
   | { id: string; type: 'flow.end'; position: { x: number; y: number }; config: { outcome: 'complete' | 'stop' } }
 export type WorkflowEdge = { id: string; source: string; sourcePort: 'next' | 'true' | 'false' | 'default' | `case:${string}`; target: string; targetPort: 'in' }
 export type WorkflowDefinition = { schemaVersion: 1; name: string; nodes: WorkflowNode[]; edges: WorkflowEdge[] }
+export type AutomationWorkflowGenerationResult = { definition: WorkflowDefinition } | { clarification: string }
 export type WorkflowIssue = { code: string; message: string; nodeId?: string; edgeId?: string }
 export type WorkflowRecord = {
   id: string

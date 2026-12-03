@@ -6,7 +6,7 @@ import type { WorkflowDefinition, WorkflowRecord } from '../../../domain/automat
 import { createWorkflowNode, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeIconName, nodeIconTone } from './automation-workflow-editor.helpers'
 
 const mocks = vi.hoisted(() => ({
-  listDealers: vi.fn(), listConversationAssignees: vi.fn(), list: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), moveToFolder: vi.fn(), get: vi.fn(), create: vi.fn(), saveDraft: vi.fn(), publish: vi.fn(),
+  listDealers: vi.fn(), listConversationAssignees: vi.fn(), list: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), moveToFolder: vi.fn(), get: vi.fn(), create: vi.fn(), generateWorkflow: vi.fn(), saveDraft: vi.fn(), publish: vi.fn(),
   listRuns: vi.fn(), runLocalTest: vi.fn(), cancelRun: vi.fn(), retryRun: vi.fn(), replayRun: vi.fn(), retryDelivery: vi.fn(), resolveDelivery: vi.fn(),
 }))
 
@@ -14,7 +14,7 @@ afterEach(cleanup)
 
 vi.mock('../../../core/container', () => ({ appServices: {
   contacts: { listDealers: mocks.listDealers, listConversationAssignees: mocks.listConversationAssignees },
-  automationWorkflows: { list: mocks.list, listFolders: mocks.listFolders, createFolder: mocks.createFolder, moveToFolder: mocks.moveToFolder, get: mocks.get, create: mocks.create, saveDraft: mocks.saveDraft, publish: mocks.publish, listRuns: mocks.listRuns, runLocalTest: mocks.runLocalTest, cancelRun: mocks.cancelRun, retryRun: mocks.retryRun, replayRun: mocks.replayRun, retryDelivery: mocks.retryDelivery, resolveDelivery: mocks.resolveDelivery },
+  automationWorkflows: { list: mocks.list, listFolders: mocks.listFolders, createFolder: mocks.createFolder, moveToFolder: mocks.moveToFolder, get: mocks.get, create: mocks.create, generateWorkflow: mocks.generateWorkflow, saveDraft: mocks.saveDraft, publish: mocks.publish, listRuns: mocks.listRuns, runLocalTest: mocks.runLocalTest, cancelRun: mocks.cancelRun, retryRun: mocks.retryRun, replayRun: mocks.replayRun, retryDelivery: mocks.retryDelivery, resolveDelivery: mocks.resolveDelivery },
 } }))
 
 function blankRecord(name: string): WorkflowRecord {
@@ -55,6 +55,37 @@ describe('automation workflow canvas', () => {
       expect(nodeIconName(item.type)).toBe(item.icon)
       expect(nodeIconTone(item.type)).toBe(item.tone)
     }
+  })
+
+  it('requires consent, previews an AI proposal in canvas, and persists it only on explicit save', async () => {
+    const user = userEvent.setup()
+    const proposed: WorkflowDefinition = {
+      schemaVersion: 1, name: 'Asignar lead nuevo',
+      nodes: [
+        { id: '10000000-0000-4000-8000-000000000001', type: 'trigger.event', position: { x: 80, y: 120 }, config: { eventType: 'contact.created' } },
+        { id: '10000000-0000-4000-8000-000000000002', type: 'flow.end', position: { x: 420, y: 120 }, config: { outcome: 'complete' } },
+      ],
+      edges: [{ id: '10000000-0000-4000-8000-000000000003', source: '10000000-0000-4000-8000-000000000001', sourcePort: 'next', target: '10000000-0000-4000-8000-000000000002', targetPort: 'in' }],
+    }
+    mocks.generateWorkflow.mockResolvedValue({ definition: proposed })
+    render(<AutomationWorkflowsView search="" />)
+    await user.click(await screen.findByRole('button', { name: 'Crear con IA' }))
+    await user.type(screen.getByRole('textbox', { name: 'Describe el flujo' }), 'Cuando llegue un lead nuevo, inicia su seguimiento')
+    const generateButton = screen.getByRole('button', { name: 'Generar propuesta' })
+    expect((generateButton as HTMLButtonElement).disabled).toBe(true)
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(generateButton)
+    expect(await screen.findByText('Propuesta lista: Asignar lead nuevo')).toBeTruthy()
+    expect(mocks.generateWorkflow).toHaveBeenCalledWith(expect.any(String), 'Cuando llegue un lead nuevo, inicia su seguimiento', true)
+    expect(mocks.create).not.toHaveBeenCalled()
+    expect(mocks.saveDraft).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Revisar en canvas' }))
+    expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Asignar lead nuevo')
+    expect(mocks.create).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.any(String), 'Asignar lead nuevo', proposed))
+    expect(mocks.saveDraft).not.toHaveBeenCalled()
+    expect(mocks.publish).not.toHaveBeenCalled()
   })
 
   it('places a large workflow graph without overlapping its node cards', () => {

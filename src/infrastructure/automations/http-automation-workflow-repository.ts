@@ -1,4 +1,4 @@
-import type { AutomationLocalTestEvent, AutomationLocalTestResult, AutomationRun, AutomationRunActionResult, AutomationWebhookDelivery, AutomationWebhookSettingsResult, AutomationWebhookSettingsUpdate, CrmInboundWebhookSettingsResult, CrmInboundWebhookSettingsUpdate, WorkflowDefinition, WorkflowFolder, WorkflowIssue, WorkflowRecord } from '../../domain/automation/workflow'
+import type { AutomationLocalTestEvent, AutomationLocalTestResult, AutomationRun, AutomationRunActionResult, AutomationWebhookDelivery, AutomationWebhookSettingsResult, AutomationWebhookSettingsUpdate, AutomationWorkflowGenerationResult, CrmInboundWebhookSettingsResult, CrmInboundWebhookSettingsUpdate, WorkflowDefinition, WorkflowFolder, WorkflowIssue, WorkflowRecord } from '../../domain/automation/workflow'
 import { HttpClient } from '../http/http-client'
 
 type ListItem = { id: string; name: string; folderId: string | null; draftRevision: number; publishedRevision: number | null; updatedAt: string }
@@ -31,8 +31,12 @@ export class HttpAutomationWorkflowRepository {
     return this.http.get(`/auth/automation/workflows/${encodeURIComponent(id)}?dealerId=${encodeURIComponent(dealerId)}`)
   }
 
-  async create(dealerId: string, name: string): Promise<{ workflow: WorkflowRecord; validationIssues: WorkflowIssue[] }> {
-    return this.http.post('/auth/automation/workflows', { dealerId, name })
+  async create(dealerId: string, name: string, definition?: WorkflowDefinition): Promise<{ workflow: WorkflowRecord; validationIssues: WorkflowIssue[] }> {
+    return this.http.post('/auth/automation/workflows', { dealerId, name, ...(definition ? { definition } : {}) })
+  }
+
+  async generateWorkflow(dealerId: string, prompt: string, confirmExternalProcessing: boolean): Promise<AutomationWorkflowGenerationResult> {
+    return this.http.post('/auth/automation/workflows/generate', { dealerId, prompt, confirmExternalProcessing })
   }
 
   async saveDraft(dealerId: string, workflow: WorkflowRecord, name: string, definition: WorkflowDefinition): Promise<{ workflow: WorkflowRecord; validationIssues: WorkflowIssue[] }> {

@@ -91,10 +91,15 @@ export function useAutomationWorkflowActions(options: Options) {
     setError('')
     setSavedNotice('')
     try {
-      const result = await appServices.automationWorkflows.saveDraft(dealerId, workflow, definition.name, definition)
+      const result = workflow.id.startsWith('generated:')
+        ? await appServices.automationWorkflows.create(dealerId, definition.name, definition)
+        : await appServices.automationWorkflows.saveDraft(dealerId, workflow, definition.name, definition)
       setWorkflow(result.workflow)
       setDefinition(result.workflow.draft.definition)
-      setItems((current) => current.map((item) => item.id === workflow.id ? { ...item, name: result.workflow.name, draftRevision: result.workflow.draft.revision, updatedAt: result.workflow.draft.updatedAt } : item))
+      setItems((current) => workflow.id.startsWith('generated:')
+        ? [{ id: result.workflow.id, name: result.workflow.name, draftRevision: result.workflow.draft.revision, publishedRevision: null, folderId: null, updatedAt: result.workflow.draft.updatedAt }, ...current]
+        : current.map((item) => item.id === workflow.id ? { ...item, name: result.workflow.name, draftRevision: result.workflow.draft.revision, updatedAt: result.workflow.draft.updatedAt } : item))
+      if (workflow.id.startsWith('generated:')) try { window.sessionStorage.setItem(`${EDITOR_WORKFLOW_KEY}${dealerId}`, result.workflow.id) } catch { /* The editor can still open without browser storage. */ }
       setSavedNotice('Borrador guardado')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No pudimos guardar el borrador.')

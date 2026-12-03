@@ -322,3 +322,20 @@
 @media(max-width:760px){.automation-editor--fullscreen .automation-editor-header{height:auto;flex-wrap:wrap;gap:8px}.automation-editor--fullscreen .automation-save-actions{width:100%;flex-wrap:wrap;justify-content:flex-end}.automation-review-dialog{gap:14px;padding:17px}.automation-review-dialog-heading h2{font-size:18px}.automation-simulation-inputs{grid-template-columns:minmax(0,1fr)}.automation-simulation-inputs-wide{grid-column:auto}.automation-review-dialog-footer{align-items:flex-start;flex-direction:column}.automation-review-dialog-footer>div{width:100%;justify-content:flex-end}.automation-version-compare{grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);gap:6px}.automation-version-compare article{padding:9px}.automation-diff-section li{gap:7px;padding:8px}}
 
 .automation-editor:has(.automation-modal-backdrop) .automation-minimap{display:none}
+
+/* AI workflow creation consent and form hierarchy */
+.automation-ai-dialog{width:min(500px,100%)}
+.automation-ai-dialog form{gap:14px}
+.automation-ai-dialog .automation-ai-intro{padding:12px 14px;border-left:3px solid #aab1ba;border-radius:0 8px 8px 0;background:#f7f8fa}
+.automation-ai-dialog .automation-field{gap:8px;margin-bottom:0;font-size:12px}
+.automation-ai-dialog textarea{min-height:112px;padding:11px 12px;border-color:#d9dee5;border-radius:8px;font:inherit;font-size:13px;font-weight:400;line-height:1.5;resize:vertical}
+.automation-ai-dialog textarea:focus-visible{outline:3px solid #41495226;border-color:#747c87}
+.automation-ai-consent{display:flex;align-items:flex-start;gap:12px;margin:0;padding:14px 15px;border:1px solid #e0e4e9;border-radius:10px;background:#f8f9fa;color:#3e4651;font-size:13px;line-height:1.45;cursor:pointer}
+.automation-ai-consent input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:18px;margin:1px 0 0;padding:0;accent-color:#414952;cursor:pointer}
+.automation-ai-consent input[type=checkbox]:focus-visible{outline:3px solid #41495230;outline-offset:2px}
+.automation-ai-consent-copy{display:grid;gap:4px}
+.automation-ai-consent-copy strong{color:#343b46;font-size:12px;font-weight:650;line-height:1.45}
+.automation-ai-consent-copy small{color:#707986;font-size:11px;font-weight:400;line-height:1.45}
+.automation-ai-actions{gap:10px;margin-top:2px}
+.automation-ai-actions .primary:disabled{cursor:not-allowed;opacity:.52}
+@media(max-width:560px){.automation-modal-backdrop{padding:12px}.automation-ai-dialog{padding:22px 18px}.automation-ai-actions{flex-direction:column-reverse;align-items:stretch}.automation-ai-actions button{width:100%}}

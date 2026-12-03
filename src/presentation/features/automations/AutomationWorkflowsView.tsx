@@ -4,6 +4,11 @@ import type { ContactDealer, InboxAssignee } from '../../../domain/contact/conta
 import { AUTOMATION_EVENTS, validateWorkflow, type AutomationEvent, type AutomationLocalTestEvent, type ConditionField, type ConditionOperator, type WorkflowDefinition, type WorkflowFolder, type WorkflowNodeType, type WorkflowRecord } from '../../../domain/automation/workflow'
 import Icon from '../../components/Icon'
 import AutomationRunHistory from './AutomationRunHistory'
+import CreateWorkflowAiDialog from './dialogs/CreateWorkflowAiDialog'
+import CreateWorkflowDialog from './dialogs/CreateWorkflowDialog'
+import CreateWorkflowFolderDialog from './dialogs/CreateWorkflowFolderDialog'
+import DiscardWorkflowChangesDialog from './dialogs/DiscardWorkflowChangesDialog'
+import LocalAutomationTestDialog from './dialogs/LocalAutomationTestDialog'
 import AutomationWorkflowLocalReview from './AutomationWorkflowLocalReview'
 import { APPOINTMENT_STATUS_OPTIONS, canvasSize, contactFieldTitle, createWorkflowNode, EDITOR_WORKFLOW_KEY, EVENT_DESCRIPTIONS, fieldTitle, FIELD_OPTIONS, MINIMAP_HEIGHT, MINIMAP_INSET, MINIMAP_WIDTH, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeIconName, nodeIconTone, nodeTitle, OPERATOR_OPTIONS, OPPORTUNITY_STAGE_OPTIONS, outputPortOffset, outputPorts, type WorkflowListItem } from './automation-workflow-editor.helpers'
 import { useAutomationCanvasInteractions } from './useAutomationCanvasInteractions'
@@ -38,6 +43,13 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const [error, setError] = useState('')
   const [nameDraft, setNameDraft] = useState('')
   const [showCreate, setShowCreate] = useState(false)
+  const [showAiBuilder, setShowAiBuilder] = useState(false)
+  const [aiPrompt, setAiPrompt] = useState('')
+  const [aiConsent, setAiConsent] = useState(false)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiResult, setAiResult] = useState<WorkflowDefinition | null>(null)
+  const [aiClarification, setAiClarification] = useState('')
+  const [aiError, setAiError] = useState('')
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const [zoom, setZoom] = useState(0.9)
   const [savedNotice, setSavedNotice] = useState('')
@@ -176,7 +188,8 @@ export default function AutomationWorkflowsView({ search }: Props) {
     return inFolder && (!query || item.name.toLocaleLowerCase('es').includes(query))
   })
   const visibleNodes = NODE_PALETTE.filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase('es').includes(nodeSearch.trim().toLocaleLowerCase('es')))
-  const hasUnsavedDraft = Boolean(workflow && definition && JSON.stringify(definition) !== JSON.stringify(workflow.draft.definition))
+  const isGeneratedWorkflow = Boolean(workflow?.id.startsWith('generated:'))
+  const hasUnsavedDraft = Boolean(workflow && definition && (isGeneratedWorkflow || JSON.stringify(definition) !== JSON.stringify(workflow.draft.definition)))
   const hasImplementedAction = Boolean(definition?.nodes.some((node) => node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.update_read_status' || node.type === 'conversation.evaluate_messages' || node.type === 'conversation.classify_intent' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send'))
   const isPublished = Boolean(workflow && workflow.published?.revision === workflow.draft.revision)
   const triggerEvent = definition?.nodes.find((node) => node.type === 'trigger.event')?.config.eventType
@@ -200,6 +213,27 @@ export default function AutomationWorkflowsView({ search }: Props) {
     } catch (cause) {
       setLocalTestError(cause instanceof Error ? cause.message : 'No pudimos iniciar la prueba local.')
     } finally { setLocalTestBusy(false) }
+  }
+
+  async function generateAiWorkflow(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!dealerId || !aiConsent || aiBusy) return
+    setAiBusy(true); setAiError(''); setAiResult(null); setAiClarification('')
+    try {
+      const result = await appServices.automationWorkflows.generateWorkflow(dealerId, aiPrompt.trim(), aiConsent)
+      if ('clarification' in result) setAiClarification(result.clarification)
+      else setAiResult(result.definition)
+    } catch (cause) {
+      setAiError(cause instanceof Error ? cause.message : 'No pudimos generar la propuesta.')
+    } finally { setAiBusy(false) }
+  }
+
+  function reviewAiWorkflow() {
+    if (!aiResult) return
+    const draft = { ...aiResult, name: aiResult.name.trim() || 'Workflow generado con IA' }
+    const now = new Date().toISOString()
+    setWorkflow({ id: `generated:${crypto.randomUUID()}`, name: draft.name, draft: { revision: 0, definition: draft, updatedAt: now }, published: null })
+    setDefinition(draft); setSelectedNodeId(null); setShowRuns(false); setShowAiBuilder(false); setAiPrompt(''); setAiConsent(false); setAiResult(null); setAiClarification('')
   }
 
   function startPaletteDrag(event: DragEvent<HTMLButtonElement>, type: WorkflowNodeType) {
@@ -263,7 +297,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
       <button className="automation-view-toggle" onClick={() => setShowRuns((current) => !current)} aria-pressed={showRuns}>{showRuns ? 'Volver al canvas' : 'Ejecuciones'}</button>
       <div className="automation-save-actions"><span role="status">{saving || publishing ? 'Guardando…' : savedNotice}</span><button className="secondary" disabled={!canRunLocalTest} title={hasUnsavedDraft ? 'Guarda el borrador antes de ejecutar QA.' : !triggerEvent || !isLocalTestEvent(triggerEvent) ? 'Las pruebas QA admiten contacto creado, contacto actualizado o mensaje entrante.' : localIssues.length ? 'Corrige la validación del workflow antes de ejecutar QA.' : 'Crea una ejecución persistida con el fixture QA local y el motor backend.'} onClick={() => { setLocalTestError(''); setLocalTestEvent(triggerEvent && isLocalTestEvent(triggerEvent) ? triggerEvent : null); setShowLocalTest(true) }}>Ejecutar con QA</button><AutomationWorkflowLocalReview draft={definition} draftRevision={workflow.draft.revision} published={workflow.published} assignees={assignees} /><button className="primary" disabled={saving || publishing || !definition.name.trim()} onClick={() => void saveDraft()}>Guardar borrador</button><button className="secondary" disabled={!canPublish} title={hasUnsavedDraft ? 'Guarda el borrador antes de publicarlo.' : !hasImplementedAction ? 'Añade una acción CRM implementada para publicar.' : localIssues.length ? 'Corrige la validación del workflow antes de publicarlo.' : workflow.published?.revision === workflow.draft.revision ? 'Esta revisión ya está publicada.' : 'Publica la última revisión guardada para ejecutar las acciones CRM soportadas.'} onClick={() => void publishWorkflow()}>{workflow.published?.revision === workflow.draft.revision ? `Publicado · v${workflow.draft.revision}` : 'Publicar'}</button></div>
     </header>
-    {showLocalTest && <div className="automation-modal-backdrop" role="presentation"><section className="automation-run-confirm automation-local-test-dialog" role="dialog" aria-modal="true" aria-labelledby="automation-local-test-title"><p className="eyebrow">EJECUCIÓN QA · LOCAL</p><h2 id="automation-local-test-title">Ejecutar con contacto sintético</h2><p>Creará una ejecución persistida con el borrador guardado v{workflow.draft.revision} y el motor backend local. Sólo corre este workflow.</p><label className="automation-local-test-field">Evento del trigger<select aria-label="Evento de prueba" value={localTestEvent ?? ''} onChange={(event) => setLocalTestEvent(isLocalTestEvent(event.target.value) ? event.target.value : null)}>{triggerEvent && isLocalTestEvent(triggerEvent) ? <option value={triggerEvent}>{triggerEvent} · {EVENT_DESCRIPTIONS[triggerEvent]}</option> : null}</select></label><label className="automation-local-test-field">Contacto de prueba<select aria-label="Contacto de prueba" value="qa-local" disabled><option value="qa-local">QA Automatizaciones local · sintético</option></select></label><p className="automation-local-test-note">Crea o reutiliza el fixture local y conserva el run en el historial. Los mensajes van al outbox local; no llama a Meta ni a proveedores externos.</p>{localTestError && <p className="automation-run-error" role="alert">{localTestError}</p>}<div><button className="secondary" onClick={() => setShowLocalTest(false)} disabled={localTestBusy}>Cancelar</button><button className="primary" onClick={() => void submitLocalTest()} disabled={!canRunLocalTest || !localTestEvent || localTestBusy}>{localTestBusy ? 'Iniciando…' : 'Crear ejecución QA'}</button></div></section></div>}
+    {showLocalTest && <LocalAutomationTestDialog revision={workflow.draft.revision} triggerEvent={triggerEvent && isLocalTestEvent(triggerEvent) ? triggerEvent : null} triggerDescription={triggerEvent && isLocalTestEvent(triggerEvent) ? EVENT_DESCRIPTIONS[triggerEvent] : undefined} selectedEvent={localTestEvent} canRun={canRunLocalTest} busy={localTestBusy} error={localTestError} onEventChange={setLocalTestEvent} onCancel={() => setShowLocalTest(false)} onSubmit={() => void submitLocalTest()} />}
     {error && <div className="automation-alert" role="alert">{error}</div>}
     {showRuns ? <AutomationRunHistory dealerId={dealerId} workflowId={workflow.id} /> : <>
     <div className="automation-editor-body">
@@ -345,11 +379,11 @@ export default function AutomationWorkflowsView({ search }: Props) {
     </div>
     <p className="automation-editor-footnote">Los borradores se guardan por dealer. Puedes publicar revisiones válidas que usen acciones implementadas.</p>
     </>}
-    {showDiscardConfirm && <div className="automation-modal-backdrop" role="presentation"><section className="automation-create-dialog automation-discard-dialog" role="alertdialog" aria-modal="true" aria-labelledby="automation-discard-title" aria-describedby="automation-discard-description"><p className="eyebrow">CAMBIOS SIN GUARDAR</p><h2 id="automation-discard-title">¿Estás seguro de que vas a volver?</h2><p id="automation-discard-description">Se perderán los cambios sin guardar.</p><div className="automation-discard-actions"><button type="button" className="secondary" autoFocus onClick={() => setShowDiscardConfirm(false)}>No</button><button type="button" className="primary automation-discard-confirm" onClick={returnToList}>Sí</button></div></section></div>}
+    {showDiscardConfirm && <DiscardWorkflowChangesDialog onKeepEditing={() => setShowDiscardConfirm(false)} onDiscard={returnToList} />}
   </section>
 
   return <section className="automation-list-view">
-    <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions">{dealers.length > 1 && <label className="automation-dealer-select">Dealer<select value={dealerId} onChange={(event) => setDealerId(event.target.value)}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name}</option>)}</select></label>}<button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
+    <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions">{dealers.length > 1 && <label className="automation-dealer-select">Dealer<select value={dealerId} onChange={(event) => setDealerId(event.target.value)}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name}</option>)}</select></label>}<button type="button" className="secondary" onClick={() => { setShowAiBuilder(true); setAiPrompt(''); setAiConsent(false); setAiResult(null); setAiClarification(''); setAiError('') }} disabled={!dealerId}>Crear con IA</button><button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
     {error && <div className="automation-alert" role="alert">{error}<button className="secondary" onClick={() => { setError(''); setLoading(true); void Promise.all([appServices.automationWorkflows.list(dealerId), appServices.automationWorkflows.listFolders(dealerId)]).then(([workflows, loadedFolders]) => { setItems(workflows); setFolders(loadedFolders) }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No pudimos cargar las automatizaciones.')).finally(() => setLoading(false)) }}>Reintentar</button></div>}
     <div className="automation-library-toolbar">
       <form className="automation-library-search" role="search" onSubmit={(event) => event.preventDefault()}>
@@ -386,8 +420,9 @@ export default function AutomationWorkflowsView({ search }: Props) {
         })}</div> : <div className="automation-empty automation-library-empty"><span className="automation-empty-mark"><Icon name={workflowSearch ? 'search' : 'workflow'} size={22} /></span><h2>{query ? 'No encontramos automatizaciones' : selectedFolderId === 'all' ? 'Empieza con un borrador' : 'Esta carpeta está vacía'}</h2><p>{query ? `No hay resultados para «${query}». Prueba otro nombre o limpia la búsqueda.` : selectedFolderId === 'all' ? 'Construye un workflow en el canvas y guárdalo para continuar después.' : 'Mueve una automatización aquí desde su menú de carpeta.'}</p>{!query && selectedFolderId === 'all' && <button className="primary" onClick={() => setShowCreate(true)}><Icon name="plus" size={15} /> Crear automatización</button>}{query && <button type="button" className="secondary" onClick={() => setWorkflowSearch('')}>Limpiar búsqueda</button>}</div>}
       </div>
     </div>}
-    {showCreate && <div className="automation-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false) }}><section className="automation-create-dialog" role="dialog" aria-modal="true" aria-labelledby="automation-create-title"><button className="automation-dialog-close" aria-label="Cerrar" onClick={() => setShowCreate(false)}>×</button><p className="eyebrow">NUEVO WORKFLOW</p><h2 id="automation-create-title">Crea un borrador</h2><p>Ponle un nombre y abre el canvas para conectar su primer trigger.</p><form onSubmit={(event) => void createWorkflow(event)}><label htmlFor="automation-create-name">Nombre</label><input id="automation-create-name" value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} maxLength={120} required autoFocus placeholder="Ej. Seguimiento de mensajes entrantes" /><div><button type="button" className="secondary" onClick={() => setShowCreate(false)}>Cancelar</button><button className="primary" disabled={saving || !nameDraft.trim()}>{saving ? 'Creando…' : 'Crear borrador'}</button></div></form></section></div>}
-    {showCreateFolder && <div className="automation-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !creatingFolder) setShowCreateFolder(false) }}><section className="automation-create-dialog" role="dialog" aria-modal="true" aria-labelledby="automation-folder-title"><button className="automation-dialog-close" aria-label="Cerrar" onClick={() => !creatingFolder && setShowCreateFolder(false)}>×</button><p className="eyebrow">ORGANIZA WORKFLOWS</p><h2 id="automation-folder-title">Nueva carpeta</h2><p>Crea una carpeta para agrupar automatizaciones de este dealer.</p><form onSubmit={(event) => void createAutomationFolder(event)}><label htmlFor="automation-folder-name">Nombre</label><input id="automation-folder-name" value={folderNameDraft} onChange={(event) => setFolderNameDraft(event.target.value)} maxLength={60} required autoFocus placeholder="Ej. Seguimiento de leads" /><div><button type="button" className="secondary" onClick={() => setShowCreateFolder(false)} disabled={creatingFolder}>Cancelar</button><button className="primary" disabled={creatingFolder || !folderNameDraft.trim()}>{creatingFolder ? 'Creando…' : 'Crear carpeta'}</button></div></form></section></div>}
+    {showCreate && <CreateWorkflowDialog name={nameDraft} saving={saving} onNameChange={setNameDraft} onCancel={() => setShowCreate(false)} onSubmit={(event) => void createWorkflow(event)} />}
+    {showAiBuilder && <CreateWorkflowAiDialog prompt={aiPrompt} consent={aiConsent} busy={aiBusy} result={aiResult} clarification={aiClarification} error={aiError} onPromptChange={setAiPrompt} onConsentChange={setAiConsent} onCancel={() => setShowAiBuilder(false)} onSubmit={(event) => void generateAiWorkflow(event)} onReview={reviewAiWorkflow} />}
+    {showCreateFolder && <CreateWorkflowFolderDialog name={folderNameDraft} creating={creatingFolder} onNameChange={setFolderNameDraft} onCancel={() => setShowCreateFolder(false)} onSubmit={(event) => void createAutomationFolder(event)} />}
   </section>
 }
 
