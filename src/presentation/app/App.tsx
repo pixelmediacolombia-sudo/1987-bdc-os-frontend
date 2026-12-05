@@ -140,7 +140,7 @@ function App() {
     setAdminError('')
     await appServices.auth.signOut.execute()
   }
-  if (authStatus === 'checking') return <main className="auth-loading" aria-live="polite"><img className="auth-logo" src="/bdc-os-crm.png" alt="BDC OS CRM" /><span>Verificando tu acceso…</span></main>
+  if (authStatus === 'checking') return <main className="auth-loading" aria-live="polite"><img className="auth-logo" src="/bdc-os-crm.png" alt="HGS CRM" /><span>Verificando tu acceso…</span></main>
   if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} onSubmit={signIn} />
   const isAdmin = authUser.accountType === 'admin'
   const nav = navigationFor(authUser.accountType)
