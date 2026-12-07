@@ -108,13 +108,35 @@ describe('BDC OS CRM first screen', () => {
     expect(await screen.findByRole('heading', { name: 'Bandeja' })).toBeTruthy()
   })
 
-  it('shows a first-delivery placeholder for a module that is not connected yet', async () => {
+  it('loads contact reports from the dealer-scoped reports API', async () => {
     const user = userEvent.setup()
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/auth/session')) return Promise.resolve(jsonResponse({ authenticated: true, user: localUser }))
+      if (url.endsWith('/auth/contacts/dealers')) return Promise.resolve(jsonResponse({ dealers: [localDealer] }))
+      if (url.includes('/auth/reports/contacts?')) return Promise.resolve(jsonResponse({
+        period: { from: '2026-11-08', to: '2026-12-07', timeZone: 'America/Bogota', previousFrom: '2026-10-09', previousTo: '2026-11-07' },
+        filters: { dealerId: localDealer.id, channel: '', assignedUserId: '' },
+        summary: { newContacts: 7, previousPeriodContacts: 3, withConversation: 4, reachable: 6, consentGranted: 2, consentDenied: 1, consentUnknown: 4 },
+        daily: [{ date: '2026-12-07', contacts: 7 }], channels: [{ channel: 'messenger', contacts: 4 }],
+        sources: [{ source: 'manual', contacts: 2 }, { source: 'meta', contacts: 5 }],
+        consent: [{ state: 'granted', contacts: 2 }, { state: 'unknown', contacts: 4 }, { state: 'denied', contacts: 1 }],
+        assignees: [{ id: 'advisor-1', name: 'Asesor local' }],
+        recentContacts: [{ id: 'synthetic-contact', name: 'Contacto sintético nuevo', source: 'manual', consentState: 'unknown', createdAt: '2026-12-07T10:00:00.000Z', channels: [] }],
+      }))
+      if (url.endsWith('/auth/notifications')) return Promise.resolve(jsonResponse({ notifications: [] }))
+      if (url.includes('/auth/dashboard?')) return Promise.resolve(jsonResponse(dashboardData))
+      return Promise.resolve(jsonResponse({}))
+    })
+    vi.stubGlobal('fetch', fetchMock)
     await renderDashboard()
     await user.click(screen.getByRole('button', { name: 'Reportes' }))
     expect(screen.getByRole('heading', { name: 'Reportes' })).toBeTruthy()
-    expect(screen.getByText(/Esta sección se construirá por etapas/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Volver al inicio' }))
+    expect(await screen.findByText('Contacto sintético nuevo')).toBeTruthy()
+    expect(screen.getByText('7', { selector: 'strong' })).toBeTruthy()
+    expect(screen.getByText('Registro manual')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/auth\/reports\/contacts\?dealerId=dealer-1&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/), expect.any(Object))
+    await user.click(screen.getByRole('button', { name: 'Inicio' }))
     expect(screen.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeTruthy()
   })
 

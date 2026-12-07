@@ -24,6 +24,7 @@ import { HttpAutomationWorkflowRepository } from '../infrastructure/automations/
 import { HttpTaskRepository } from '../infrastructure/tasks/http-task-repository'
 import { HttpNotificationRepository } from '../infrastructure/notifications/http-notification-repository'
 import { HttpConversationAgentRepository } from '../infrastructure/conversation-agents/http-conversation-agent-repository'
+import { HttpContactReportRepository } from '../infrastructure/reports/http-contact-report-repository'
 
 const http = new HttpClient('/backend')
 const authRepository = new HttpAuthRepository(http)
@@ -39,6 +40,7 @@ const automationWorkflowRepository = new HttpAutomationWorkflowRepository(http)
 const taskRepository = new HttpTaskRepository(http)
 const notificationRepository = new HttpNotificationRepository(http)
 const conversationAgentRepository = new HttpConversationAgentRepository(http)
+const contactReportRepository = new HttpContactReportRepository(http)
 
 export const appServices = {
   auth: {
@@ -68,6 +70,10 @@ export const appServices = {
     sendConversationMessage: (dealerId: string, conversationId: string, input: { clientMessageId: string; content: string }) => contactRepository.sendConversationMessage(dealerId, conversationId, input),
     create: (input: import('../domain/contact/contact').ContactInput) => contactRepository.create(input),
     update: (dealerId: string, contactId: string, input: Omit<import('../domain/contact/contact').ContactInput, 'dealerId'>) => contactRepository.update(dealerId, contactId, input),
+  },
+  reports: {
+    listContactDealers: () => contactRepository.listDealers(),
+    contacts: (filters: import('../domain/reports/contact-report').ContactReportFilters) => contactReportRepository.get(filters),
   },
   opportunities: {
     listDealers: () => opportunityRepository.listDealers(),
