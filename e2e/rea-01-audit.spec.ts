@@ -32,7 +32,7 @@ test('REA-01: una sesión expirada antes de abrir la app muestra el login', asyn
   await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible()
   await expect(page.locator('.app-shell')).toHaveCount(0)
   expect(responses).toContainEqual({ method: 'GET', path: '/backend/auth/session', status: 401 })
-  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-sesion-expirada-local-2026-12-03.png'), fullPage: true })
+  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-sesion-expirada-local-2026-12-07.png'), fullPage: true })
 })
 
 test('REA-01: un error temporal al revisar sesión conserva el mensaje de recuperación', async ({ page }) => {
@@ -44,7 +44,7 @@ test('REA-01: un error temporal al revisar sesión conserva el mensaje de recupe
   await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('No pudimos conectar con el servicio de acceso.')
   expect(responses).toContainEqual({ method: 'GET', path: '/backend/auth/session', status: 503 })
-  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-error-servicio-sesion-local-2026-12-03.png'), fullPage: true })
+  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-error-servicio-sesion-local-2026-12-07.png'), fullPage: true })
 })
 
 test('REA-01: el error 503 del directorio Admin ofrece reintento y se recupera', async ({ page }) => {
@@ -62,7 +62,7 @@ test('REA-01: el error 503 del directorio Admin ofrece reintento y se recupera',
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Administración de dealers' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('Directorio local temporalmente no disponible.')
-  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-error-admin-local-2026-12-03.png'), fullPage: true })
+  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-error-admin-local-2026-12-07.png'), fullPage: true })
   await page.getByRole('button', { name: 'Reintentar' }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.getByText('Aún no hay dealers registrados.')).toBeVisible()
@@ -92,7 +92,7 @@ test('REA-01: 401 durante la sesión cierra el shell y devuelve al login', async
   await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('Tu sesión expiró. Inicia sesión nuevamente.')
   await expect(page.locator('.app-shell')).toHaveCount(0)
-  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-401-durante-sesion-dealer-local-2026-12-03.png'), fullPage: true })
+  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-401-durante-sesion-dealer-local-2026-12-07.png'), fullPage: true })
   expect(contactRequests).toBe(1)
   expect(responses).toContainEqual({ method: 'GET', path: '/backend/auth/contacts', status: 401 })
   expect(responses).toContainEqual({ method: 'POST', path: '/backend/auth/logout', status: 200 })
@@ -113,5 +113,5 @@ test('REA-01: el dealer no conserva una sección Admin guardada ni ve su navegac
   await expect(page.getByRole('heading', { name: 'Usuarios de la plataforma' })).toHaveCount(0)
   const normalizedSection = await page.evaluate(() => window.sessionStorage.getItem('bdc-os:active-section:rea-dealer-local'))
   expect(normalizedSection).toBe('Inicio')
-  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-navegacion-dealer-local-2026-12-03.png'), fullPage: true })
+  await page.screenshot({ path: join(evidenceDirectory, 'rea-01-navegacion-dealer-local-2026-12-07.png'), fullPage: true })
 })

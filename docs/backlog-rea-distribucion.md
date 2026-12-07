@@ -1,6 +1,7 @@
 # Backlog derivado de REA para distribuir
 
 **Corte original:** 21 de noviembre de 2026 (America/Bogota). Estados CRM/REA locales revisados al 30 de noviembre de 2026.
+**Última actualización de estado local:** 7 de diciembre de 2026.
 **Propósito:** convertir la revisión de REA, el estado del repositorio y los pendientes Admin/CAPI en paquetes de trabajo asignables.
 **Repos:** frontend `main`; backend `master`.
 
@@ -22,7 +23,7 @@ Los candidatos Admin recuperados por REA y contrastados en el router fuente incl
 |---|---|---|---|---|
 | CAPI-01 | P0 | Backend + Plataforma + QA | Conciliar tokens antiguos Render por tenant y fuente segura de credenciales | En preparación: mapeo histórico de 10/11 tenants documentado (2026-11-24) y auditoría local de 35 rutas (2026-12-03); falta repetir lectura de solo lectura en producción, explicar el resultado cero de la función, validar datasets/credenciales actuales y probar en staging. Worker productivo apagado; ver `docs/capi-01-auditoria-local-2026-12-03.md` |
 | ADM-07 | P0 | Plataforma + Frontend + QA | Publicar frontend y validar el panel Admin contra el backend productivo | Pendiente; backend ya está en producción |
-| REA-01 | P0 | REA + QA | Capturar BDC OS local por roles Admin/dealer, estados y llamadas de red | Captura representativa local realizada para ambos roles; ampliar expiración, errores y escenarios que faltan antes del cierre exhaustivo; ver `docs/avance-p0-local-2026-11-25.md` |
+| REA-01 | P0 | REA + QA | Capturar BDC OS local por roles Admin/dealer, estados y llamadas de red | **Completada en local (2026-12-07):** cinco escenarios pasan en Chrome/Playwright con red externa bloqueada; incluye sesión vencida, fallos 503 recuperables, `401` durante la sesión y límites de navegación dealer. Evidencia en `docs/rea-01-auditoria-local-2026-12-03.md`. Validación productiva sigue pendiente. |
 | ADM-08 | P1 | Backend + Plataforma + QA | Completar y verificar invitaciones con SMTP/`BDC_APP_URL` de producción | Pendiente de variables y prueba autorizada |
 | ADM-09 | P1 | Frontend + Backend + Producto | Separar Salud del sistema de Configuración global y definir su alcance | Pendiente de decisión funcional |
 | ADM-10 | P1 | Backend + Frontend + QA | Diseñar controles, alertas y límites de plataforma con auditoría | Pendiente de reglas y responsables |
@@ -87,7 +88,7 @@ Producto/Seguridad decide si el admin global único es suficiente. Si se requier
 
 ### REA-01/02/03 — Cerrar las brechas de evidencia (P0/P1)
 
-- **REA-01:** en BDC OS local, capturar Admin y dealer con estados autenticado/no autenticado, navegación, errores, llamadas a APIs permitidas y límites de acceso. Relacionar cada observación con código y endpoint.
+- **REA-01:** **completada para alcance local** el 2026-12-07. Los cinco escenarios autenticados/no autenticados, navegación, errores y expiración pasan en Chrome con respuestas sintéticas y solicitudes no-loopback bloqueadas. Ver `docs/rea-01-auditoria-local-2026-12-03.md`. La comprobación productiva continúa pendiente.
 - **REA-02:** mapa estático local completado para los 124 archivos de implementación, incluidas rutas, workers y persistencia. La comparación con artefacto/SHA desplegado queda para la etapa final definida por el usuario. No inferir ausencia desde el subárbol `identity`.
 - **REA-03:** con una sesión GHL disponible, observar directamente Configuración y flujos relevantes para dealers. Registrar solo comportamiento y conceptos útiles para BDC OS, sin copiar código/datos. La página de ayuda ya abierta no sustituye esta captura.
 
@@ -147,7 +148,7 @@ La memoria existente consulta el transcript reciente (8–12 mensajes), hechos a
 
 ## Orden sugerido y criterios de cierre
 
-1. CAPI-01 y REA-01 pueden arrancar en paralelo; no habilitar envíos productivos durante el levantamiento.
+1. REA-01 quedó cerrada para la fase local el 2026-12-07. CAPI-01 sigue en preparación y sus comprobaciones de producción/staging esperan la etapa autorizada; mantener apagado el worker.
 2. ADM-07 y ADM-08 llevan el panel actual a un flujo productivo verificable.
 3. ADM-09 a ADM-12 cierran decisiones de plataforma/configuración antes de abrir controles sensibles.
 4. REA-02, REA-04 y CRM-01/CRM-02/CRM-03/CRM-04 quedaron cerrados localmente; CRM-05-A/B completan la investigación y CRM-05-C/D/E están implementados localmente, con CRM-05-F todavía parcial. CRM-07 quedó cerrado localmente con sus pruebas unitarias, E2E y validación manual de OpenAI; producción queda pendiente.
