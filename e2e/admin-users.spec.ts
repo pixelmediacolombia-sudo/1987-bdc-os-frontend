@@ -33,7 +33,9 @@ test.afterAll(() => {
 })
 
 test('global admin sees filtered real user and invitation access from Docker', async ({ page }) => {
-  const searchTerm = 'ADM07'
+  // Include the per-run nonce so stale records from interrupted prior runs
+  // cannot widen this real Docker query.
+  const searchTerm = stamp
   await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: 'http://127.0.0.1:4173' }])
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Administración de dealers' })).toBeVisible()
