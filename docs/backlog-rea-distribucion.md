@@ -20,7 +20,7 @@ Los candidatos Admin recuperados por REA y contrastados en el router fuente incl
 
 | ID | Prioridad | Equipo sugerido | Paquete | Estado/dependencia |
 |---|---|---|---|---|
-| CAPI-01 | P0 | Backend + Plataforma + QA | Conciliar tokens antiguos Render por tenant y fuente segura de credenciales | Pendiente; worker de producción permanece apagado |
+| CAPI-01 | P0 | Backend + Plataforma + QA | Conciliar tokens antiguos Render por tenant y fuente segura de credenciales | En preparación: mapeo histórico de 10/11 tenants documentado (2026-11-24) y auditoría local de 35 rutas (2026-12-03); falta repetir lectura de solo lectura en producción, explicar el resultado cero de la función, validar datasets/credenciales actuales y probar en staging. Worker productivo apagado; ver `docs/capi-01-auditoria-local-2026-12-03.md` |
 | ADM-07 | P0 | Plataforma + Frontend + QA | Publicar frontend y validar el panel Admin contra el backend productivo | Pendiente; backend ya está en producción |
 | REA-01 | P0 | REA + QA | Capturar BDC OS local por roles Admin/dealer, estados y llamadas de red | Captura representativa local realizada para ambos roles; ampliar expiración, errores y escenarios que faltan antes del cierre exhaustivo; ver `docs/avance-p0-local-2026-11-25.md` |
 | ADM-08 | P1 | Backend + Plataforma + QA | Completar y verificar invitaciones con SMTP/`BDC_APP_URL` de producción | Pendiente de variables y prueba autorizada |

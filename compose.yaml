@@ -1,5 +1,8 @@
+name: hgs-crm
+
 services:
   postgres:
+    container_name: hgs-crm-postgres-local
     image: postgres:18
     environment:
       POSTGRES_DB: bdc_os_local
@@ -16,6 +19,7 @@ services:
       retries: 20
 
   redis:
+    container_name: hgs-crm-redis-local
     image: redis:7-alpine
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -24,6 +28,7 @@ services:
       retries: 20
 
   backend:
+    container_name: hgs-crm-backend-local
     image: 1987-bdc-os-backend:local
     build:
       context: ../1987-bdc-os-backend
@@ -92,6 +97,7 @@ services:
       start_period: 30s
 
   frontend:
+    container_name: hgs-crm-frontend-local
     image: 1987-bdc-os-frontend:local
     build:
       context: .
@@ -105,6 +111,7 @@ services:
         condition: service_healthy
 
   mailpit:
+    container_name: hgs-crm-mailpit-local
     image: axllent/mailpit:latest
     ports:
       - "127.0.0.1:8025:8025"
@@ -112,6 +119,7 @@ services:
       - "1025"
 
   webhook-receiver:
+    container_name: hgs-crm-webhook-receiver-local
     image: bdc-os-local-webhook-receiver:local
     build:
       context: ./docker/webhook-receiver
@@ -129,3 +137,5 @@ services:
 
 volumes:
   bdc_os_pgdata:
+    name: 1987-bdc-os-frontend_bdc_os_pgdata
+    external: true
