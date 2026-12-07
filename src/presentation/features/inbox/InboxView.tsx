@@ -12,7 +12,7 @@ function dateLabel(value: string) {
   return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
-export default function InboxView({ search }: { search: string }) {
+export default function InboxView({ search, onSearch }: { search: string; onSearch: (value: string) => void }) {
   const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealerId, setDealerId] = useState('')
   const [channel, setChannel] = useState('')
@@ -61,15 +61,17 @@ export default function InboxView({ search }: { search: string }) {
     let active = true
     setLoading(true)
     setError('')
-    Promise.all([appServices.contacts.listConversations(dealerId, { search, channel }), appServices.contacts.listConversationAssignees(dealerId)]).then(([result, people]) => {
-      if (!active) return
-      setItems(result.conversations)
-      setAssignees(people)
-      setSelectedId((current) => result.conversations.some((item) => item.id === current) ? current : '')
-    }).catch((cause: unknown) => {
-      if (active) { setItems([]); setError(cause instanceof Error ? cause.message : 'No pudimos cargar las conversaciones.') }
-    }).finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+    const timer = window.setTimeout(() => {
+      Promise.all([appServices.contacts.listConversations(dealerId, { search, channel }), appServices.contacts.listConversationAssignees(dealerId)]).then(([result, people]) => {
+        if (!active) return
+        setItems(result.conversations)
+        setAssignees(people)
+        setSelectedId((current) => result.conversations.some((item) => item.id === current) ? current : '')
+      }).catch((cause: unknown) => {
+        if (active) { setItems([]); setError(cause instanceof Error ? cause.message : 'No pudimos cargar las conversaciones.') }
+      }).finally(() => { if (active) setLoading(false) })
+    }, search.trim() ? 180 : 0)
+    return () => { active = false; window.clearTimeout(timer) }
   }, [dealerId, search, channel, retryCount])
 
   useEffect(() => {
@@ -173,11 +175,11 @@ export default function InboxView({ search }: { search: string }) {
   const deliveryBlocked = replyUncertain || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'
 
   return <section className="inbox-view" aria-labelledby="inbox-title">
-    <header className="inbox-heading"><div><span className="eyebrow">CONVERSACIONES DEL DEALER</span><h1 id="inbox-title">Bandeja</h1><p>Revisa las conversaciones por canal, asignación y estado de lectura.</p></div></header>
+      <header className="inbox-heading"><div><span className="eyebrow">CONVERSACIONES DEL DEALER</span><h1 id="inbox-title">Bandeja</h1><p>Revisa y busca conversaciones por nombre, teléfono, mensaje o canal.</p></div></header>
     <div className="inbox-toolbar"><div className="inbox-dealer-scope"><small>ACCESO DEL DEALER</small><strong>{activeDealer?.name || (loading ? 'Cargando dealer…' : 'Dealer no disponible')}</strong></div><label>Canal<select aria-label="Filtrar por canal" value={channel} onChange={(event) => setChannel(event.target.value)}><option value="">Todos los canales</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option></select></label><button className={`secondary inbox-unread-filter ${unreadOnly ? 'active' : ''}`} aria-pressed={unreadOnly} onClick={() => setUnreadOnly((value) => !value)}>No leídas</button><span className="inbox-count">{items.filter((item) => !item.isRead).length} sin leer · {items.length} conversaciones</span></div>
     {error ? <div className="inbox-error" role="alert"><p>{error}</p><button className="secondary" onClick={() => setRetryCount((value) => value + 1)}>Reintentar</button></div> : <div className="inbox-workspace">
       <aside className="inbox-list-panel" aria-label="Lista de conversaciones"><div className="inbox-list-heading"><strong>Recientes</strong><span>{loading ? 'Cargando…' : items.length}</span></div>
-        {loading ? <p className="inbox-empty">Cargando conversaciones…</p> : visibleItems.length ? <ul className="inbox-conversation-list">{visibleItems.map((item) => <li key={item.id}><button className={`inbox-conversation-card ${item.id === selectedId ? 'selected' : ''} ${item.isRead ? '' : 'unread'}`} aria-current={item.id === selectedId ? 'true' : undefined} onClick={() => setSelectedId(item.id)}><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: item.contactName, phone: item.phone, email: null }))}</span><span className="inbox-card-main"><span className="inbox-card-top"><strong>{contactLabel({ displayName: item.contactName, phone: item.phone, email: null })}</strong><time>{dateLabel(item.lastActivity)}</time></span><span className="inbox-card-preview">{item.lastMessage || 'Sin mensajes registrados'}</span><span className="inbox-card-meta"><span>{channels[item.channel.toLowerCase()] || item.channel}</span><span>{item.assignedUserName ? `Asignada a ${item.assignedUserName}` : 'Sin asignar'}</span><span>{item.isRead ? 'Leída' : 'No leída'}</span></span></span></button></li>)}</ul> : <div className="inbox-empty"><Icon name="inbox" size={19} /><strong>{unreadOnly ? 'No hay conversaciones sin leer' : 'No hay conversaciones'}</strong><span>Cuando lleguen mensajes al dealer, aparecerán aquí.</span></div>}
+        {loading ? <p className="inbox-empty">Cargando conversaciones…</p> : visibleItems.length ? <ul className="inbox-conversation-list">{visibleItems.map((item) => <li key={item.id}><button className={`inbox-conversation-card ${item.id === selectedId ? 'selected' : ''} ${item.isRead ? '' : 'unread'}`} aria-current={item.id === selectedId ? 'true' : undefined} onClick={() => setSelectedId(item.id)}><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: item.contactName, phone: item.phone, email: null }))}</span><span className="inbox-card-main"><span className="inbox-card-top"><strong>{contactLabel({ displayName: item.contactName, phone: item.phone, email: null })}</strong><time>{dateLabel(item.lastActivity)}</time></span><span className="inbox-card-preview">{item.lastMessage || 'Sin mensajes registrados'}</span><span className="inbox-card-meta"><span>{channels[item.channel.toLowerCase()] || item.channel}</span><span>{item.assignedUserName ? `Asignada a ${item.assignedUserName}` : 'Sin asignar'}</span><span>{item.isRead ? 'Leída' : 'No leída'}</span></span></span></button></li>)}</ul> : <div className="inbox-empty"><Icon name="inbox" size={19} /><strong>{search.trim() ? 'No encontramos conversaciones' : unreadOnly ? 'No hay conversaciones sin leer' : 'No hay conversaciones'}</strong><span>{search.trim() ? 'Prueba con otro nombre, teléfono o mensaje.' : 'Cuando lleguen mensajes al dealer, aparecerán aquí.'}</span>{search.trim() && <button className="secondary" onClick={() => onSearch('')}>Limpiar búsqueda</button>}</div>}
       </aside>
       <section className="inbox-thread-panel" aria-label="Detalle de conversación">
         {selected ? <>

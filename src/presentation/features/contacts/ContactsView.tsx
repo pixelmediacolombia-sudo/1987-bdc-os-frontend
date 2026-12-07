@@ -7,7 +7,7 @@ import Icon from '../../components/Icon'
 import './contact-tags.css'
 
 const channelNames: Record<string, string> = { messenger: 'Messenger', facebook: 'Messenger', fb: 'Messenger', instagram: 'Instagram', ig: 'Instagram', whatsapp: 'WhatsApp' }
-const PAGE_SIZE = 25
+const PAGE_SIZE = 10
 
 export default function ContactsView({ search }: { search: string }) {
   const [dealers, setDealers] = useState<ContactDealer[]>([])
@@ -88,6 +88,8 @@ export default function ContactsView({ search }: { search: string }) {
     }, search ? 180 : 0)
     return () => { active = false; window.clearTimeout(timer) }
   }, [dealerId, search, channel, consentState, sort, offset, retry])
+
+  useEffect(() => { setOffset(0) }, [search])
 
   async function openContact(contact: ContactSummary) {
     setSelected(null)

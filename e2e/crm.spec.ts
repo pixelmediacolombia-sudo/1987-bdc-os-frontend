@@ -61,6 +61,11 @@ test('admin filters dealer accounts and opens their detail', async ({ page }) =>
 
 test('admin can inspect platform modules and log out', async ({ page }) => {
   await signInAdmin(page)
+  await page.route('**/backend/auth/admin/users**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ entries: [], total: 0, limit: 50, offset: 0 }),
+  }))
   const adminName = await page.getByText('Admin E2E', { exact: true }).boundingBox()
   const logoutLabel = await page.getByText('Salir', { exact: true }).boundingBox()
   expect(adminName).not.toBeNull()
@@ -292,6 +297,8 @@ test('dealer contacts paginate and apply the selected search, channel, consent, 
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ authenticated: true, user: { id: 'dealer-user-contacts-list', email: 'qa@dealer.local', displayName: 'Asesor QA', accountType: 'user' } }),
   }))
+  await page.route('**/backend/auth/notifications', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ notifications: [] }) }))
+  await page.route('**/backend/auth/dashboard**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineValueCents: '0' }, attention: [], activities: [] }) }))
   await page.route('**/backend/auth/contacts**', async (route) => {
     const url = new URL(route.request().url())
     if (url.pathname.endsWith('/contacts/dealers')) return route.fulfill({
@@ -318,12 +325,18 @@ test('dealer contacts paginate and apply the selected search, channel, consent, 
   await page.goto('/')
   await page.getByRole('button', { name: 'Contactos' }).click()
   await expect(page.getByText('Contacto 001', { exact: true })).toBeVisible()
-  await expect(page.getByText('Mostrando 1–25 de 26')).toBeVisible()
+  await expect(page.getByText('Mostrando 1–10 de 26')).toBeVisible()
   await page.getByRole('button', { name: 'Siguiente' }).click()
-  await expect(page.getByText('Contacto 026', { exact: true })).toBeVisible()
-  await expect(page.getByText('Mostrando 26–26 de 26')).toBeVisible()
-  expect(listRequests.at(-1)?.searchParams.get('offset')).toBe('25')
+  await expect(page.getByText('Contacto 011', { exact: true })).toBeVisible()
+  await expect(page.getByText('Mostrando 11–20 de 26')).toBeVisible()
+  expect(listRequests.at(-1)?.searchParams.get('offset')).toBe('10')
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByText('Contacto 021', { exact: true })).toBeVisible()
+  await expect(page.getByText('Mostrando 21–26 de 26')).toBeVisible()
+  expect(listRequests.at(-1)?.searchParams.get('offset')).toBe('20')
 
+  await page.getByRole('button', { name: 'Anterior' }).click()
+  await expect(page.getByText('Contacto 011', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Anterior' }).click()
   await expect(page.getByText('Contacto 001', { exact: true })).toBeVisible()
   await page.getByLabel('Canal').selectOption('instagram')
@@ -400,6 +413,7 @@ test('dealer inbox persists replies through the server with delivery and retry s
     { id: 'message-inbound-e2e', direction: 'inbound', senderType: 'contact', content: 'Hola, quiero conocer el inventario.', createdAt: '2026-11-25T10:00:00.000Z', status: 'received' },
     { id: 'message-outbound-e2e', direction: 'outbound', senderType: 'agent', senderName: 'Asesor Comercial', content: 'Claro, ¿qué tipo de vehículo buscas?', createdAt: '2026-11-25T10:05:00.000Z', status: 'sent' },
   ]
+  const conversationQueries: string[] = []
   const messagePosts: Array<{ clientMessageId: string; content: string }> = []
   let isRead = false
   let assignedUserId: string | null = null
@@ -409,6 +423,9 @@ test('dealer inbox persists replies through the server with delivery and retry s
     contentType: 'application/json',
     body: JSON.stringify({ authenticated: true, user: { id: 'dealer-user-inbox', email: 'asesor@dealer.example', displayName: 'Asesor Comercial', accountType: 'user' } }),
   }))
+  await page.route('**/backend/auth/notifications', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ notifications: [] }) }))
+  await page.route('**/backend/auth/dashboard**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineValueCents: '0' }, attention: [], activities: [] }) }))
+  await page.route('**/backend/auth/conversation-agents?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ agents: [] }) }))
   await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ dealers: [{ id: dealerId, name: 'Dealer San Rafael' }] }),
   }))
@@ -437,13 +454,19 @@ test('dealer inbox persists replies through the server with delivery and retry s
       if (Object.hasOwn(body, 'isRead')) isRead = body.isRead ?? false
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ conversation: { id: conversationId, assignedUserId, isRead } }) })
     }
-    if (request.method() === 'GET' && url.pathname.endsWith('/conversations')) return route.fulfill({
-      status: 200, contentType: 'application/json', body: JSON.stringify({ conversations: [{
+    if (request.method() === 'GET' && url.pathname.endsWith('/conversations')) {
+      const query = url.searchParams.get('search') ?? ''
+      conversationQueries.push(query)
+      const searchableText = `Ana Torres +1 555 0100 ${messages.at(-1)?.content ?? ''}`.toLocaleLowerCase('es')
+      const matchesSearch = !query || searchableText.includes(query.toLocaleLowerCase('es'))
+      return route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify({ conversations: matchesSearch ? [{
         id: conversationId, dealerId, contactId, contactName: 'Ana Torres', phone: '+1 555 0100', channel: 'messenger',
         owner: null, state: 'open', lastActivity: '2026-11-25T10:00:00.000Z', lastMessage: messages.at(-1)?.content ?? null, lastDirection: messages.at(-1)?.direction ?? null,
         assignedUserId, assignedUserName: assignedUserId ? 'Asesora Comercial' : null, isRead,
-      }], total: 1, limit: 100, offset: 0 }),
+      }] : [], total: matchesSearch ? 1 : 0, limit: 100, offset: 0 }),
     })
+    }
     return route.fallback()
   })
   await page.route(`**/backend/auth/contacts/${contactId}?*`, (route) => route.fulfill({
@@ -456,10 +479,19 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await page.goto('/')
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Bandeja' }).click()
   await expect(page.getByRole('heading', { name: 'Bandeja' })).toBeVisible()
-  await expect(page.getByText('Revisa las conversaciones por canal, asignación y estado de lectura.')).toBeVisible()
+  await expect(page.getByText('Revisa y busca conversaciones por nombre, teléfono, mensaje o canal.')).toBeVisible()
   await expect(page.locator('.sidebar .nav-item').filter({ hasText: 'Bandeja' }).locator('b')).toHaveCount(0)
   await expect(page.getByLabel('Dealer de la bandeja')).toHaveCount(0)
   await expect(page.getByText('ACCESO DEL DEALER')).toBeVisible()
+  const inboxSearch = page.getByLabel('Buscar conversaciones')
+  await expect(inboxSearch).toBeVisible()
+  await inboxSearch.fill('Ana Torres')
+  await expect(page.locator('.inbox-conversation-card')).toHaveCount(1)
+  await expect.poll(() => conversationQueries.at(-1)).toBe('Ana Torres')
+  await inboxSearch.fill('sin coincidencias')
+  await expect(page.getByText('No encontramos conversaciones')).toBeVisible()
+  await page.getByRole('button', { name: 'Limpiar búsqueda' }).click()
+  await expect(page.locator('.inbox-conversation-card')).toHaveCount(1)
   await page.getByRole('button', { name: /Ana Torres/ }).click()
   await expect(page.getByText('Hola, quiero conocer el inventario.', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Detalle de conversación' }).getByText('Claro, ¿qué tipo de vehículo buscas?', { exact: true })).toBeVisible()

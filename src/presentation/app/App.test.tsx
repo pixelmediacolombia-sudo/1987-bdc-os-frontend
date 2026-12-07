@@ -144,7 +144,7 @@ describe('BDC OS CRM first screen', () => {
     await user.click(screen.getByRole('button', { name: 'Abrir ficha de +1 555 0100' }))
     expect(await screen.findByRole('dialog', { name: '+1 555 0100' })).toBeTruthy()
     expect(screen.getByText('Consulta sintética de prueba')).toBeTruthy()
-    expect(fetchMock).toHaveBeenCalledWith('/backend/auth/contacts?dealerId=dealer-1&limit=25&offset=0&sort=recent', expect.any(Object))
+    expect(fetchMock).toHaveBeenCalledWith('/backend/auth/contacts?dealerId=dealer-1&limit=10&offset=0&sort=recent', expect.any(Object))
   })
 
   it('shows the login screen when there is no active session', async () => {
