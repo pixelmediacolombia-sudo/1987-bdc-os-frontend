@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AutomationWorkflowsView from './AutomationWorkflowsView'
-import type { WorkflowDefinition, WorkflowRecord } from '../../../domain/automation/workflow'
+import { validateWorkflow, type WorkflowDefinition, type WorkflowRecord } from '../../../domain/automation/workflow'
 import { createWorkflowNode, NODE_PALETTE, NODE_WIDTH, nodeHeight, nodeIconName, nodeIconTone } from './automation-workflow-editor.helpers'
+import { complexAiWorkflowProposal } from './workflow-ai-complex.fixture'
 
 const mocks = vi.hoisted(() => ({
   listDealers: vi.fn(), listConversationAssignees: vi.fn(), list: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), moveToFolder: vi.fn(), get: vi.fn(), create: vi.fn(), generateWorkflow: vi.fn(), saveDraft: vi.fn(), publish: vi.fn(),
@@ -57,20 +58,15 @@ describe('automation workflow canvas', () => {
     }
   })
 
-  it('requires consent, keeps an AI proposal transient, and reopens only the explicitly saved draft', async () => {
+  it('keeps a valid complex AI proposal transient and reopens its branches only after explicit save', async () => {
     const user = userEvent.setup()
-    const proposed: WorkflowDefinition = {
-      schemaVersion: 1, name: 'Seguimiento de lead nuevo',
-      nodes: [
-        { id: '10000000-0000-4000-8000-000000000001', type: 'trigger.event', position: { x: 80, y: 120 }, config: { eventType: 'contact.created' } },
-        { id: '10000000-0000-4000-8000-000000000002', type: 'task.create', position: { x: 420, y: 120 }, config: { title: 'Llamar al lead nuevo', assignedUserId: null, dueInHours: 24 } },
-        { id: '10000000-0000-4000-8000-000000000003', type: 'flow.end', position: { x: 760, y: 120 }, config: { outcome: 'complete' } },
-      ],
-      edges: [
-        { id: '10000000-0000-4000-8000-000000000004', source: '10000000-0000-4000-8000-000000000001', sourcePort: 'next', target: '10000000-0000-4000-8000-000000000002', targetPort: 'in' },
-        { id: '10000000-0000-4000-8000-000000000005', source: '10000000-0000-4000-8000-000000000002', sourcePort: 'next', target: '10000000-0000-4000-8000-000000000003', targetPort: 'in' },
-      ],
-    }
+    const proposed = complexAiWorkflowProposal
+    expect(validateWorkflow(proposed)).toEqual([])
+    expect(proposed.nodes.filter((node) => node.type === 'condition.if' || node.type === 'condition.switch')).toHaveLength(2)
+    expect(proposed.edges.filter((edge) => edge.source === '10000000-0000-4000-8000-000000000002').map((edge) => edge.sourcePort).sort()).toEqual(['false', 'true'])
+    expect(proposed.edges.filter((edge) => edge.source === '10000000-0000-4000-8000-000000000003').map((edge) => edge.sourcePort).sort()).toEqual([
+      'case:20000000-0000-4000-8000-000000000001', 'case:20000000-0000-4000-8000-000000000002', 'default',
+    ])
     const persistedRecords: WorkflowRecord[] = []
     mocks.generateWorkflow.mockResolvedValue({ definition: proposed })
     mocks.create.mockImplementation(async (_dealerId: string, name: string, definition?: WorkflowDefinition) => {
@@ -89,28 +85,29 @@ describe('automation workflow canvas', () => {
     })
     render(<AutomationWorkflowsView search="" />)
     await user.click(await screen.findByRole('button', { name: 'Crear con IA' }))
-    await user.type(screen.getByRole('textbox', { name: 'Describe el flujo' }), 'Cuando llegue un lead nuevo, inicia su seguimiento')
+    await user.type(screen.getByRole('textbox', { name: 'Describe el flujo' }), 'Clasifica el origen de cada lead y asigna el seguimiento correspondiente')
     const generateButton = screen.getByRole('button', { name: 'Generar propuesta' })
     expect((generateButton as HTMLButtonElement).disabled).toBe(true)
     await user.click(screen.getByRole('checkbox'))
     await user.click(generateButton)
     expect(await screen.findByRole('heading', { name: 'Workflow generado correctamente' })).toBeTruthy()
-    expect(screen.getByText(/“Seguimiento de lead nuevo” está listo para revisar/)).toBeTruthy()
-    expect(mocks.generateWorkflow).toHaveBeenCalledWith(expect.any(String), 'Cuando llegue un lead nuevo, inicia su seguimiento', true)
+    expect(screen.getByText(/“Seguimiento ramificado por origen” está listo para revisar/)).toBeTruthy()
+    expect(mocks.generateWorkflow).toHaveBeenCalledWith(expect.any(String), 'Clasifica el origen de cada lead y asigna el seguimiento correspondiente', true)
     expect(mocks.create).not.toHaveBeenCalled()
     expect(mocks.saveDraft).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Ver en canvas' }))
-    expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Seguimiento de lead nuevo')
+    expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Seguimiento ramificado por origen')
     expect(mocks.create).not.toHaveBeenCalled()
     expect(mocks.publish).not.toHaveBeenCalled()
     expect(mocks.runLocalTest).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
-    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.any(String), 'Seguimiento de lead nuevo', proposed))
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.any(String), 'Seguimiento ramificado por origen', proposed))
     expect(mocks.saveDraft).not.toHaveBeenCalled()
     expect(await screen.findByText('Borrador guardado')).toBeTruthy()
     expect(persistedRecords[0]?.draft.revision).toBe(1)
     expect(persistedRecords[0]?.published).toBeNull()
-    expect(persistedRecords[0]?.draft.definition.nodes).toHaveLength(3)
+    expect(persistedRecords[0]?.draft.definition.nodes).toHaveLength(10)
+    expect(persistedRecords[0]?.draft.definition.edges).toHaveLength(9)
     expect(mocks.publish).not.toHaveBeenCalled()
     expect(mocks.runLocalTest).not.toHaveBeenCalled()
 
@@ -122,8 +119,8 @@ describe('automation workflow canvas', () => {
     })
     expect(savedWorkflowRow.textContent).toContain('Borrador')
     await user.click(savedWorkflowRow)
-    expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Seguimiento de lead nuevo')
-    expect(await screen.findByText('Crear tarea de seguimiento')).toBeTruthy()
+    expect(await screen.findByRole('textbox', { name: 'Nombre del borrador' })).toHaveProperty('value', 'Seguimiento ramificado por origen')
+    expect(screen.getAllByText('Crear tarea de seguimiento')).toHaveLength(3)
     expect(mocks.get).toHaveBeenCalledWith(expect.any(String), 'workflow-ai-saved-1')
     expect(persistedRecords[0]?.draft.revision).toBe(1)
     expect(persistedRecords[0]?.published).toBeNull()
