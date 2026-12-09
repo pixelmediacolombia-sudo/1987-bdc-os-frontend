@@ -1,4 +1,4 @@
-import { validateWorkflow, type ConditionField, type ConditionOperator, type WorkflowDefinition, type WorkflowEdge, type WorkflowNode } from '../../../domain/automation/workflow'
+import { validateWorkflow, workflowIfCombinator, workflowIfConditions, type ConditionField, type ConditionOperator, type WorkflowDefinition, type WorkflowEdge, type WorkflowNode } from '../../../domain/automation/workflow'
 import { NODE_PALETTE } from './automation-workflow-editor.helpers'
 
 export type WorkflowSimulationInput = {
@@ -82,11 +82,13 @@ export function simulateWorkflow(definition: WorkflowDefinition, input: Workflow
         route = 'next'
         break
       case 'condition.if': {
-        const actual = fieldValue(node.config.field, input, trigger.config.eventType)
-        const matched = compare(actual, node.config.operator, node.config.value ?? '')
+        const conditions = workflowIfConditions(node.config)
+        const combinator = workflowIfCombinator(node.config)
+        const matchedResults = conditions.map((condition) => compare(fieldValue(condition.field, input, trigger.config.eventType), condition.operator, condition.value ?? ''))
+        const matched = combinator === 'and' ? matchedResults.every(Boolean) : matchedResults.some(Boolean)
         route = matched ? 'true' : 'false'
         result = 'branch'
-        detail = `${fieldLabel(node.config.field)} ${operatorLabel(node.config.operator)} “${node.config.value ?? ''}”; el valor sintético es “${actual || 'vacío'}”. Ruta ${matched ? 'verdadera' : 'falsa'}.`
+        detail = `${conditions.length} ${conditions.length === 1 ? 'condición' : 'condiciones'} combinada${conditions.length === 1 ? '' : 's'} con ${combinator === 'and' ? 'Y' : 'O'}; ${matchedResults.filter(Boolean).length} coincide${matchedResults.filter(Boolean).length === 1 ? '' : 'n'}. Ruta ${matched ? 'verdadera' : 'falsa'}.`
         break
       }
       case 'condition.switch': {
@@ -209,10 +211,6 @@ function actionPreview(node: Exclude<WorkflowNode, { type: 'trigger.event' | 'co
 
 function fieldLabel(field: ConditionField): string {
   return { 'event.type': 'Tipo de evento', 'event.origin': 'Origen', 'contact.source': 'Fuente del contacto', 'message.channel': 'Canal', 'conversation.status': 'Estado de conversación', 'opportunity.stage': 'Etapa de oportunidad', 'appointment.status': 'Estado de cita' }[field]
-}
-
-function operatorLabel(operator: ConditionOperator): string {
-  return { equals: 'es', not_equals: 'no es', contains: 'contiene', is_empty: 'está vacío', is_not_empty: 'no está vacío' }[operator]
 }
 
 function routeLabel(route: WorkflowEdge['sourcePort']): string {

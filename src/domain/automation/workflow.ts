@@ -12,9 +12,23 @@ export type WorkflowNodeType = 'trigger.event' | 'condition.if' | 'condition.swi
 export type ConditionField = 'event.type' | 'event.origin' | 'contact.source' | 'message.channel' | 'conversation.status' | 'opportunity.stage' | 'appointment.status'
 const CONDITION_FIELDS: ConditionField[] = ['event.type', 'event.origin', 'contact.source', 'message.channel', 'conversation.status', 'opportunity.stage', 'appointment.status']
 export type ConditionOperator = 'equals' | 'not_equals' | 'contains' | 'is_empty' | 'is_not_empty'
+export type ConditionIfClause = { field: ConditionField; operator: ConditionOperator; value?: string }
+export type ConditionIfCombinator = 'and' | 'or'
+export type ConditionIfConfig =
+  | ConditionIfClause
+  | { conditions: ConditionIfClause[]; combinator: ConditionIfCombinator }
+export function workflowIfConditions(config: ConditionIfConfig): ConditionIfClause[] {
+  return 'conditions' in config ? config.conditions : [config]
+}
+export function workflowIfCombinator(config: ConditionIfConfig): ConditionIfCombinator {
+  return 'conditions' in config ? config.combinator : 'and'
+}
+export function workflowIfConfig(conditions: ConditionIfClause[], combinator: ConditionIfCombinator): ConditionIfConfig {
+  return { conditions, combinator }
+}
 export type WorkflowNode =
   | { id: string; type: 'trigger.event'; position: { x: number; y: number }; config: { eventType: AutomationEvent } }
-  | { id: string; type: 'condition.if'; position: { x: number; y: number }; config: { field: ConditionField; operator: ConditionOperator; value?: string } }
+  | { id: string; type: 'condition.if'; position: { x: number; y: number }; config: ConditionIfConfig }
   | { id: string; type: 'condition.switch'; position: { x: number; y: number }; config: { field: ConditionField; cases: Array<{ id: string; value: string }> } }
   | { id: string; type: 'conversation.evaluate_messages'; position: { x: number; y: number }; config: { source: 'latest' | 'recent'; operator: 'contains' | 'not_contains'; text: string; maxMessages: number } }
   | { id: string; type: 'conversation.classify_intent'; position: { x: number; y: number }; config: { question: string; maxMessages: number } }
@@ -151,6 +165,15 @@ export function validateWorkflow(definition: WorkflowDefinition): WorkflowIssue[
     if (node.type === 'condition.switch') {
       const values = node.config.cases.map((item) => item.value.trim().toLocaleLowerCase())
       if (!CONDITION_FIELDS.includes(node.config.field) || node.config.cases.length < 2 || node.config.cases.length > 5 || node.config.cases.some((item) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.id) || !item.value.trim() || item.value.trim().length > 200) || new Set(values).size !== values.length) issues.push({ code: 'invalid_node', message: 'Configura de 2 a 5 casos con valores únicos de hasta 200 caracteres.', nodeId: node.id })
+    }
+    if (node.type === 'condition.if') {
+      const conditions = workflowIfConditions(node.config)
+      if (conditions.length < 1 || conditions.length > 10 || conditions.some((condition) =>
+        !CONDITION_FIELDS.includes(condition.field) || !['equals', 'not_equals', 'contains', 'is_empty', 'is_not_empty'].includes(condition.operator) ||
+        (['is_empty', 'is_not_empty'].includes(condition.operator) ? condition.value !== undefined : typeof condition.value !== 'string' || condition.value.length > 200)
+      ) || ('conditions' in node.config && !['and', 'or'].includes(node.config.combinator))) {
+        issues.push({ code: 'invalid_node', message: 'Configura entre 1 y 10 condiciones válidas y elige Y u O para combinarlas.', nodeId: node.id })
+      }
     }
     if (node.type === 'conversation.evaluate_messages' && (!['latest', 'recent'].includes(node.config.source) || !['contains', 'not_contains'].includes(node.config.operator) || !node.config.text.trim() || node.config.text.trim().length > 120 || !Number.isInteger(node.config.maxMessages) || node.config.maxMessages < 1 || node.config.maxMessages > 20 || (node.config.source === 'latest' && node.config.maxMessages !== 1))) issues.push({ code: 'invalid_node', message: 'Configura el texto (hasta 120 caracteres), el tipo de búsqueda y entre 1 y 20 mensajes recientes.', nodeId: node.id })
     if (node.type === 'conversation.classify_intent' && (node.config.question.trim().length < 8 || node.config.question.trim().length > 240 || !Number.isInteger(node.config.maxMessages) || node.config.maxMessages < 1 || node.config.maxMessages > 5)) issues.push({ code: 'invalid_node', message: 'Define una pregunta de clasificación de hasta 240 caracteres y consulta entre 1 y 5 mensajes recientes.', nodeId: node.id })

@@ -41,6 +41,28 @@ describe('workflow local review helpers', () => {
     expect(result.steps[1].route).toBe('Falso')
   })
 
+  it('combines multiple IF conditions with AND and OR in the local simulator', () => {
+    const graph = conditionalWorkflow()
+    const condition = graph.nodes.find((node) => node.type === 'condition.if')!
+    if (condition.type !== 'condition.if') throw new Error('IF fixture missing')
+    condition.config = {
+      conditions: [
+        { field: 'message.channel', operator: 'equals', value: 'instagram' },
+        { field: 'contact.source', operator: 'equals', value: 'website-form' },
+      ],
+      combinator: 'and',
+    }
+    const matching = simulateWorkflow(graph, { ...DEFAULT_WORKFLOW_SIMULATION_INPUT, messageChannel: 'instagram' })
+    expect(matching.steps[1]).toMatchObject({ result: 'branch', route: 'Verdadero' })
+
+    const andMismatch = simulateWorkflow(graph, { ...DEFAULT_WORKFLOW_SIMULATION_INPUT, messageChannel: 'messenger' })
+    expect(andMismatch.steps[1]).toMatchObject({ result: 'branch', route: 'Falso' })
+
+    condition.config = { ...condition.config, combinator: 'or' }
+    const orMatch = simulateWorkflow(graph, { ...DEFAULT_WORKFLOW_SIMULATION_INPUT, messageChannel: 'messenger' })
+    expect(orMatch.steps[1]).toMatchObject({ result: 'branch', route: 'Verdadero' })
+  })
+
   it('blocks invalid graphs before simulating any executor', () => {
     const invalid = conditionalWorkflow()
     invalid.edges = invalid.edges.filter((edge) => edge.sourcePort !== 'false')

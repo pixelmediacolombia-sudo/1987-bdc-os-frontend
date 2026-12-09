@@ -29,4 +29,5 @@ dist-ssr
 
 playwright-report/
 test-results/
+/.playwright-browsers/
 

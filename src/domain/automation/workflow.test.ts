@@ -26,6 +26,19 @@ describe('automation workflow graph validation', () => {
     expect(validateWorkflow(completeWorkflow())).toEqual([])
   })
 
+  it('accepts multiple IF conditions with a single AND/OR combinator', () => {
+    const graph = completeWorkflow()
+    const condition = graph.nodes.find((node) => node.type === 'condition.if')!
+    if (condition.type !== 'condition.if') throw new Error('IF fixture missing')
+    condition.config = { conditions: [
+      { field: 'message.channel', operator: 'equals', value: 'messenger' },
+      { field: 'event.origin', operator: 'is_not_empty' },
+    ], combinator: 'or' }
+    expect(validateWorkflow(graph)).toEqual([])
+    condition.config = { ...condition.config, combinator: 'xor' as 'and' }
+    expect(validateWorkflow(graph).some((issue) => issue.code === 'invalid_node' && issue.nodeId === condition.id)).toBe(true)
+  })
+
   it('reports incomplete drafts without rejecting their editable structure', () => {
     const draft = completeWorkflow()
     draft.edges = draft.edges.slice(0, 1)
