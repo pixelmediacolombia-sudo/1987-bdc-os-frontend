@@ -107,6 +107,7 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
   await expect(page.getByText('Borrador guardado')).toBeVisible()
   expect(savedDefinition?.nodes).toHaveLength(10)
   expect(savedDefinition?.edges).toHaveLength(9)
+  expect(savedDefinition?.nodes.find((node) => node.type === 'condition.if')?.config).toMatchObject({ combinator: 'or' })
   expect(publishCalls).toBe(0)
   expect(testRunCalls).toBe(0)
 
@@ -120,6 +121,9 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
   await expect(page.locator('.automation-node--condition-switch')).toHaveCount(1)
   await expect(page.locator('.automation-draft-badge')).toHaveText('Borrador · v1')
   await expect(page.locator('.automation-canvas-toolbar')).toContainText('Borrador sin publicar')
+  await page.getByRole('button', { name: 'Seleccionar Condición IF' }).click()
+  const reopenedInspector = page.getByRole('complementary', { name: 'Configuración del nodo' })
+  await expect(reopenedInspector.getByRole('combobox', { name: 'Combinar condiciones' })).toHaveValue('or')
   expect(savedDefinition?.edges.map((edge) => edge.sourcePort)).toContain('true')
   expect(savedDefinition?.edges.map((edge) => edge.sourcePort)).toContain('false')
   expect(savedDefinition?.edges.map((edge) => edge.sourcePort)).toContain('default')
