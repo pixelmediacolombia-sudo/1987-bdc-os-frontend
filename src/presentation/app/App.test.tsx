@@ -38,6 +38,7 @@ function stubAdminApis() {
       return Promise.resolve(jsonResponse({ dealer: { id: 'new-dealer', name: 'Nuevo Dealer', status: 'onboarding' }, invitation: { url: 'http://localhost:3000/auth/invitations/accept?token=sample-token', expiresInHours: 72 } }, 201))
     }
     if (String(input).endsWith('/admin/dealers')) return Promise.resolve(jsonResponse({ dealers: adminDealers }))
+    if (String(input).endsWith('/admin/system/health')) return Promise.resolve(jsonResponse({ overall: 'healthy', checked_at: '2026-12-10T14:00:00.000Z', services: { api: 'healthy', postgresql: 'healthy', redis: 'healthy' } }))
     return Promise.resolve(jsonResponse({ authenticated: true, user: localAdmin }))
   }))
 }
@@ -186,6 +187,23 @@ describe('BDC OS CRM first screen', () => {
     expect(screen.getByText('Administrador global')).toBeTruthy()
     expect(screen.queryByText('Necesitan tu atención')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Nueva oportunidad' })).toBeNull()
+  })
+
+  it('separates system health from read-only global configuration', async () => {
+    const user = userEvent.setup()
+    stubAdminApis()
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Administración de dealers' })
+
+    await user.click(screen.getByRole('button', { name: 'Salud' }))
+    expect(await screen.findByRole('heading', { name: 'Estado del sistema' })).toBeTruthy()
+    expect(await screen.findByText('Servicios disponibles')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Configuración' }))
+    expect(await screen.findByRole('heading', { name: 'Configuración' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Sin ajustes globales configurados' })).toBeTruthy()
+    expect(screen.getByText(/Esta pantalla es informativa y no cambia servicios/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Guardar|Actualizar/ })).toBeNull()
   })
 
   it('reopens the dealer returned by a successful Meta OAuth callback', async () => {

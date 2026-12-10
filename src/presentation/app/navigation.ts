@@ -1,6 +1,6 @@
 import type { AccountType } from '../../domain/auth/auth-user'
 
-export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Tareas' | 'Automatizaciones' | 'Asistentes' | 'Calendario' | 'Reportes' | 'Configuración'
+export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Salud' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Tareas' | 'Automatizaciones' | 'Asistentes' | 'Calendario' | 'Reportes' | 'Configuración'
 
 export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark' | 'checklist' | 'zap' | 'git-branch' | 'route' | 'message-search' | 'brain' | 'trending-up' | 'user-round' | 'calendar-check' | 'tags' | 'contact-edit' | 'list-check' | 'message-user' | 'mail-check' | 'bell' | 'message-send' | 'stop-circle' | 'folder'
 
@@ -24,6 +24,7 @@ const adminNavigation: NavigationItem[] = [
   { name: 'Dealers', icon: 'users', group: 'Administración' },
   { name: 'Usuarios', icon: 'users', group: 'Plataforma' },
   { name: 'Actividad', icon: 'clock', group: 'Plataforma' },
+  { name: 'Salud', icon: 'chart', group: 'Plataforma' },
   { name: 'Configuración', icon: 'settings', group: 'Plataforma' },
 ]
 
@@ -32,6 +33,7 @@ export const sectionTitles: Record<Section, string> = {
   Dealers: 'Directorio de dealers',
   Usuarios: 'Usuarios de la plataforma',
   Actividad: 'Actividad de la plataforma',
+  Salud: 'Salud del sistema',
   Inicio: 'Tu operación, en un solo lugar',
   Bandeja: 'Bandeja',
   Contactos: 'Contactos',
