@@ -201,8 +201,11 @@ describe('BDC OS CRM first screen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Configuración' }))
     expect(await screen.findByRole('heading', { name: 'Configuración' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Sin ajustes globales configurados' })).toBeTruthy()
-    expect(screen.getByText(/Esta pantalla es informativa y no cambia servicios/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'No hay ajustes globales editables' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Operación de plataforma' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Configuración por dealer' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Salud del sistema' })).toBeTruthy()
+    expect(screen.getByText(/La configuración permanece informativa durante la fase local/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Guardar|Actualizar/ })).toBeNull()
   })
 

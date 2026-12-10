@@ -1,11 +1,13 @@
 # Backlog derivado de REA para distribuir
 
 **Corte original:** 21 de noviembre de 2026 (America/Bogota). Estados CRM/REA locales revisados al 30 de noviembre de 2026.
-**Última actualización de estado local:** 9 de diciembre de 2026.
+**Última actualización de estado local:** 10 de diciembre de 2026.
 **Propósito:** convertir la revisión de REA, el estado del repositorio y los pendientes Admin/CAPI en paquetes de trabajo asignables.
 **Repos:** frontend `main`; backend `master`.
 
 **Recordatorio permanente:** después de cada cambio de código, reconstruir y recrear el contenedor local afectado antes de validar o continuar. Las ediciones únicamente documentales no requieren recargar contenedores.
+
+**Regla de continuidad local:** revisar primero este backlog y la evidencia existente. No repetir implementaciones, pruebas, recorridos de UI, fixtures ni capturas locales que ya estén documentados y vigentes. Repetir solo si cambió el código/dependencia probada, una ejecución falló, la evidencia no cubre el criterio, existe una duda concreta de regresión o el usuario lo solicita; anotar el motivo y evitar duplicar registros sintéticos.
 
 ## Cómo leer este backlog
 
@@ -25,7 +27,7 @@ Los candidatos Admin recuperados por REA y contrastados en el router fuente incl
 | ADM-07 | P0 | Plataforma + Frontend + QA | Publicar frontend y validar el panel Admin contra el backend productivo | Pendiente; backend ya está en producción |
 | REA-01 | P0 | REA + QA | Capturar BDC OS local por roles Admin/dealer, estados y llamadas de red | **Completada en local (2026-12-07):** cinco escenarios pasan en Chrome/Playwright con red externa bloqueada; incluye sesión vencida, fallos 503 recuperables, `401` durante la sesión y límites de navegación dealer. Evidencia en `docs/rea-01-auditoria-local-2026-12-03.md`. Validación productiva sigue pendiente. |
 | ADM-08 | P1 | Backend + Plataforma + QA | Completar y verificar invitaciones con SMTP/`BDC_APP_URL` de producción | Pendiente de variables y prueba autorizada |
-| ADM-09 | P1 | Frontend + Backend + Producto | Separar Salud del sistema de Configuración global y definir su alcance | Separación de vistas implementada y verificada en local (2026-12-10); definición de ajustes, permisos y auditoría sigue pendiente |
+| ADM-09 | P1 | Frontend + Backend + Producto | Separar Salud del sistema de Configuración global y definir su alcance | **Cerrada en local (2026-12-10; verificada en Chrome):** el catálogo global editable queda vacío; Configuración muestra dealers buscables y su ficha carga la configuración dealer-scoped existente, en modo de solo lectura y sin revelar credenciales. Salud conserva su vista propia. Ver `docs/adm-09-configuracion-global-propuesta-2026-12-10.md`. Producción queda fuera de este cierre. |
 | ADM-10 | P1 | Backend + Frontend + QA | Diseñar controles, alertas y límites de plataforma con auditoría | Pendiente de reglas y responsables |
 | ADM-11 | P1 | Backend + Frontend + QA | Políticas versionadas y overrides aislados por dealer | Pendiente; extensión del plan ADM-05 |
 | ADM-12 | P1 | Producto + Seguridad + Backend | Decidir cuentas de soporte, roles y permisos | Pendiente de decisión de negocio |
@@ -74,7 +76,7 @@ P0/P1 son tareas de continuidad de Admin, seguridad y obtención de evidencia. P
 
 **Entrega y aceptación:** definir qué ajustes son realmente globales, quién puede cambiarlos y cómo se auditan; dar a Salud una ruta/etiqueta inequívoca; mantener configuración de dealer separada de la global; no crear controles escribibles hasta tener validación, autorización y rollback.
 
-**Avance local (2026-12-10):** `Salud` tiene una entrada propia y muestra el estado de API, PostgreSQL y Redis en modo de solo lectura. `Configuración` quedó separada como pantalla informativa vacía hasta definir alcance, responsables y auditoría; no habilita cambios. La interfaz pasó la prueba focalizada y revisión visual en Chrome contra Docker local. ADM-09 sigue abierto hasta tomar las decisiones funcionales restantes.
+**Cierre local (2026-12-10):** `Salud` tiene una entrada propia y muestra el estado de API, PostgreSQL y Redis en modo de solo lectura. El catálogo editable global se mantiene vacío. `Configuración` lista dealers cargados desde el servicio administrativo, aplica el buscador global y contiene la lista en un panel desplazable; al seleccionar uno abre su ficha y reutiliza la consulta existente de configuración por dealer, sin duplicar llamadas ni mostrar credenciales. Chrome confirmó que la búsqueda `ADM07` reduce la lista a un dealer y que su ficha muestra los datos de configuración del backend. La compilación Vite/TypeScript pasó y el frontend local se reconstruyó en Docker. Sin cambios de backend porque la ruta existente ya cubría la lectura segura. Este cierre no incluye publicación ni producción. La gobernanza y auditoría descritas en `docs/adm-09-configuracion-global-propuesta-2026-12-10.md` siguen como requisitos para futuros ajustes globales.
 
 ### ADM-10 — Controles, alertas y límites (P1)
 
