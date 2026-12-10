@@ -59,6 +59,12 @@ export const appServices = {
   audit: { list: new ListAuditEvents(auditRepository) },
   configuration: { getDealer: new GetDealerConfiguration(configurationRepository) },
   systemHealth: { get: new GetSystemHealth(systemHealthRepository) },
+  adminControls: {
+    get: () => http.get<import('../presentation/features/admin/AdminControls').AdminControlsResponse>('/auth/admin/platform/controls'),
+    preview: (rules: import('../presentation/features/admin/AdminControls').ControlRules) => http.post<import('../presentation/features/admin/AdminControls').ControlPreview>('/auth/admin/platform/controls/preview', { rules }),
+    save: (rules: import('../presentation/features/admin/AdminControls').ControlRules) => http.put<{ version: number }>('/auth/admin/platform/controls/rules', { rules }),
+    rollback: () => http.post<{ version: number }>('/auth/admin/platform/controls/rollback'),
+  },
   adminUsers: { list: new ListAdminUsers(adminUserRepository) },
   contacts: {
     listDealers: () => contactRepository.listDealers(),
