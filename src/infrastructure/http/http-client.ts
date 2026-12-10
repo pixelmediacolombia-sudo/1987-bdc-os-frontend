@@ -63,7 +63,7 @@ export class HttpClient {
     const payload = await response.json().catch(() => ({})) as Record<string, unknown>
     if (!response.ok) {
       if (response.status === 401 && path !== '/auth/login' && path !== '/auth/logout') this.unauthorizedHandler?.()
-      throw new HttpError(typeof payload.error === 'string' ? payload.error : 'No pudimos conectar con BDC OS.', response.status, payload)
+      throw new HttpError(typeof payload.error === 'string' ? payload.error : 'No pudimos conectar con HGS CRM.', response.status, payload)
     }
     return payload as T
   }

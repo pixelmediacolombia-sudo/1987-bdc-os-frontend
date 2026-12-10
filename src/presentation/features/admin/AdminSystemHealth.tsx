@@ -4,7 +4,7 @@ import type { SystemHealth, SystemServiceStatus } from '../../../application/sys
 import { DataError, DataState } from './AdminStates'
 
 const services: Array<{ key: keyof SystemHealth['services']; name: string; detail: string }> = [
-  { key: 'api', name: 'API de BDC OS', detail: 'Responde solicitudes del panel.' },
+  { key: 'api', name: 'API de HGS CRM', detail: 'Responde solicitudes del panel.' },
   { key: 'postgresql', name: 'PostgreSQL', detail: 'Base de datos de la plataforma.' },
   { key: 'redis', name: 'Redis', detail: 'Colas y procesos en segundo plano.' },
 ]
@@ -31,7 +31,7 @@ export function AdminSystemHealth() {
 
   return <section className="admin-view system-health-view" aria-label="Salud global del sistema">
     <div className="page-heading admin-page-heading">
-      <div><p className="eyebrow">PLATAFORMA BDC OS</p><h1>Estado del sistema</h1><p className="subtitle">Disponibilidad de los servicios globales. Esta consulta es de solo lectura.</p></div>
+      <div><p className="eyebrow">PLATAFORMA HGS CRM</p><h1>Estado del sistema</h1><p className="subtitle">Disponibilidad de los servicios globales. Esta consulta es de solo lectura.</p></div>
       <div className="admin-heading-actions"><button className="secondary" onClick={() => void load()} disabled={loading}>{loading ? 'Actualizando…' : 'Actualizar estado'}</button></div>
     </div>
 

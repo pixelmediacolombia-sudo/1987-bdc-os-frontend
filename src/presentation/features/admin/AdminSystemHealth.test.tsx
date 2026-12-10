@@ -25,7 +25,7 @@ describe('AdminSystemHealth', () => {
     render(<AdminSystemHealth />)
 
     expect(await screen.findByText('Servicios disponibles')).toBeTruthy()
-    expect(screen.getByText('API de BDC OS')).toBeTruthy()
+    expect(screen.getByText('API de HGS CRM')).toBeTruthy()
     expect(screen.getByText('PostgreSQL')).toBeTruthy()
     expect(screen.getByText('Redis')).toBeTruthy()
     expect(screen.getAllByText('Disponible')).toHaveLength(3)

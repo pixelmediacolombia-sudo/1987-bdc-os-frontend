@@ -13,6 +13,7 @@ import { HttpAuditRepository } from '../infrastructure/admin-audit/http-audit-re
 import { ListAuditEvents } from '../application/admin-audit/list-audit-events'
 import { GetDealerConfiguration } from '../application/dealer/get-dealer-configuration'
 import { HttpDealerConfigurationRepository } from '../infrastructure/dealer/http-dealer-configuration-repository'
+import { HttpDealerPolicyRepository } from '../infrastructure/dealer/http-dealer-policy-repository'
 import { GetSystemHealth } from '../application/system-health/get-system-health'
 import { HttpSystemHealthRepository } from '../infrastructure/system-health/http-system-health-repository'
 import { HttpAdminUserRepository } from '../infrastructure/admin-users/http-admin-user-repository'
@@ -31,6 +32,7 @@ const authRepository = new HttpAuthRepository(http)
 const dealerRepository = new HttpDealerRepository(http)
 const auditRepository = new HttpAuditRepository(http)
 const configurationRepository = new HttpDealerConfigurationRepository(http)
+const dealerPolicyRepository = new HttpDealerPolicyRepository(http)
 const systemHealthRepository = new HttpSystemHealthRepository(http)
 const adminUserRepository = new HttpAdminUserRepository(http)
 const contactRepository = new HttpContactRepository(http)
@@ -58,6 +60,11 @@ export const appServices = {
   },
   audit: { list: new ListAuditEvents(auditRepository) },
   configuration: { getDealer: new GetDealerConfiguration(configurationRepository) },
+  dealerPolicy: {
+    get: (dealerId: string) => dealerPolicyRepository.get(dealerId),
+    preview: (dealerId: string, overrides: import('../domain/dealer/dealer-policy').DealerPolicyOverrides) => dealerPolicyRepository.preview(dealerId, overrides),
+    save: (dealerId: string, previewId: string) => dealerPolicyRepository.save(dealerId, previewId),
+  },
   systemHealth: { get: new GetSystemHealth(systemHealthRepository) },
   adminControls: {
     get: () => http.get<import('../presentation/features/admin/AdminControls').AdminControlsResponse>('/auth/admin/platform/controls'),

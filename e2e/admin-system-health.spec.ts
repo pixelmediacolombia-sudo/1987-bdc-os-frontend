@@ -45,7 +45,7 @@ test('global admin sees real Docker API, PostgreSQL and Redis health', async ({ 
   await expect(page.getByText('Servicios disponibles')).toBeVisible()
   await expect(page.getByText('PostgreSQL')).toBeVisible()
   await expect(page.getByText('Redis')).toBeVisible()
-  await expect(page.getByText('API de BDC OS')).toBeVisible()
+  await expect(page.getByText('API de HGS CRM')).toBeVisible()
   await expect(page.locator('.system-health-row').getByText('Disponible', { exact: true })).toHaveCount(3)
 
   mkdirSync('output/evidence', { recursive: true })

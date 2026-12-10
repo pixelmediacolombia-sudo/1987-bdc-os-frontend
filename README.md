@@ -1,6 +1,6 @@
-# BDC OS Frontend
+# HGS CRM Frontend
 
-Aplicación CRM de 1987 Marketing & Films en React + TypeScript + Vite. El objetivo es construir, por etapas y según los requerimientos, la experiencia comercial propia de BDC OS: bandeja, contactos, oportunidades, pipelines, automatizaciones, calendario y reportes.
+Aplicación CRM de 1987 Marketing & Films en React + TypeScript + Vite. El objetivo es construir, por etapas y según los requerimientos, la experiencia comercial propia de HGS CRM: bandeja, contactos, oportunidades, pipelines, automatizaciones, calendario y reportes.
 
 ## Desarrollo local
 
@@ -22,13 +22,13 @@ La etapa de compilación del frontend usa Node.js `24.22.1` mediante la imagen `
 
 La imagen del backend se construye desde el repositorio hermano `../1987-bdc-os-backend`. El arranque local aplica el esquema y, solo con `NODE_ENV=development`, crea el único admin a partir del hash del `.env`. El login usa una cookie HttpOnly y sesiones revocables.
 
-BDC OS administra los dealers, contactos, conversaciones, mensajes y calificación de leads. Facebook Messenger, Instagram y WhatsApp se conectan mediante la API de Meta; Meta CAPI conserva su configuración independiente por dealer. Para pruebas locales, los endpoints de Meta pueden apuntarse a simuladores HTTP y el stack Compose no usa credenciales de producción.
+HGS CRM administra los dealers, contactos, conversaciones, mensajes y calificación de leads. Facebook Messenger, Instagram y WhatsApp se conectan mediante la API de Meta; Meta CAPI conserva su configuración independiente por dealer. Para pruebas locales, los endpoints de Meta pueden apuntarse a simuladores HTTP y el stack Compose no usa credenciales de producción.
 
 ## Identidad de usuarios y empresas
 
 `public.app_users` representa cuentas humanas (`admin` o `user`). Un índice único permite como máximo un `admin` global. Los dealers/empresas siguen siendo `public.tenants`; `public.user_tenant_memberships` relaciona usuarios normales con uno o más dealers. El hash de contraseña nunca se guarda en SQL ni en texto plano.
 
-El rol `admin` entra al panel global para revisar el directorio, el estado y los usuarios asociados a todos los dealers. El rol `user` entra a la plantilla comercial del dealer con atención de contactos, oportunidades y pipeline. El admin ya puede crear un dealer desde el directorio: BDC OS registra la empresa e invita al responsable por correo para que defina su contraseña.
+El rol `admin` entra al panel global para revisar el directorio, el estado y los usuarios asociados a todos los dealers. El rol `user` entra a la plantilla comercial del dealer con atención de contactos, oportunidades y pipeline. El admin ya puede crear un dealer desde el directorio: HGS CRM registra la empresa e invita al responsable por correo para que defina su contraseña.
 
 Las invitaciones son de un solo uso y vencen en 72 horas. En Compose local, el correo queda capturado por Mailpit en <http://localhost:8025>; no sale a una dirección externa. En despliegues, configura `BDC_APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` y `SMTP_FROM_NAME` en el backend. Sin SMTP configurado, el panel presenta un enlace copiable de respaldo.
 

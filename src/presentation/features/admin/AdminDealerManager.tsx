@@ -25,7 +25,7 @@ export default function AdminDealerManager({ onCreate, onCreated, onClose }: Pro
       onCreated(created)
       setResult(created)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No pudimos conectar con BDC OS.')
+      setError(cause instanceof Error ? cause.message : 'No pudimos conectar con HGS CRM.')
     } finally {
       setSubmitting(false)
     }
@@ -44,14 +44,14 @@ export default function AdminDealerManager({ onCreate, onCreated, onClose }: Pro
   const invitation = result?.invitation
   return <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="dialog admin-invite-dialog" role="dialog" aria-modal="true" aria-labelledby="invite-title">
-      <header><span className="dialog-icon">BDC</span><button className="icon-button" type="button" aria-label="Cerrar" onClick={onClose}>×</button></header>
+      <header><span className="dialog-icon">HGS</span><button className="icon-button" type="button" aria-label="Cerrar" onClick={onClose}>×</button></header>
       {result && invitation ? <>
         <h2 id="invite-title">{invitation.delivery === 'sent' ? 'Invitación enviada' : 'Dealer creado'}</h2>
         <p>{invitation.delivery === 'sent' ? `Enviamos la invitación a ${invitation.email}. El responsable definirá su contraseña desde el enlace.` : `El acceso de ${invitation.email} está listo. Comparte este enlace para que defina su contraseña.`}</p>
         {invitation.url && <><label className="invite-link-label" htmlFor="invite-link">{invitation.delivery === 'failed' ? 'No llegó el correo · enlace alternativo' : `Invitación · vence en ${invitation.expiresInHours} horas`}</label><input id="invite-link" className="invite-link-input" readOnly value={invitation.url} onFocus={(event) => event.currentTarget.select()} /></>}
         {error && <p className="admin-form-error" role="alert">{error}</p>}
         <div className="dialog-actions"><button type="button" className="secondary" onClick={onClose}>Cerrar</button>{invitation.url && <button type="button" className="primary" onClick={() => void copyInvite()}>{copied ? 'Enlace copiado' : 'Copiar enlace'}</button>}</div>
-        {invitation.delivery !== 'sent' && <small className="invite-delivery-note">{invitation.delivery === 'failed' ? 'El envío por correo falló. Comparte el enlace de respaldo con el responsable.' : 'En esta versión, el enlace se comparte manualmente. Configura SMTP para enviar el correo desde BDC OS.'}</small>}
+        {invitation.delivery !== 'sent' && <small className="invite-delivery-note">{invitation.delivery === 'failed' ? 'El envío por correo falló. Comparte el enlace de respaldo con el responsable.' : 'En esta versión, el enlace se comparte manualmente. Configura SMTP para enviar el correo desde HGS CRM.'}</small>}
       </> : <>
         <h2 id="invite-title">Crear dealer</h2>
         <p>Registra la empresa e invita a su responsable. El equipo definirá sus propias contraseñas.</p>

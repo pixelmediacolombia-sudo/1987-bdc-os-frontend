@@ -6,7 +6,7 @@ import App from './App'
 import LoginScreen from '../features/auth/LoginScreen'
 
 const localUser = { id: 'dealer-user', email: 'asesor@dealer.local', displayName: 'Asesor Dealer', accountType: 'user' as const }
-const localAdmin = { id: 'local-admin', email: 'admin@bdc-os.local', displayName: 'Admin BDC OS local', accountType: 'admin' as const }
+const localAdmin = { id: 'local-admin', email: 'admin@bdc-os.local', displayName: 'Admin HGS CRM local', accountType: 'admin' as const }
 const jsonResponse = (payload: unknown, status = 200) => ({ ok: status < 400, status, json: async () => payload })
 const localDealer = { id: 'dealer-1', name: 'Dealer de prueba' }
 const dashboardData = {
@@ -66,7 +66,7 @@ async function renderDashboard() {
   await screen.findByText('Laura Méndez')
 }
 
-describe('BDC OS CRM first screen', () => {
+describe('HGS CRM first screen', () => {
   it('shows dealer metrics and attention items returned by the API', async () => {
     await renderDashboard()
     expect(screen.getByText('Conversaciones pendientes')).toBeTruthy()

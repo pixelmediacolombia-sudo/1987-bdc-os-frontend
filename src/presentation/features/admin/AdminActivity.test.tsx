@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import AdminActivity from './AdminActivity'
 
 const event = {
-  id: 'event-1', actor_email: 'admin@bdc-os.local', actor_name: 'Admin BDC OS', dealer_id: 'dealer-1',
+  id: 'event-1', actor_email: 'admin@bdc-os.local', actor_name: 'Admin HGS CRM', dealer_id: 'dealer-1',
   dealer_name: 'Dealer Andino', category: 'dealers', action: 'dealer.created', outcome: 'success',
   summary: 'Dealer creado y se registró la invitación.', reference_id: 'req-123', created_at: '2026-11-20T15:00:00.000Z',
 }
@@ -20,7 +20,7 @@ describe('AdminActivity', () => {
     render(<AdminActivity dealers={dealers} />)
 
     expect(await screen.findByText('Dealer creado')).toBeTruthy()
-    expect(screen.getByText('Admin BDC OS')).toBeTruthy()
+    expect(screen.getByText('Admin HGS CRM')).toBeTruthy()
     expect(screen.getAllByText('Dealer Andino').length).toBeGreaterThanOrEqual(2)
     const row = screen.getByRole('row', { name: /Dealer creado/ })
     fireEvent.click(within(row).getByRole('button', { name: /Ver detalles del evento/ }))

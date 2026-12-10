@@ -2,7 +2,7 @@ import { randomBytes, scryptSync } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 
 const email = 'admin@bdc-os.local'
-const displayName = 'Admin BDC OS local'
+const displayName = 'Admin HGS CRM local'
 const password = randomBytes(24).toString('base64url')
 const salt = randomBytes(16)
 const derived = scryptSync(password, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })

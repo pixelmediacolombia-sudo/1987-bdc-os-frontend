@@ -18,6 +18,7 @@ describe("conversation agent settings", () => {
   it("creates agents disabled by default and exposes only the backend model allowlist", async () => {
     render(<ConversationAgentsView />);
     expect(await screen.findByRole("heading", { name: "Asistentes conversacionales" })).toBeTruthy();
+    expect(await screen.findByText(/la política y la clasificación A\/B\/C/i)).toBeTruthy();
     expect(await screen.findByRole("option", { name: "gpt-6-luna" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Primer contacto" } });
     fireEvent.change(screen.getByLabelText("Instrucciones esenciales"), { target: { value: "Saluda y pregunta en qué podemos ayudar." } });

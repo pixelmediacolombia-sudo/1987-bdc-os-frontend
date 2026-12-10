@@ -13,7 +13,7 @@ export default function AdminGlobalConfiguration({ dealers, loading, error, sear
   return <section className="admin-view admin-global-config" aria-label="Configuración global">
     <div className="page-heading admin-page-heading">
       <div>
-        <p className="eyebrow">PLATAFORMA BDC OS</p>
+        <p className="eyebrow">PLATAFORMA HGS CRM</p>
         <h1>Configuración</h1>
         <p className="subtitle">Alcance actual de los ajustes que aparecen en el panel global.</p>
       </div>
