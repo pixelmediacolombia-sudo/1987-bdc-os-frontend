@@ -6,15 +6,21 @@ export class HttpDealerPolicyRepository {
 
   constructor(http: HttpClient) { this.http = http }
 
-  get(dealerId: string): Promise<DealerPolicySettings> {
-    return this.http.get(`/auth/admin/dealers/${encodeURIComponent(dealerId)}/policy`)
+  get(dealerId: string, access: 'admin' | 'dealer' = 'admin'): Promise<DealerPolicySettings> {
+    return this.http.get(access === 'dealer'
+      ? `/auth/dealer/policies/${encodeURIComponent(dealerId)}`
+      : `/auth/admin/dealers/${encodeURIComponent(dealerId)}/policy`)
   }
 
-  preview(dealerId: string, overrides: DealerPolicyOverrides): Promise<DealerPolicyPreview> {
-    return this.http.post(`/auth/admin/dealers/${encodeURIComponent(dealerId)}/policy/preview`, { overrides })
+  preview(dealerId: string, overrides: DealerPolicyOverrides, access: 'admin' | 'dealer' = 'admin'): Promise<DealerPolicyPreview> {
+    return this.http.post(access === 'dealer'
+      ? `/auth/dealer/policies/${encodeURIComponent(dealerId)}/preview`
+      : `/auth/admin/dealers/${encodeURIComponent(dealerId)}/policy/preview`, { overrides })
   }
 
-  save(dealerId: string, previewId: string): Promise<{ version: number }> {
-    return this.http.put(`/auth/admin/dealers/${encodeURIComponent(dealerId)}/policy`, { previewId })
+  save(dealerId: string, previewId: string, access: 'admin' | 'dealer' = 'admin'): Promise<{ version: number }> {
+    return this.http.put(access === 'dealer'
+      ? `/auth/dealer/policies/${encodeURIComponent(dealerId)}`
+      : `/auth/admin/dealers/${encodeURIComponent(dealerId)}/policy`, { previewId })
   }
 }

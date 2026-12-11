@@ -9,6 +9,11 @@ const localUser = { id: 'dealer-user', email: 'asesor@dealer.local', displayName
 const localAdmin = { id: 'local-admin', email: 'admin@bdc-os.local', displayName: 'Admin HGS CRM local', accountType: 'admin' as const }
 const jsonResponse = (payload: unknown, status = 200) => ({ ok: status < 400, status, json: async () => payload })
 const localDealer = { id: 'dealer-1', name: 'Dealer de prueba' }
+const policySettings = {
+  basePolicyVersion: 'shared_dealer_v1', currentVersion: 0, currentOverrides: {},
+  baseline: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } },
+  effective: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } }, history: [],
+}
 const dashboardData = {
   metrics: { unreadConversations: 3, newContacts: 2, activeOpportunities: 1, pipelineValueCents: '2500000000' },
   attention: [
@@ -49,6 +54,7 @@ beforeEach(() => {
     const url = String(input)
     if (url.endsWith('/auth/session')) return Promise.resolve(jsonResponse({ authenticated: true, user: localUser }))
     if (url.endsWith('/auth/contacts/dealers')) return Promise.resolve(jsonResponse({ dealers: [localDealer] }))
+    if (url.includes('/auth/dealer/policies/')) return Promise.resolve(jsonResponse(policySettings))
     if (url.endsWith('/auth/notifications')) return Promise.resolve(jsonResponse({ notifications: [] }))
     if (url.includes('/auth/dashboard?')) return Promise.resolve(jsonResponse(dashboardData))
     if (url.includes('/auth/opportunities/stages?')) return Promise.resolve(jsonResponse({ stages: opportunityStages }))
@@ -189,8 +195,9 @@ describe('HGS CRM first screen', () => {
     expect(screen.queryByRole('button', { name: 'Nueva oportunidad' })).toBeNull()
   })
 
-  it('separates system health from read-only global configuration', async () => {
+  it('separates system health from global Meta simulator configuration', async () => {
     const user = userEvent.setup()
+    window.localStorage.removeItem('bdc-os:dealer-language')
     stubAdminApis()
     render(<App />)
     await screen.findByRole('heading', { name: 'Administración de dealers' })
@@ -201,12 +208,58 @@ describe('HGS CRM first screen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Configuración' }))
     expect(await screen.findByRole('heading', { name: 'Configuración' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'No hay ajustes globales editables' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Operación de plataforma' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Configuración por dealer' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Salud del sistema' })).toBeTruthy()
-    expect(screen.getByText(/La configuración permanece informativa durante la fase local/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Guardar|Actualizar/ })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Meta API' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Meta API · Simulador' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Secciones de configuración' })).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).toBeNull()
+    expect(screen.getByText(/no solicita ni guarda App Secret/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Guardar simulación' })).toBeTruthy()
+    const settingsNav = screen.getByRole('navigation', { name: 'Secciones de configuración' })
+    await user.click(within(settingsNav).getByRole('button', { name: /Dealers/ }))
+    expect(screen.getByRole('heading', { name: 'Dealers' })).toBeTruthy()
+    expect(screen.getByText('Grupo Andino Motors')).toBeTruthy()
+    await user.click(within(settingsNav).getByRole('button', { name: /Meta API/ }))
+    expect(screen.getByRole('heading', { name: 'Meta API · Simulador' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /Atrás/ }))
+    expect(await screen.findByRole('heading', { name: 'Estado del sistema' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeTruthy()
+  })
+
+  it('moves dealer configuration sections into the main sidebar and returns with Back', async () => {
+    window.localStorage.removeItem('bdc-os:dealer-language')
+    const profile = { dealerId: localDealer.id, email: '', phone: '', address: '', countryCode: '', website: '', timezone: 'America/Bogota', currency: 'USD', language: 'es', metaOauthConfigured: false, metaConnected: false, metaConnectionStatus: 'disabled' }
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/auth/session')) return Promise.resolve(jsonResponse({ authenticated: true, user: localUser }))
+      if (url.endsWith('/auth/contacts/dealers')) return Promise.resolve(jsonResponse({ dealers: [localDealer] }))
+      if (url.includes('/auth/dealer/profile?')) return Promise.resolve(jsonResponse({ profile }))
+      if (url.includes('/auth/dashboard?')) return Promise.resolve(jsonResponse(dashboardData))
+      if (url.endsWith('/auth/notifications')) return Promise.resolve(jsonResponse({ notifications: [] }))
+      return Promise.resolve(jsonResponse({}))
+    }))
+    const user = userEvent.setup()
+    const view = render(<App />)
+    await screen.findByRole('heading', { name: 'Tu operación, en un solo lugar' })
+    await user.click(screen.getByRole('button', { name: 'Configuración' }))
+    expect(await screen.findByRole('heading', { name: 'Configuración del dealer' })).toBeTruthy()
+    const sections = screen.getByRole('navigation', { name: 'Secciones de configuración' })
+    expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).toBeNull()
+    expect(within(sections).getByRole('button', { name: 'Perfil comercial' })).toBeTruthy()
+    await user.click(within(sections).getByRole('button', { name: 'Preferencias regionales' }))
+    expect(screen.getByRole('heading', { name: 'Preferencias regionales' })).toBeTruthy()
+    view.unmount()
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Preferencias regionales' })).toBeTruthy()
+    const restoredSections = screen.getByRole('navigation', { name: 'Secciones de configuración' })
+    expect(within(restoredSections).getByRole('button', { name: 'Preferencias regionales' }).getAttribute('aria-current')).toBe('page')
+    await user.click(screen.getByRole('button', { name: /Atrás/ }))
+    expect(await screen.findByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Configuración' }))
+    const policyNav = within(screen.getByRole('navigation', { name: 'Secciones de configuración' }))
+    await user.click(policyNav.getByRole('button', { name: 'Políticas del dealer' }))
+    expect(await screen.findByText('Valores del dealer')).toBeTruthy()
+    expect(String((window.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([input]) => String(input).includes('/auth/dealer/policies/'))?.[0])).toContain('/auth/dealer/policies/dealer-1')
   })
 
   it('reopens the dealer returned by a successful Meta OAuth callback', async () => {
@@ -220,7 +273,7 @@ describe('HGS CRM first screen', () => {
         flags: { sofiaEnabled: false, qualificationFlowEnabled: false, qualificationSignalEnabled: false, metaCapiEnabled: false, conversationAiShadowEnabled: false, conversationAiSendEnabled: false, facebookPageConfigured: true },
         integrations: {
           metaCapi: { enabled: false, status: 'disabled', credentialSource: 'none', hasCredential: false, datasetId: null, eventName: 'LeadSubmitted', testEventCodeConfigured: false, lastEventStatus: null, lastEventAt: null },
-          metaMessaging: { oauthConfigured: false, status: 'healthy', pageId: 'local-page', instagramBusinessId: null, whatsappPhoneNumberId: null, grantedScopes: ['pages_messaging'], connectedAt: null, updatedAt: null },
+          metaMessaging: { oauthConfigured: false, simulatorEnabled: false, connectionState: 'active', status: 'healthy', pageId: 'local-page', instagramBusinessId: null, whatsappPhoneNumberId: null, grantedScopes: ['pages_messaging'], connectedAt: null, updatedAt: null },
         },
       }))
       return Promise.resolve(jsonResponse({ authenticated: true, user: localAdmin }))

@@ -10,4 +10,8 @@ export class HttpDealerConfigurationRepository implements DealerConfigurationRep
   get(dealerId: string): Promise<DealerConfiguration> {
     return this.http.get<DealerConfiguration>(`/auth/admin/dealers/${encodeURIComponent(dealerId)}/configuration`)
   }
+
+  async setMetaConnectionState(dealerId: string, state: 'simulated' | 'disabled'): Promise<void> {
+    await this.http.put(`/auth/admin/dealers/${encodeURIComponent(dealerId)}/meta/state`, { state })
+  }
 }

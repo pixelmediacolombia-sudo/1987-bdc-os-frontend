@@ -13,6 +13,7 @@ import { HttpAuditRepository } from '../infrastructure/admin-audit/http-audit-re
 import { ListAuditEvents } from '../application/admin-audit/list-audit-events'
 import { GetDealerConfiguration } from '../application/dealer/get-dealer-configuration'
 import { HttpDealerConfigurationRepository } from '../infrastructure/dealer/http-dealer-configuration-repository'
+import { HttpDealerProfileRepository } from '../infrastructure/dealer/http-dealer-profile-repository'
 import { HttpDealerPolicyRepository } from '../infrastructure/dealer/http-dealer-policy-repository'
 import { GetSystemHealth } from '../application/system-health/get-system-health'
 import { HttpSystemHealthRepository } from '../infrastructure/system-health/http-system-health-repository'
@@ -32,6 +33,7 @@ const authRepository = new HttpAuthRepository(http)
 const dealerRepository = new HttpDealerRepository(http)
 const auditRepository = new HttpAuditRepository(http)
 const configurationRepository = new HttpDealerConfigurationRepository(http)
+const dealerProfileRepository = new HttpDealerProfileRepository(http)
 const dealerPolicyRepository = new HttpDealerPolicyRepository(http)
 const systemHealthRepository = new HttpSystemHealthRepository(http)
 const adminUserRepository = new HttpAdminUserRepository(http)
@@ -59,11 +61,18 @@ export const appServices = {
     rename: new RenameDealer(dealerRepository),
   },
   audit: { list: new ListAuditEvents(auditRepository) },
-  configuration: { getDealer: new GetDealerConfiguration(configurationRepository) },
+  configuration: {
+    getDealer: new GetDealerConfiguration(configurationRepository),
+    setMetaConnectionState: (dealerId: string, state: 'simulated' | 'disabled') => configurationRepository.setMetaConnectionState(dealerId, state),
+  },
+  dealerProfile: {
+    get: (dealerId: string) => dealerProfileRepository.get(dealerId),
+    save: (dealerId: string, profile: import('../domain/dealer/dealer-profile').DealerProfileUpdate) => dealerProfileRepository.save(dealerId, profile),
+  },
   dealerPolicy: {
-    get: (dealerId: string) => dealerPolicyRepository.get(dealerId),
-    preview: (dealerId: string, overrides: import('../domain/dealer/dealer-policy').DealerPolicyOverrides) => dealerPolicyRepository.preview(dealerId, overrides),
-    save: (dealerId: string, previewId: string) => dealerPolicyRepository.save(dealerId, previewId),
+    get: (dealerId: string, access: 'admin' | 'dealer' = 'admin') => dealerPolicyRepository.get(dealerId, access),
+    preview: (dealerId: string, overrides: import('../domain/dealer/dealer-policy').DealerPolicyOverrides, access: 'admin' | 'dealer' = 'admin') => dealerPolicyRepository.preview(dealerId, overrides, access),
+    save: (dealerId: string, previewId: string, access: 'admin' | 'dealer' = 'admin') => dealerPolicyRepository.save(dealerId, previewId, access),
   },
   systemHealth: { get: new GetSystemHealth(systemHealthRepository) },
   adminControls: {
@@ -71,6 +80,11 @@ export const appServices = {
     preview: (rules: import('../presentation/features/admin/AdminControls').ControlRules) => http.post<import('../presentation/features/admin/AdminControls').ControlPreview>('/auth/admin/platform/controls/preview', { rules }),
     save: (rules: import('../presentation/features/admin/AdminControls').ControlRules) => http.put<{ version: number }>('/auth/admin/platform/controls/rules', { rules }),
     rollback: () => http.post<{ version: number }>('/auth/admin/platform/controls/rollback'),
+  },
+  adminMetaSimulator: {
+    get: () => http.get<import('../presentation/features/admin/AdminMetaSimulatorPanel').MetaSimulatorResponse>('/auth/admin/configuration/meta-simulator'),
+    save: (settings: import('../presentation/features/admin/AdminMetaSimulatorPanel').MetaSimulatorSettings) => http.put<import('../presentation/features/admin/AdminMetaSimulatorPanel').MetaSimulatorResponse>('/auth/admin/configuration/meta-simulator', settings),
+    run: () => http.post<import('../presentation/features/admin/AdminMetaSimulatorPanel').MetaSimulatorRun>('/auth/admin/configuration/meta-simulator/test'),
   },
   adminUsers: { list: new ListAdminUsers(adminUserRepository) },
   contacts: {

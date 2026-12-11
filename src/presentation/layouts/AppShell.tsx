@@ -1,24 +1,38 @@
 import { useState, type ReactNode } from 'react'
 import type { AuthUser } from '../../domain/auth/auth-user'
 import Icon from '../components/Icon'
-import type { NavigationItem, Section } from '../app/navigation'
+import type { ConfigurationSection, NavigationItem, Section } from '../app/navigation'
 import NotificationCenter from '../components/NotificationCenter'
+import { sectionLabel, shellText, type Language } from '../i18n/strings'
+import { useLocalizedRenderedDom } from '../i18n/localize-rendered-dom'
 
 type AppShellProps = {
   user: AuthUser
   active: Section
+  configurationSection: ConfigurationSection
+  onConfigurationSectionChange: (section: ConfigurationSection) => void
+  onConfigurationBack: () => void
   navigation: NavigationItem[]
   search: string
   isAdmin: boolean
+  language: Language
   children: ReactNode
   onNavigate: (section: Section) => void
   onSearch: (value: string) => void
   onSignOut: () => void
 }
 
-export default function AppShell({ user, active, navigation, search, isAdmin, children, onNavigate, onSearch, onSignOut }: AppShellProps) {
+export default function AppShell({ user, active, configurationSection, onConfigurationSectionChange, onConfigurationBack, navigation, search, isAdmin, language, children, onNavigate, onSearch, onSignOut }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const userInitials = user.displayName.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD'
+  const text = shellText(language)
+  const contentRef = useLocalizedRenderedDom(language)
+  const groupLabel = (group: string) => group === 'Trabajo' ? text.work : group === 'Gestión' ? text.management : group === 'Administración' ? text.administration : group === 'Plataforma' ? text.platform : group
+  const searchPlaceholder = isAdmin ? text.globalSearch : active === 'Bandeja' ? text.conversationsSearch : active === 'Contactos' ? text.contactsSearch : text.search
+  const inConfiguration = active === 'Configuración'
+  const configurationItems: { id: ConfigurationSection; label: string; icon: 'settings' | 'users' | 'clock' | 'checklist' }[] = isAdmin
+    ? [{ id: 'meta', label: 'Meta API', icon: 'settings' }, { id: 'dealers', label: language === 'en' ? 'Dealers' : 'Dealers', icon: 'users' }]
+    : [{ id: 'profile', label: language === 'en' ? 'Business profile' : 'Perfil comercial', icon: 'users' }, { id: 'preferences', label: language === 'en' ? 'Regional preferences' : 'Preferencias regionales', icon: 'clock' }, { id: 'policies', label: language === 'en' ? 'Dealer policies' : 'Políticas del dealer', icon: 'checklist' }, { id: 'meta', label: language === 'en' ? 'Meta connection' : 'Conexión con Meta', icon: 'settings' }]
 
   function navigate(section: Section) {
     if (section !== active) onSearch('')
@@ -30,13 +44,13 @@ export default function AppShell({ user, active, navigation, search, isAdmin, ch
     {mobileNavOpen && <button className="scrim" aria-label="Cerrar navegación" onClick={() => setMobileNavOpen(false)} />}
     <aside className={`sidebar ${mobileNavOpen ? 'sidebar--open' : ''}`}>
       <a href="#inicio" className="brand" onClick={(event) => { event.preventDefault(); navigate(isAdmin ? 'Resumen' : 'Inicio') }} aria-label="HGS CRM, inicio"><img src="/hgs-crm.png" alt="HGS CRM" /></a>
-      <div className="workspace"><span className="workspace-mark">19</span><span><strong>{isAdmin ? 'HGS CRM' : '1987 Marketing'}</strong><small>{isAdmin ? 'Administración global' : 'Espacio de trabajo'}</small></span><Icon name="chevron" size={15} /></div>
-      <nav aria-label="Navegación principal">{[...new Set(navigation.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><p>{group}</p>{navigation.filter((item) => item.group === group).map((item) => <button key={item.name} className={`nav-item ${active === item.name ? 'is-active' : ''}`} aria-current={active === item.name ? 'page' : undefined} onClick={() => navigate(item.name)}><Icon name={item.icon} /><span>{item.name}</span></button>)}</div>)}</nav>
-      <div className="sidebar-bottom"><div className="team-line"><span className="team-faces"><i>{userInitials}</i><i>+</i></span><span><strong>{isAdmin ? 'Operación HGS CRM' : 'Equipo comercial'}</strong><small>{isAdmin ? 'Todos los dealers' : 'Espacio de trabajo'}</small></span><Icon name="dots" size={16} /></div><button className="profile" onClick={onSignOut} aria-label="Cerrar sesión"><i>{userInitials}</i><span><strong>{user.displayName}</strong><small>{isAdmin ? 'Administrador global' : 'Usuario de dealer'}</small></span><span className="logout-label">Salir</span></button></div>
+      <div className="workspace"><span className="workspace-mark">19</span><span><strong>{isAdmin ? 'HGS CRM' : '1987 Marketing'}</strong><small>{isAdmin ? text.administration : text.workspace}</small></span><Icon name="chevron" size={15} /></div>
+      {inConfiguration ? <div className="configuration-sidebar"><button type="button" className="configuration-back" onClick={() => { onConfigurationBack(); setMobileNavOpen(false) }}><Icon name="arrow-left" size={17} /><span><strong>{language === 'en' ? 'Back' : 'Atrás'}</strong><small>{language === 'en' ? 'Main menu' : 'Menú principal'}</small></span></button><nav aria-label={language === 'en' ? 'Settings sections' : 'Secciones de configuración'}><p>{language === 'en' ? 'SETTINGS' : 'CONFIGURACIÓN'}</p>{configurationItems.map((item) => <button key={item.id} className={`configuration-nav-item ${configurationSection === item.id ? 'is-active' : ''}`} aria-current={configurationSection === item.id ? 'page' : undefined} onClick={() => { onConfigurationSectionChange(item.id); setMobileNavOpen(false) }}><Icon name={item.icon} size={17} /><span>{item.label}</span><Icon name="arrow" size={13} /></button>)}</nav></div> : <nav aria-label={language === 'en' ? 'Main navigation' : 'Navegación principal'}>{[...new Set(navigation.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><p>{groupLabel(group)}</p>{navigation.filter((item) => item.group === group).map((item) => <button key={item.name} className={`nav-item ${active === item.name ? 'is-active' : ''}`} aria-current={active === item.name ? 'page' : undefined} onClick={() => navigate(item.name)}><Icon name={item.icon} /><span>{sectionLabel(item.name, language)}</span></button>)}</div>)}</nav>}
+      <div className="sidebar-bottom"><div className="team-line"><span className="team-faces"><i>{userInitials}</i><i>+</i></span><span><strong>{isAdmin ? 'Operación HGS CRM' : language === 'en' ? 'Sales team' : 'Equipo comercial'}</strong><small>{isAdmin ? (language === 'en' ? 'All dealers' : 'Todos los dealers') : text.workspace}</small></span><Icon name="dots" size={16} /></div><button className="profile" onClick={onSignOut} aria-label={language === 'en' ? 'Sign out' : 'Cerrar sesión'}><i>{userInitials}</i><span><strong>{user.displayName}</strong><small>{isAdmin ? text.globalAdmin : text.dealerUser}</small></span><span className="logout-label">{text.signOut}</span></button></div>
     </aside>
     <div className="main-column">
-      <header className="topbar"><button className="mobile-menu" aria-label="Abrir navegación" onClick={() => setMobileNavOpen(true)}><Icon name="menu" /></button><div className="breadcrumb"><span>{isAdmin ? 'Administración' : 'Espacio de trabajo'}</span><i>/</i><strong>{active}</strong></div><label className="search"><Icon name="search" size={16} /><input value={search} onChange={(event) => onSearch(event.target.value)} placeholder={isAdmin ? 'Buscar dealer o ID' : active === 'Bandeja' ? 'Buscar conversaciones' : active === 'Contactos' ? 'Buscar contactos' : 'Buscar en el CRM'} aria-label={isAdmin ? 'Buscar dealers o ID' : active === 'Bandeja' ? 'Buscar conversaciones' : active === 'Contactos' ? 'Buscar contactos' : 'Buscar en el CRM'} /><kbd>⌘ K</kbd></label><span className="product-tag"><i /> {isAdmin ? 'Panel global' : 'CRM'}</span>{!isAdmin && <NotificationCenter />}<button className="top-avatar" aria-label={`Perfil de ${user.displayName}`} onClick={() => navigate('Configuración')}>{userInitials}</button></header>
-      <main className={`content ${active === 'Inicio' ? 'content--home' : ''}`}>{children}</main>
+      <header className="topbar"><button className="mobile-menu" aria-label={language === 'en' ? 'Open navigation' : 'Abrir navegación'} onClick={() => setMobileNavOpen(true)}><Icon name="menu" /></button><div className="breadcrumb"><span>{isAdmin ? text.administration : text.workspace}</span><i>/</i><strong>{sectionLabel(active, language)}</strong></div><label className="search"><Icon name="search" size={16} /><input value={search} onChange={(event) => onSearch(event.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} /><kbd>⌘ K</kbd></label><span className="product-tag"><i /> {isAdmin ? (language === 'en' ? 'Global panel' : 'Panel global') : 'CRM'}</span>{!isAdmin && <NotificationCenter />}<button className="top-avatar" aria-label={`${language === 'en' ? 'Profile of' : 'Perfil de'} ${user.displayName}`} onClick={() => navigate('Configuración')}>{userInitials}</button></header>
+      <main ref={contentRef} className={`content ${active === 'Inicio' ? 'content--home' : ''}`}>{children}</main>
     </div>
   </div>
 }

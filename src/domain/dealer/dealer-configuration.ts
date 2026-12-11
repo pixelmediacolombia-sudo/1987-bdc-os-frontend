@@ -24,6 +24,8 @@ export type DealerConfiguration = {
     }
     metaMessaging: {
       oauthConfigured: boolean
+      simulatorEnabled: boolean
+      connectionState: 'active' | 'simulated' | 'disabled'
       status: 'healthy' | 'degraded' | 'revoked' | 'unknown' | 'not_connected'
       pageId: string | null
       instagramBusinessId: string | null

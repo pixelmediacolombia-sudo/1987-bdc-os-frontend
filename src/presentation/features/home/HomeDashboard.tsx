@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { HomeDashboardData } from '../../../domain/opportunity/opportunity'
 import { appServices } from '../../../core/container'
 import Icon from '../../components/Icon'
+import { formatCurrencyCents } from '../../formatting/currency'
 import type { IconName } from '../../app/navigation'
 import { formatCurrentDate } from '../../app/current-date'
 
@@ -18,7 +19,7 @@ const relativeTime = (value: string) => {
   return days === 1 ? 'ayer' : `hace ${days} días`
 }
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'CO'
-const currency = (cents: string) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Number(cents || 0) / 100)
+const currency = (cents: string, code: string) => formatCurrencyCents(cents, { currency: code, locale: 'es-CO' })
 const channelName = (channel: string) => ({ whatsapp: 'WhatsApp', messenger: 'Messenger', facebook: 'Facebook', instagram: 'Instagram' }[channel.toLowerCase()] ?? channel)
 
 export default function HomeDashboard({ search, onNavigate }: Props) {
@@ -31,7 +32,7 @@ export default function HomeDashboard({ search, onNavigate }: Props) {
     setLoading(true); setError('')
     try {
       const dealers = await appServices.opportunities.listDealers()
-      if (!dealers.length) { setData({ metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineValueCents: '0' }, attention: [], activities: [] }); return }
+      if (!dealers.length) { setData({ metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineByCurrency: [] }, attention: [], activities: [] }); return }
       const result = await appServices.opportunities.dashboard(dealers[0].id)
       setData(result)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar la información del dealer.') }
@@ -54,7 +55,7 @@ export default function HomeDashboard({ search, onNavigate }: Props) {
       <article className="metric metric-feature"><div className="metric-top"><span className="metric-icon dark"><Icon name="inbox" size={16} /></span><span>sin leer</span></div><div className="metric-number"><strong>{loading ? '—' : metrics?.unreadConversations ?? 0}</strong><span>Conversaciones pendientes</span></div><div className="metric-foot">Conversaciones del dealer</div></article>
       <article className="metric"><div className="metric-top"><span className="metric-icon"><Icon name="users" size={16} /></span><span>este mes</span></div><strong className="small-number">{loading ? '—' : metrics?.newContacts ?? 0}</strong><b className="metric-title">Nuevos contactos</b><small>Contactos creados este mes</small></article>
       <article className="metric"><div className="metric-top"><span className="metric-icon"><Icon name="target" size={16} /></span><span>en curso</span></div><strong className="small-number">{loading ? '—' : metrics?.activeOpportunities ?? 0}</strong><b className="metric-title">Oportunidades activas</b><small>Etapas nuevo, en proceso y cierre</small></article>
-      <article className="metric pipeline-metric"><div className="metric-top"><span className="metric-icon"><Icon name="pipeline" size={16} /></span><span>pipeline activo</span></div><div className="potential"><strong>{loading ? '—' : currency(metrics?.pipelineValueCents ?? '0')}</strong><span>valor potencial</span></div><div className="stage-track"><i /><i /><i /></div><div className="stage-labels"><span>Nuevo</span><span>En proceso</span><span>Cierre</span></div></article>
+      <article className="metric pipeline-metric"><div className="metric-top"><span className="metric-icon"><Icon name="pipeline" size={16} /></span><span>pipeline activo</span></div><div className="potential"><strong>{loading ? '—' : (metrics?.pipelineByCurrency ?? [{ currency: 'COP', amountCents: metrics?.pipelineValueCents ?? '0' }]).map((total) => currency(total.amountCents, total.currency)).join(' · ') || '—'}</strong><span>valor potencial</span></div><div className="stage-track"><i /><i /><i /></div><div className="stage-labels"><span>Nuevo</span><span>En proceso</span><span>Cierre</span></div></article>
     </section>
     <div className="content-grid"><section className="panel queue" aria-labelledby="queue-title"><div className="panel-heading"><div><div className="title-count"><h2 id="queue-title">Necesitan tu atención</h2><b>{loading ? '—' : visible.length}</b></div><p>Conversaciones sin leer del dealer actual</p></div><button className="link-button" onClick={() => onNavigate('Bandeja')}>Ver bandeja <Icon name="arrow" size={14} /></button></div>
       <div className="filter-row"><div className="filters" role="group" aria-label="Filtrar conversaciones">{(['Todo', 'Prioridad'] as const).map((item) => <button key={item} className={filter === item ? 'selected' : ''} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}{item === 'Prioridad' && <i />}</button>)}</div><span className="date-filter"><Icon name="calendar" size={14} /> Pendientes actuales</span></div>

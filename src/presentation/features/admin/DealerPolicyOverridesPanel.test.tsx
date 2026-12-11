@@ -14,6 +14,26 @@ const settings = {
 afterEach(() => { cleanup(); get.mockReset(); preview.mockReset(); save.mockReset() })
 
 describe('DealerPolicyOverridesPanel', () => {
+  it('uses the dealer self-service API when mounted in dealer settings', async () => {
+    get.mockResolvedValue(settings)
+    render(<DealerPolicyOverridesPanel dealerId="dealer-1" access="dealer" />)
+
+    await screen.findByText('Valores del dealer')
+    expect(get).toHaveBeenCalledWith('dealer-1', 'dealer')
+  })
+
+  it('renders the policy editor in English for an English dealer', async () => {
+    get.mockResolvedValue(settings)
+    render(<DealerPolicyOverridesPanel dealerId="dealer-1" access="dealer" language="en" />)
+
+    await screen.findByText('Dealer values')
+    expect(screen.getByText('Down payment by vehicle')).toBeTruthy()
+    expect(screen.getByText('Sedan')).toBeTruthy()
+    expect(screen.getByText('Quiet hours')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Review changes' })).toBeTruthy()
+    expect(screen.queryByText('Enganche por vehículo')).toBeNull()
+  })
+
   it('requires a preview before saving and saves only the preview token', async () => {
     get.mockResolvedValue(settings)
     preview.mockResolvedValue({ previewId: 'preview-1', expectedVersion: 0, baseline: settings.baseline, proposed: { ...settings.baseline, vehicleDownPayments: { ...settings.baseline.vehicleDownPayments, sedan: { min: 2500, target: 3000 }, other: [{ name: 'Camión', min: 5000, target: null }] } }, overrides: { vehicleDownPayments: { sedan: { min: 2500 }, other: [{ name: 'Camión', min: 5000 }] } } })
@@ -31,7 +51,7 @@ describe('DealerPolicyOverridesPanel', () => {
     expect(screen.getByRole('button', { name: 'Guardar versión' })).toHaveProperty('disabled', false)
     expect(screen.getByText('Camión')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar versión' }))
-    await waitFor(() => expect(save).toHaveBeenCalledWith('dealer-1', 'preview-1'))
-    expect(preview).toHaveBeenCalledWith('dealer-1', { vehicleDownPayments: { sedan: { min: 2500 }, other: [{ name: 'Camión', min: 5000 }] } })
+    await waitFor(() => expect(save).toHaveBeenCalledWith('dealer-1', 'preview-1', 'admin'))
+    expect(preview).toHaveBeenCalledWith('dealer-1', { vehicleDownPayments: { sedan: { min: 2500 }, other: [{ name: 'Camión', min: 5000 }] } }, 'admin')
   })
 })

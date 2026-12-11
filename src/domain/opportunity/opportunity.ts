@@ -9,6 +9,7 @@ export type Opportunity = {
   contactName: string
   contactPhone: string | null
   amountCents: string
+  currency?: string
   stage: OpportunityStage
   assignedUserId: string | null
   assignedUserName: string | null
@@ -43,7 +44,8 @@ export type HomeDashboardData = {
     unreadConversations: number
     newContacts: number
     activeOpportunities: number
-    pipelineValueCents: string
+    pipelineValueCents?: string
+    pipelineByCurrency?: Array<{ currency: string; amountCents: string }>
   }
   attention: Array<{
     id: string

@@ -367,3 +367,43 @@
 @media(max-width:560px){.dealer-policy-compare{grid-template-columns:1fr}.dealer-policy-version span:last-child{width:100%;margin-left:0}}
 .dealer-policy-vehicle-ranges{gap:9px!important}.dealer-policy-vehicle-row{display:grid;gap:6px;padding:9px 0;border-top:1px solid #f0efeb}.dealer-policy-vehicle-row>strong{color:#47463f;font-size:9px}.dealer-policy-other-heading{display:grid;gap:3px;margin-top:3px;padding:10px 0 2px;border-top:1px solid #e9e9e4}.dealer-policy-other-heading strong{color:#47463f;font-size:10px}.dealer-policy-other-heading span{color:#92928b;font-size:9px;line-height:1.4}.dealer-policy-other{display:grid;gap:8px;padding:10px;border:1px solid #ece7df;border-radius:8px;background:#fcfbf9}.dealer-policy-other-title{display:flex;align-items:center;justify-content:space-between;color:#57412b;font-size:9px;font-weight:700}.dealer-policy-category-name{display:grid;gap:4px;color:#787870;font-size:9px;font-weight:600}.dealer-policy-category-name input{width:100%;min-height:34px;padding:0 9px;border:1px solid #e3e1db;border-radius:7px;background:#fff;color:#383832;font:500 11px 'Segoe UI',sans-serif}.dealer-policy-category-name input:focus{outline:2px solid #c7a77e;outline-offset:1px}.dealer-policy-add-other{justify-self:start!important;padding:3px 0!important;font-weight:700}.dealer-policy-add-other:disabled{opacity:.45;cursor:not-allowed}.dealer-policy-range-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dealer-policy-range-preview>div{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid #eee9df;border-radius:7px;background:#fff}.dealer-policy-range-preview span{color:#8a8981;font-size:8px}.dealer-policy-range-preview strong{overflow-wrap:anywhere;color:#302f2b;font-size:10px}.dealer-policy-range-preview small{color:#967452;font-size:8px}
 @media(max-width:560px){.dealer-policy-range-preview{grid-template-columns:1fr}}
+.admin-meta-simulator{display:grid;gap:17px;padding:20px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--shadow)}
+.configuration-sidebar{display:grid;gap:12px;margin-top:2px}
+.configuration-back{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:10px;width:100%;min-height:43px;padding:8px 10px;border:1px solid #dfdfda;border-radius:8px;background:#fff;color:var(--ink,#171717);text-align:left;cursor:pointer}
+.configuration-back span{display:grid;gap:2px}
+.configuration-back strong{font-size:11px}
+.configuration-back small{color:var(--muted);font-size:9px}
+.configuration-sidebar nav{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
+.configuration-sidebar nav>p{margin:4px 8px 5px;color:var(--muted);font-size:9px;font-weight:650;letter-spacing:.08em}
+.configuration-nav-item{display:grid;grid-template-columns:18px minmax(0,1fr) 13px;align-items:center;gap:9px;min-height:43px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);text-align:left;font:inherit;font-size:11px;cursor:pointer}
+.configuration-nav-item.is-active{border-color:var(--line);background:#f7f7f5;color:var(--ink);font-weight:650}
+.configuration-nav-item>svg:last-child{opacity:.45}
+.admin-config-section-inner{display:grid;gap:13px}
+.admin-config-section-heading{padding:2px 2px 4px}
+.admin-config-section-heading .eyebrow{margin:0 0 4px;font-size:9px}
+.admin-config-section-heading h2{margin:0 0 5px;font-size:17px}
+.admin-config-section-heading p:last-child{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.admin-global-config-dealers{min-height:200px;padding:18px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--shadow)}
+.admin-meta-simulator>header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.admin-meta-simulator h2{margin:0 0 6px;font-size:16px}
+.admin-meta-simulator header p:last-child{max-width:700px;margin:0;color:var(--muted);font-size:11px;line-height:1.55}
+.meta-simulator-mode{padding:5px 8px;border:1px solid #cde6d5;border-radius:999px;background:#effaf2;color:#27683a;font-size:9px;font-weight:700;letter-spacing:.08em}
+.meta-simulator-safety{display:grid;gap:4px;padding:11px 13px;border:1px solid #eadfbe;border-radius:8px;background:#fffaf0;font-size:11px}
+.meta-simulator-safety span{color:var(--muted);line-height:1.5}
+.meta-simulator-form{display:grid;grid-template-columns:1fr 1.5fr;gap:13px}
+.meta-simulator-form label{display:grid;gap:6px;color:#55554f;font-size:10px;font-weight:600}
+.meta-simulator-form input{min-width:0;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text);font:inherit;font-weight:400}
+.meta-simulator-scopes{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px}
+.meta-simulator-scopes legend{padding:0 5px;color:#55554f;font-size:10px;font-weight:600}
+.meta-simulator-scopes label{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:7px;font-size:10px}
+.meta-simulator-scopes code{color:var(--muted);font-size:9px}
+.meta-simulator-actions{display:flex;gap:9px}
+.meta-simulator-results{padding:13px;border:1px solid var(--line);border-radius:8px;background:#fbfbfa;font-size:10px}
+.meta-simulator-results h3,.meta-simulator-results h4{margin:0 0 6px;font-size:12px;text-transform:capitalize}
+.meta-simulator-results p{margin:4px 0;color:var(--muted);line-height:1.5}
+.meta-simulator-results ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0;padding:0;list-style:none}
+.meta-simulator-results li{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;text-transform:capitalize}
+.meta-simulator-results li strong{color:#27683a}
+.meta-simulator-results li small{grid-column:1/-1;color:var(--muted)}
+@media(max-width:700px){.meta-simulator-form,.meta-simulator-scopes,.meta-simulator-results ul{grid-template-columns:1fr}.meta-simulator-actions{flex-wrap:wrap}.admin-meta-simulator{padding:15px}}
+.admin-config-status.active{background:#edf5ed;color:#3d714a}.admin-config-status.simulated{background:#fff2df;color:#94652d}.admin-config-status.disabled{background:#f1f1ee;color:#6d6d66}.admin-meta-state-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.admin-meta-state-actions .secondary{min-height:30px;padding:0 8px;font-size:9px}

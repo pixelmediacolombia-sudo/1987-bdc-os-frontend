@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import LoginScreen from '../features/auth/LoginScreen'
 import AdminDealerManager from '../features/admin/AdminDealerManager'
 import { AdminOverview, DealerDirectory, DealerDetails } from '../features/admin/AdminWorkspace'
@@ -11,7 +11,7 @@ import ContactsView from '../features/contacts/ContactsView'
 import InboxView from '../features/inbox/InboxView'
 import AppShell from '../layouts/AppShell'
 import Icon from '../components/Icon'
-import { navigationFor, sectionTitles, type Section } from './navigation'
+import { navigationFor, sectionTitles, type ConfigurationSection, type Section } from './navigation'
 import { appServices } from '../../core/container'
 import { filterDealers, type CreateDealerInput, type Dealer, type DealerStatus } from '../../domain/dealer/dealer'
 import type { AuthUser } from '../../domain/auth/auth-user'
@@ -25,10 +25,13 @@ import AutomationWorkflowsView from '../features/automations/AutomationWorkflows
 import TasksView from '../features/tasks/TasksView'
 import ConversationAgentsView from '../features/conversation-agents/ConversationAgentsView'
 import ReportsView from '../features/reports/ReportsView'
+import DealerSettingsView from '../features/dealer-settings/DealerSettingsView'
+import type { Language } from '../i18n/strings'
 
 type DealerEntry = Dealer
 
 const ACTIVE_SECTION_KEY = 'bdc-os:active-section:'
+const CONFIGURATION_SECTION_KEY = 'bdc-os:configuration-section:'
 
 function defaultSectionFor(user: AuthUser): Section {
   return user.accountType === 'admin' ? 'Resumen' : 'Inicio'
@@ -43,12 +46,27 @@ function activeSectionFor(user: AuthUser): Section {
   return fallback
 }
 
+function defaultConfigurationSectionFor(user: AuthUser): ConfigurationSection {
+  return user.accountType === 'admin' ? 'meta' : 'profile'
+}
+
+function configurationSectionFor(user: AuthUser): ConfigurationSection {
+  const allowed: ConfigurationSection[] = user.accountType === 'admin' ? ['meta', 'dealers'] : ['profile', 'preferences', 'policies', 'meta']
+  try {
+    const saved = window.sessionStorage.getItem(`${CONFIGURATION_SECTION_KEY}${user.id}`)
+    if (saved && allowed.includes(saved as ConfigurationSection)) return saved as ConfigurationSection
+  } catch { /* Keep the account-specific default when browser storage is unavailable. */ }
+  return defaultConfigurationSectionFor(user)
+}
+
 function App() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null)
   const authUserRef = useRef<AuthUser | null>(null)
   const [authStatus, setAuthStatus] = useState<'checking' | 'signed-out' | 'signed-in'>('checking')
   const [authError, setAuthError] = useState('')
   const [active, setActive] = useState<Section>('Inicio')
+  const [configurationSection, setConfigurationSection] = useState<ConfigurationSection>('profile')
+  const [returnSection, setReturnSection] = useState<Section>('Inicio')
   const [dealerStatusFilter, setDealerStatusFilter] = useState<'Todos' | DealerStatus>('Todos')
   const [search, setSearch] = useState('')
   const [dealers, setDealers] = useState<DealerEntry[]>([])
@@ -57,6 +75,14 @@ function App() {
   const [adminRetryCount, setAdminRetryCount] = useState(0)
   const [selectedDealer, setSelectedDealer] = useState<DealerEntry | null>(null)
   const [creatingDealer, setCreatingDealer] = useState(false)
+  const [language, setLanguage] = useState<Language>(() => {
+    try { return window.localStorage.getItem('bdc-os:dealer-language') === 'en' ? 'en' : 'es' } catch { return 'es' }
+  })
+  const changeLanguage = useCallback((next: Language) => {
+    setLanguage(next)
+    try { window.localStorage.setItem('bdc-os:dealer-language', next) } catch { /* Keep the current session language when storage is unavailable. */ }
+  }, [])
+  useEffect(() => { document.documentElement.lang = language === 'en' ? 'en' : 'es' }, [language])
   authUserRef.current = authUser
   function retryAdminLoad() {
     setAdminLoading(true)
@@ -67,7 +93,7 @@ function App() {
     let mounted = true
     appServices.auth.getCurrentSession.execute().then((user) => {
       if (!mounted) return
-      if (user) { authUserRef.current = user; setAuthUser(user); setActive(activeSectionFor(user)); setAuthStatus('signed-in') }
+      if (user) { authUserRef.current = user; setAuthUser(user); setActive(activeSectionFor(user)); setReturnSection(defaultSectionFor(user)); setConfigurationSection(configurationSectionFor(user)); setAuthStatus('signed-in') }
       else setAuthStatus('signed-out')
     }).catch(() => {
       if (mounted) { setAuthError('No pudimos conectar con el servicio de acceso. Revisa tu conexión e inténtalo de nuevo.'); setAuthStatus('signed-out') }
@@ -79,6 +105,7 @@ function App() {
       const user = authUserRef.current
       if (!user) return
       try { window.sessionStorage.removeItem(`${ACTIVE_SECTION_KEY}${user.id}`) } catch { /* Ignore unavailable browser storage. */ }
+      try { window.sessionStorage.removeItem(`${CONFIGURATION_SECTION_KEY}${user.id}`) } catch { /* Ignore unavailable browser storage. */ }
       authUserRef.current = null
       setAuthUser(null)
       setAuthStatus('signed-out')
@@ -97,6 +124,12 @@ function App() {
     try { window.sessionStorage.setItem(`${ACTIVE_SECTION_KEY}${authUser.id}`, active) } catch { /* Navigation still works without browser storage. */ }
   }, [authUser, active])
   useEffect(() => {
+    if (!authUser) return
+    const allowed: ConfigurationSection[] = authUser.accountType === 'admin' ? ['meta', 'dealers'] : ['profile', 'preferences', 'policies', 'meta']
+    if (!allowed.includes(configurationSection)) { setConfigurationSection(defaultConfigurationSectionFor(authUser)); return }
+    try { window.sessionStorage.setItem(`${CONFIGURATION_SECTION_KEY}${authUser.id}`, configurationSection) } catch { /* Configuration navigation still works without browser storage. */ }
+  }, [authUser, configurationSection])
+  useEffect(() => {
     if (authUser?.accountType !== 'admin') return
     let mounted = true
     appServices.dealers.list.execute().then((result) => {
@@ -106,6 +139,17 @@ function App() {
     }).finally(() => { if (mounted) setAdminLoading(false) })
     return () => { mounted = false }
   }, [authUser, adminRetryCount])
+  useEffect(() => {
+    if (authUser?.accountType !== 'user') return
+    let mounted = true
+    setLanguage('es')
+    appServices.opportunities.listDealers().then((items) => {
+      const dealerId = items[0]?.id
+      if (!dealerId) return undefined
+      return appServices.dealerProfile.get(dealerId)
+    }).then((profile) => { if (mounted && profile) setLanguage(profile.language) }).catch(() => { /* Keep the Spanish fallback if regional preferences are unavailable. */ })
+    return () => { mounted = false }
+  }, [authUser])
   useEffect(() => {
     if (authUser?.accountType !== 'admin' || adminLoading) return
     const params = new URLSearchParams(window.location.search)
@@ -124,6 +168,8 @@ function App() {
       authUserRef.current = user
       setAuthUser(user)
       setActive(activeSectionFor(user))
+      setReturnSection(defaultSectionFor(user))
+      setConfigurationSection(configurationSectionFor(user))
       setAuthStatus('signed-in')
     } catch (cause) {
       setAuthError(cause instanceof Error ? cause.message : 'No pudimos conectar con el servicio de acceso. Revisa tu conexión e inténtalo de nuevo.')
@@ -133,6 +179,7 @@ function App() {
     const user = authUserRef.current
     if (user) {
       try { window.sessionStorage.removeItem(`${ACTIVE_SECTION_KEY}${user.id}`) } catch { /* Ignore unavailable browser storage. */ }
+      try { window.sessionStorage.removeItem(`${CONFIGURATION_SECTION_KEY}${user.id}`) } catch { /* Ignore unavailable browser storage. */ }
     }
     authUserRef.current = null
     setAuthUser(null)
@@ -147,8 +194,16 @@ function App() {
   if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} onSubmit={signIn} />
   const isAdmin = authUser.accountType === 'admin'
   const nav = navigationFor(authUser.accountType)
-  return <AppShell user={authUser} active={active} navigation={nav} search={search} isAdmin={isAdmin} onNavigate={setActive} onSearch={setSearch} onSignOut={() => void signOut()}>
-        {isAdmin ? (active === 'Resumen' ? <AdminOverview dealers={dealers} loading={adminLoading} error={adminError} onRetry={retryAdminLoad} onCreateDealer={() => setCreatingDealer(true)} onViewAll={() => { setSearch(''); setDealerStatusFilter('Todos'); setActive('Dealers') }} onSelectDealer={setSelectedDealer} /> : active === 'Dealers' ? <DealerDirectory dealers={visibleDealers} total={dealers.length} loading={adminLoading} error={adminError} onRetry={retryAdminLoad} status={dealerStatusFilter} onStatusChange={setDealerStatusFilter} onCreateDealer={() => setCreatingDealer(true)} onSelectDealer={setSelectedDealer} /> : active === 'Usuarios' ? <AdminUserDirectory dealers={dealers} /> : active === 'Actividad' ? <AdminActivity dealers={dealers} /> : active === 'Salud' ? <AdminSystemHealth /> : active === 'Controles' ? <AdminControls /> : active === 'Configuración' ? <AdminGlobalConfiguration dealers={filterDealers(dealers, { status: 'Todos', query: search })} loading={adminLoading} error={adminError} search={search} onRetry={retryAdminLoad} onSelectDealer={setSelectedDealer} /> : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">ADMINISTRACIÓN HGS CRM</p><h1>{sectionTitles[active]}</h1><p>Esta vista se habilitará al conectar los servicios de administración del backend.</p><div><small>Alcance</small><strong>Preferencias generales y controles globales.</strong><span>Los datos de esta sección aún no están conectados.</span></div><button className="secondary" onClick={() => setActive('Resumen')}>Volver al resumen</button></section>) : active === 'Inicio' ? <HomeDashboard search={search} onNavigate={setActive} /> : active === 'Bandeja' ? <InboxView search={search} onSearch={setSearch} /> : active === 'Contactos' ? <ContactsView search={search} /> : active === 'Oportunidades' ? <OpportunitiesView search={search} /> : active === 'Tareas' ? <TasksView search={search} /> : active === 'Calendario' ? <CalendarView search={search} /> : active === 'Automatizaciones' ? <AutomationWorkflowsView search={search} /> : active === 'Asistentes' ? <ConversationAgentsView /> : active === 'Reportes' ? <ReportsView /> : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">HGS CRM · PRIMERA ENTREGA</p><h1>{sectionTitles[active]}</h1><p>Esta sección se construirá por etapas, según los requerimientos de cada flujo y su contrato con el backend.</p><div><small>Siguiente paso</small><strong>Definir la vista, permisos y datos de {active.toLocaleLowerCase('es')}.</strong><span>Los endpoints y accesos de esta sección aún no están conectados.</span></div><button className="secondary" onClick={() => setActive('Inicio')}>Volver al inicio</button></section>}
+  function navigate(section: Section) {
+    if (section === 'Configuración' && active !== 'Configuración') {
+      setReturnSection(active)
+    }
+    if (section !== active) setSearch('')
+    setActive(section)
+  }
+  function backFromConfiguration() { setSearch(''); setActive(nav.some((item) => item.name === returnSection) ? returnSection : isAdmin ? 'Resumen' : 'Inicio') }
+  return <AppShell user={authUser} active={active} configurationSection={configurationSection} onConfigurationSectionChange={setConfigurationSection} onConfigurationBack={backFromConfiguration} navigation={nav} search={search} isAdmin={isAdmin} language={language} onNavigate={navigate} onSearch={setSearch} onSignOut={() => void signOut()}>
+        {isAdmin ? (active === 'Resumen' ? <AdminOverview dealers={dealers} loading={adminLoading} error={adminError} onRetry={retryAdminLoad} onCreateDealer={() => setCreatingDealer(true)} onViewAll={() => { setSearch(''); setDealerStatusFilter('Todos'); setActive('Dealers') }} onSelectDealer={setSelectedDealer} /> : active === 'Dealers' ? <DealerDirectory dealers={visibleDealers} total={dealers.length} loading={adminLoading} error={adminError} onRetry={retryAdminLoad} status={dealerStatusFilter} onStatusChange={setDealerStatusFilter} onCreateDealer={() => setCreatingDealer(true)} onSelectDealer={setSelectedDealer} /> : active === 'Usuarios' ? <AdminUserDirectory dealers={dealers} /> : active === 'Actividad' ? <AdminActivity dealers={dealers} /> : active === 'Salud' ? <AdminSystemHealth /> : active === 'Controles' ? <AdminControls /> : active === 'Configuración' ? <AdminGlobalConfiguration section={configurationSection} dealers={filterDealers(dealers, { status: 'Todos', query: search })} loading={adminLoading} error={adminError} search={search} onRetry={retryAdminLoad} onSelectDealer={setSelectedDealer} /> : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">ADMINISTRACIÓN HGS CRM</p><h1>{sectionTitles[active]}</h1><p>Esta vista se habilitará al conectar los servicios de administración del backend.</p><div><small>Alcance</small><strong>Preferencias generales y controles globales.</strong><span>Los datos de esta sección aún no están conectados.</span></div><button className="secondary" onClick={() => setActive('Resumen')}>Volver al resumen</button></section>) : active === 'Inicio' ? <HomeDashboard search={search} onNavigate={navigate} /> : active === 'Bandeja' ? <InboxView search={search} onSearch={setSearch} /> : active === 'Contactos' ? <ContactsView search={search} /> : active === 'Oportunidades' ? <OpportunitiesView search={search} /> : active === 'Tareas' ? <TasksView search={search} /> : active === 'Calendario' ? <CalendarView search={search} /> : active === 'Automatizaciones' ? <AutomationWorkflowsView search={search} /> : active === 'Asistentes' ? <ConversationAgentsView /> : active === 'Reportes' ? <ReportsView /> : active === 'Configuración' ? <DealerSettingsView language={language} onLanguageChange={changeLanguage} section={configurationSection === 'preferences' || configurationSection === 'meta' || configurationSection === 'policies' ? configurationSection : 'profile'} /> : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">HGS CRM · PRIMERA ENTREGA</p><h1>{sectionTitles[active]}</h1><p>Esta sección se construirá por etapas, según los requerimientos de cada flujo y su contrato con el backend.</p><div><small>Siguiente paso</small><strong>Definir la vista, permisos y datos de {active.toLocaleLowerCase('es')}.</strong><span>Los endpoints y accesos de esta sección aún no están conectados.</span></div><button className="secondary" onClick={() => navigate('Inicio')}>Volver al inicio</button></section>}
     {isAdmin && creatingDealer && <AdminDealerManager onClose={() => setCreatingDealer(false)} onCreate={(input: CreateDealerInput) => appServices.dealers.createWithInvitation.execute(input)} onCreated={({ dealer }) => setDealers((items) => [dealer, ...items])} />}
     {isAdmin && selectedDealer && <DealerDetails dealer={selectedDealer} onClose={() => setSelectedDealer(null)} onInviteMember={(displayName, email) => appServices.dealers.inviteMember.execute({ dealerId: selectedDealer.id, displayName, email })} onInvited={() => { setSelectedDealer((dealer) => dealer ? { ...dealer, pendingInvitations: dealer.pendingInvitations + 1 } : dealer); retryAdminLoad() }} onRename={async (name) => { await appServices.dealers.rename.execute(selectedDealer.id, name); const updated = { ...selectedDealer, name, initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD' }; setDealers((items) => items.map((dealer) => dealer.id === updated.id ? updated : dealer)); setSelectedDealer(updated) }} onDelete={async (dealerId) => { await appServices.dealers.delete.execute(dealerId); setDealers((items) => items.filter((dealer) => dealer.id !== dealerId)); setSelectedDealer(null) }} />}
   </AppShell>
