@@ -69,6 +69,12 @@ export const appServices = {
     get: (dealerId: string) => dealerProfileRepository.get(dealerId),
     save: (dealerId: string, profile: import('../domain/dealer/dealer-profile').DealerProfileUpdate) => dealerProfileRepository.save(dealerId, profile),
   },
+  apiTokens: {
+    list: (dealerId: string) => http.get<{ tokens: import('../domain/api-token/access-token').ApiAccessToken[] }>(`/auth/api-tokens?dealerId=${encodeURIComponent(dealerId)}`),
+    create: (input: { dealerId: string; name: string; scopes: import('../domain/api-token/access-token').ApiTokenScope[]; expiresInDays: 30 | 90 | 365 }) => http.post<import('../domain/api-token/access-token').ApiAccessTokenCreated>('/auth/api-tokens', input),
+    rotate: (dealerId: string, tokenId: string) => http.post<import('../domain/api-token/access-token').ApiAccessTokenCreated>(`/auth/api-tokens/${encodeURIComponent(tokenId)}/rotate?dealerId=${encodeURIComponent(dealerId)}`, {}),
+    revoke: (dealerId: string, tokenId: string) => http.delete<void>(`/auth/api-tokens/${encodeURIComponent(tokenId)}?dealerId=${encodeURIComponent(dealerId)}`),
+  },
   dealerPolicy: {
     get: (dealerId: string, access: 'admin' | 'dealer' = 'admin') => dealerPolicyRepository.get(dealerId, access),
     preview: (dealerId: string, overrides: import('../domain/dealer/dealer-policy').DealerPolicyOverrides, access: 'admin' | 'dealer' = 'admin') => dealerPolicyRepository.preview(dealerId, overrides, access),

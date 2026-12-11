@@ -5,15 +5,16 @@ import type { DealerLanguage, DealerProfile, DealerProfileUpdate } from '../../.
 import type { Language } from '../../i18n/strings'
 import Icon from '../../components/Icon'
 import { DealerPolicyOverridesPanel } from '../admin/DealerPolicyOverridesPanel'
+import ApiTokensPanel from './ApiTokensPanel'
 import './dealer-settings.css'
 
 type Props = { language: Language; onLanguageChange: (language: Language) => void; section?: SettingsSection }
-type SettingsSection = 'profile' | 'preferences' | 'policies' | 'meta'
+type SettingsSection = 'profile' | 'preferences' | 'policies' | 'meta' | 'tokens'
 type Copy = {
   title: string; description: string; dealer: string; profile: string; profileHint: string; contactEmail: string; phone: string
   address: string; country: string; timezone: string; website: string; preferences: string; currency: string; language: string
   spanish: string; english: string; save: string; saving: string; saved: string; loadError: string; saveError: string
-  selectDealer: string; noDealers: string; meta: string; metaHint: string
+  noDealers: string; meta: string; metaHint: string
   metaActive: string; metaSimulated: string; metaDisabled: string; metaActiveHint: string; metaSimulatedHint: string; metaDisabledHint: string
   currencyHint: string; preview: string; previewLanguage: string
 }
@@ -26,7 +27,7 @@ const copy: Record<Language, Copy> = {
     timezone: 'Zona horaria', website: 'Sitio web', preferences: 'Preferencias regionales', currency: 'Moneda del dealer',
     language: 'Idioma de la interfaz', spanish: 'Español', english: 'English', save: 'Guardar cambios', saving: 'Guardando…',
     saved: 'Cambios guardados.', loadError: 'No pudimos cargar esta configuración.', saveError: 'No pudimos guardar los cambios.',
-    selectDealer: 'Selecciona un dealer', noDealers: 'Tu cuenta no tiene un dealer asignado.', meta: 'Conexión con Meta',
+    noDealers: 'Tu cuenta no tiene un dealer asignado.', meta: 'Conexión con Meta',
     metaHint: 'La aplicación de Meta la configura el administrador de HGS CRM. Aquí podrás consultar la conexión de tu dealer.',
     metaActive: 'Activada', metaSimulated: 'Simulada', metaDisabled: 'Desactivada',
     metaActiveHint: 'La conexión de este dealer está activa y la administra HGS CRM.',
@@ -42,7 +43,7 @@ const copy: Record<Language, Copy> = {
     timezone: 'Time zone', website: 'Website', preferences: 'Regional preferences', currency: 'Dealer currency',
     language: 'Interface language', spanish: 'Español', english: 'English', save: 'Save changes', saving: 'Saving…',
     saved: 'Changes saved.', loadError: 'We could not load these settings.', saveError: 'We could not save your changes.',
-    selectDealer: 'Select a dealer', noDealers: 'Your account is not assigned to a dealer.', meta: 'Meta connection',
+    noDealers: 'Your account is not assigned to a dealer.', meta: 'Meta connection',
     metaHint: 'The HGS CRM administrator configures the Meta app. Dealer connection details will appear here.',
     metaActive: 'Active', metaSimulated: 'Simulated', metaDisabled: 'Disabled',
     metaActiveHint: 'This dealer connection is active and managed by HGS CRM.',
@@ -125,9 +126,6 @@ export default function DealerSettingsView({ language, onLanguageChange, section
   return <section className="dealer-settings">
     <header className="dealer-settings-heading">
       <div><p className="eyebrow">HGS CRM</p><h1>{t.title}</h1><p>{t.description}</p></div>
-      <label className="dealer-settings-dealer">{t.dealer}<select value={dealerId} onChange={(event) => setDealerId(event.target.value)} aria-label={t.dealer}>
-        {dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name || t.dealer}</option>)}
-      </select></label>
     </header>
 
     {error && <p className="dealer-settings-message is-error" role="alert">{error}</p>}
@@ -171,6 +169,7 @@ export default function DealerSettingsView({ language, onLanguageChange, section
           <div className={`dealer-settings-meta-status is-${metaStatus.key}`} role="status" aria-label={`${t.meta}: ${metaStatus.label}`}><i /><div><strong>{metaStatus.label}</strong><span>{metaStatus.hint}</span></div></div>
         </section>}
         {section === 'policies' && <DealerPolicyOverridesPanel dealerId={dealerId} access="dealer" language={language} />}
+        {section === 'tokens' && <ApiTokensPanel dealerId={dealerId} language={language} />}
       </div>}
   </section>
 }

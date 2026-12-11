@@ -16,13 +16,14 @@ type AppShellProps = {
   search: string
   isAdmin: boolean
   language: Language
+  workspaceName?: string
   children: ReactNode
   onNavigate: (section: Section) => void
   onSearch: (value: string) => void
   onSignOut: () => void
 }
 
-export default function AppShell({ user, active, configurationSection, onConfigurationSectionChange, onConfigurationBack, navigation, search, isAdmin, language, children, onNavigate, onSearch, onSignOut }: AppShellProps) {
+export default function AppShell({ user, active, configurationSection, onConfigurationSectionChange, onConfigurationBack, navigation, search, isAdmin, language, workspaceName, children, onNavigate, onSearch, onSignOut }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const userInitials = user.displayName.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD'
   const text = shellText(language)
@@ -30,9 +31,11 @@ export default function AppShell({ user, active, configurationSection, onConfigu
   const groupLabel = (group: string) => group === 'Trabajo' ? text.work : group === 'Gestión' ? text.management : group === 'Administración' ? text.administration : group === 'Plataforma' ? text.platform : group
   const searchPlaceholder = isAdmin ? text.globalSearch : active === 'Bandeja' ? text.conversationsSearch : active === 'Contactos' ? text.contactsSearch : text.search
   const inConfiguration = active === 'Configuración'
-  const configurationItems: { id: ConfigurationSection; label: string; icon: 'settings' | 'users' | 'clock' | 'checklist' }[] = isAdmin
+  const workspaceLabel = isAdmin ? 'HGS CRM' : workspaceName || text.workspace
+  const workspaceInitials = isAdmin ? 'HGS' : workspaceName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD'
+  const configurationItems: { id: ConfigurationSection; label: string; icon: 'settings' | 'users' | 'clock' | 'checklist' | 'mail-check' }[] = isAdmin
     ? [{ id: 'meta', label: 'Meta API', icon: 'settings' }, { id: 'dealers', label: language === 'en' ? 'Dealers' : 'Dealers', icon: 'users' }]
-    : [{ id: 'profile', label: language === 'en' ? 'Business profile' : 'Perfil comercial', icon: 'users' }, { id: 'preferences', label: language === 'en' ? 'Regional preferences' : 'Preferencias regionales', icon: 'clock' }, { id: 'policies', label: language === 'en' ? 'Dealer policies' : 'Políticas del dealer', icon: 'checklist' }, { id: 'meta', label: language === 'en' ? 'Meta connection' : 'Conexión con Meta', icon: 'settings' }]
+    : [{ id: 'profile', label: language === 'en' ? 'Business profile' : 'Perfil comercial', icon: 'users' }, { id: 'preferences', label: language === 'en' ? 'Regional preferences' : 'Preferencias regionales', icon: 'clock' }, { id: 'policies', label: language === 'en' ? 'Dealer policies' : 'Políticas del dealer', icon: 'checklist' }, { id: 'meta', label: language === 'en' ? 'Meta connection' : 'Conexión con Meta', icon: 'settings' }, { id: 'tokens', label: language === 'en' ? 'API integration' : 'Integración API', icon: 'mail-check' }]
 
   function navigate(section: Section) {
     if (section !== active) onSearch('')
@@ -44,7 +47,7 @@ export default function AppShell({ user, active, configurationSection, onConfigu
     {mobileNavOpen && <button className="scrim" aria-label="Cerrar navegación" onClick={() => setMobileNavOpen(false)} />}
     <aside className={`sidebar ${mobileNavOpen ? 'sidebar--open' : ''}`}>
       <a href="#inicio" className="brand" onClick={(event) => { event.preventDefault(); navigate(isAdmin ? 'Resumen' : 'Inicio') }} aria-label="HGS CRM, inicio"><img src="/hgs-crm.png" alt="HGS CRM" /></a>
-      <div className="workspace"><span className="workspace-mark">19</span><span><strong>{isAdmin ? 'HGS CRM' : '1987 Marketing'}</strong><small>{isAdmin ? text.administration : text.workspace}</small></span><Icon name="chevron" size={15} /></div>
+      <div className="workspace" title={workspaceLabel}><span className="workspace-mark">{workspaceInitials}</span><span><strong>{workspaceLabel}</strong><small>{isAdmin ? text.administration : text.workspace}</small></span></div>
       {inConfiguration ? <div className="configuration-sidebar"><button type="button" className="configuration-back" onClick={() => { onConfigurationBack(); setMobileNavOpen(false) }}><Icon name="arrow-left" size={17} /><span><strong>{language === 'en' ? 'Back' : 'Atrás'}</strong><small>{language === 'en' ? 'Main menu' : 'Menú principal'}</small></span></button><nav aria-label={language === 'en' ? 'Settings sections' : 'Secciones de configuración'}><p>{language === 'en' ? 'SETTINGS' : 'CONFIGURACIÓN'}</p>{configurationItems.map((item) => <button key={item.id} className={`configuration-nav-item ${configurationSection === item.id ? 'is-active' : ''}`} aria-current={configurationSection === item.id ? 'page' : undefined} onClick={() => { onConfigurationSectionChange(item.id); setMobileNavOpen(false) }}><Icon name={item.icon} size={17} /><span>{item.label}</span><Icon name="arrow" size={13} /></button>)}</nav></div> : <nav aria-label={language === 'en' ? 'Main navigation' : 'Navegación principal'}>{[...new Set(navigation.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><p>{groupLabel(group)}</p>{navigation.filter((item) => item.group === group).map((item) => <button key={item.name} className={`nav-item ${active === item.name ? 'is-active' : ''}`} aria-current={active === item.name ? 'page' : undefined} onClick={() => navigate(item.name)}><Icon name={item.icon} /><span>{sectionLabel(item.name, language)}</span></button>)}</div>)}</nav>}
       <div className="sidebar-bottom"><div className="team-line"><span className="team-faces"><i>{userInitials}</i><i>+</i></span><span><strong>{isAdmin ? 'Operación HGS CRM' : language === 'en' ? 'Sales team' : 'Equipo comercial'}</strong><small>{isAdmin ? (language === 'en' ? 'All dealers' : 'Todos los dealers') : text.workspace}</small></span><Icon name="dots" size={16} /></div><button className="profile" onClick={onSignOut} aria-label={language === 'en' ? 'Sign out' : 'Cerrar sesión'}><i>{userInitials}</i><span><strong>{user.displayName}</strong><small>{isAdmin ? text.globalAdmin : text.dealerUser}</small></span><span className="logout-label">{text.signOut}</span></button></div>
     </aside>

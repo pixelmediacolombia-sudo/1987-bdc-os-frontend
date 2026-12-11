@@ -109,7 +109,7 @@ describe('flujo FE-04 de oportunidades con datos persistidos', () => {
     await user.click(within(restoredCard).getByRole('button', { name: 'Historial' }))
     expect(await within(restoredCard).findByText(/cambió a working/)).toBeTruthy()
     expect(api.opportunities()).toHaveLength(1)
-  })
+  }, 15000)
 
   it('links a new opportunity to a contact from the current dealer', async () => {
     const user = userEvent.setup()

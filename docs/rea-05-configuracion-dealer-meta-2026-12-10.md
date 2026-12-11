@@ -2,7 +2,7 @@
 
 **Fecha:** 10 de diciembre de 2026  
 **Entorno:** investigación local y lectura de referencia en Chrome.  
-**Estado:** inventario completado; CFG-01 queda pendiente de implementación local.  
+**Estado:** Este documento conserva la revisión de línea base del 2026-12-10. A 2026-12-11, CFG-01-E cerró su ciclo local y CFG-01-F tiene la interfaz implementada; siguen pendientes la auditoría de rechazos y la regresión consolidada CFG-01-G.  
 **Dirección vigente:** HGS CRM se conectará directamente con Meta. GHL no es dependencia ni destino de integración.
 
 ## Alcance y límites de la revisión
@@ -89,7 +89,15 @@ La configuración comercial puede mostrar la zona horaria predeterminada del dea
 | **CFG-01-B · Permisos y API** | Contrato backend dealer-scoped para lectura/actualización del perfil, acceso a secretos y auditoría; definir acciones de administrador vs. asesor y alcance de datos por token. | CFG-01-A; identidad/memberships actuales; decisión de roles mínimos. | Solo usuarios autorizados de ese dealer escriben; se rechaza acceso cross-tenant; permiso efectivo no excede rol ni dealer; auditoría sin valores secretos. El nombre Admin existente no se rompe. |
 | **CFG-01-C · Configurar Meta API local** | Verificar la configuración de aplicación Meta (App ID/secret, callback y scopes) del entorno sin exponer secretos; implementar simulador OAuth/Graph solo-loopback. | CFG-01-B; cliente OAuth y repositorio Meta actuales. | Simulador cubre authorization URL, callback, canje de token, listado/selección de activos, respuesta de error y guard de red. Funciona con credenciales/IDs sintéticos y explica si la configuración de entorno falta. Sin llamadas Meta reales. |
 | **CFG-01-D · Conexión Meta administrada** | UI de administración para conectar/administrar activos Meta por dealer. La vista dealer es de solo lectura y muestra Activada, Simulada o Desactivada. | CFG-01-C. | Dos dealers mantienen conexiones sintéticas aisladas; se prueban los tres estados visibles, permisos, cancelación, ambigüedad, revocación, cifrado y ausencia de acciones de conexión para usuarios dealer. Toda llamada del simulador queda en loopback. |
-| **CFG-01-E · Access token por asesor** | HGS CRM emite tokens de acceso para clientes API, ligados a la cuenta del asesor y con scopes explícitos por token. | CFG-01-A/B; matriz de operaciones/scopes y consumidores aprobada. | Token sintético distinto por asesor/integración, ligado a un dealer permitido; cada petición comprueba cuenta activa, membership, dealer, scopes y estado de revocación. Muestra única, hash en reposo, vencimiento, rotación, límites de uso y auditoría sin valor secreto. Scopes de alto impacto se excluyen por defecto. No se confunde con sesión web ni token Meta. |
+| **CFG-01-E · Access token por asesor** | HGS CRM emite tokens de acceso para clientes API, ligados a la cuenta del asesor y con scopes explícitos por token. | CFG-01-A/B; matriz inicial de solo lectura. | Token sintético distinto por asesor/integración, ligado a un dealer permitido; cada petición comprueba cuenta activa, membership, dealer, scopes y estado de revocación. Muestra única, hash en reposo, vencimiento, rotación, límites de uso y auditoría sin valor secreto. Scopes de alto impacto se excluyen por defecto. No se confunde con sesión web ni token Meta. |
+
+### Primer corte local de CFG-01-E (2026-12-11)
+
+Este bloque conserva el estado inicial de la implementación. Quedó superado por el cierre local posterior de CFG-01-E y por la UI CFG-01-F; el avance vigente está resumido en `docs/backlog-rea-distribucion.md`. La auditoría de solicitudes rechazadas y la regresión consolidada CFG-01-G siguen pendientes.
+
+CFG-01-E tiene una primera rebanada de backend: administración de tokens propios bajo sesión web en `/auth/api-tokens` (crear, listar y revocar), y `GET /api/v1/contacts` con bearer. El secreto aleatorio solo se devuelve al crear; PostgreSQL conserva su SHA-256, prefijo, asesor, dealer, `contacts:read`, fechas y estado. El token queda ligado a un único dealer; cada uso comprueba cuenta activa, membership vigente, dealer activo, scope y vencimiento/revocación. El token de API nunca se acepta como cookie de sesión.
+
+El único scope habilitado en esta etapa es `contacts:read`, se debe seleccionar explícitamente y vence a los 30, 90 o 365 días. El endpoint no acepta `dealerId` como autoridad y pagina hasta 100 contactos. Los demás scopes de la matriz, escritura, límites de uso y la operación de rotación integrada permanecen pendientes. El typecheck backend pasó; todavía no se considera cerrada ni probada integralmente CFG-01-E.
 | **CFG-01-F · Interfaz Configuración** | Reemplazar el placeholder por secciones claras para perfil, estado Meta de solo lectura para dealer y tokens de la cuenta del asesor. | CFG-01-A a E; diseño de estados vacíos, guardado y error. | Vista responde a permisos, confirma cambios guardados, conserva valores válidos ante errores y presenta el estado Meta sin controles para conectar/desconectar desde la cuenta dealer. Se revisa en Chrome local en los anchos principales. No permite ingresar App Secret ni crear credenciales arbitrarias de terceros. |
 | **CFG-01-G · Regresión local y cierre** | Matriz de flujos, seguridad, simulación y revisión de servicios. | CFG-01-A a F. | Probar perfil, moneda/locale, emisión/uso/rechazo/revocación de tokens por asesor; Meta OAuth/Graph, páginas e IDs/número de prueba sintéticos; aislamiento, secretos redactados y regresiones Admin/invitaciones. Reconstruir/recrear contenedores afectados, comprobar Docker healthy y documentar cada paso que requiera Meta real. |
 
@@ -103,7 +111,7 @@ La fase local se puede declarar terminada cuando CFG-01-A–G estén cerradas y 
 
 ### Evidencia actual y límite de identidad
 
-- El backend actual autentica el CRM mediante cookie de sesión (`bdc_os_session`) con expiración y revocación. No hay un bearer access token de API por asesor ni middleware de validación de scopes; CFG-01-E crea una capacidad nueva.
+- En la revisión de línea base del 2026-12-10, el backend autenticaba el CRM mediante cookie de sesión (`bdc_os_session`) con expiración y revocación, sin bearer access token por asesor ni middleware de scopes. CFG-01-E incorporó posteriormente esa capacidad nueva; véase el estado actualizado al inicio de este documento.
 - Las cuentas distinguen `admin` global y `user` de dealer. No hay roles finos de propietario/manager/asesor por dealer en el contrato actual. Las rutas dealer validan membresía al tenant, pero una pertenencia no demuestra por sí sola autorización para administrar ajustes sensibles.
 - Las rutas existentes cubren contactos, conversaciones/mensajes, oportunidades/etapas, tareas, calendario/citas, reportes, notificaciones, automatizaciones, agentes y configuración. Las rutas Admin, salud, auditoría de plataforma, políticas globales, usuarios/invitaciones y credenciales Meta nunca se delegan con el token de asesor.
 

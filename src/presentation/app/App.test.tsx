@@ -80,6 +80,8 @@ describe('HGS CRM first screen', () => {
     expect(unreadMetric && within(unreadMetric).getByText('3')).toBeTruthy()
     expect(screen.getByText('Laura Méndez')).toBeTruthy()
     expect(screen.getByText('Asesor Dealer')).toBeTruthy()
+    expect(screen.getByText('Dealer de prueba')).toBeTruthy()
+    expect(screen.queryByText('1987 Marketing')).toBeNull()
   })
 
   it('filters the work queue to its oldest conversation by priority', async () => {

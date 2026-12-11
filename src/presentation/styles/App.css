@@ -407,3 +407,4 @@
 .meta-simulator-results li small{grid-column:1/-1;color:var(--muted)}
 @media(max-width:700px){.meta-simulator-form,.meta-simulator-scopes,.meta-simulator-results ul{grid-template-columns:1fr}.meta-simulator-actions{flex-wrap:wrap}.admin-meta-simulator{padding:15px}}
 .admin-config-status.active{background:#edf5ed;color:#3d714a}.admin-config-status.simulated{background:#fff2df;color:#94652d}.admin-config-status.disabled{background:#f1f1ee;color:#6d6d66}.admin-meta-state-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.admin-meta-state-actions .secondary{min-height:30px;padding:0 8px;font-size:9px}
+.workspace strong{display:block;overflow:hidden;text-overflow:ellipsis}
