@@ -1,7 +1,7 @@
 # HGS CRM: análisis y plan de pruebas de rendimiento local
 
 **Fecha:** 2026-12-14
-**Estado:** análisis del código y protocolo de ejecución. **Las pruebas de carga aún no se han ejecutado; no hay una capacidad aprobada ni un porcentaje de cierre.**
+**Estado:** ensayos locales en curso. El protocolo y los resultados parciales están en [resultados-pruebas-rendimiento-local-2026-12-14.md](resultados-pruebas-rendimiento-local-2026-12-14.md). **Aún no hay capacidad aprobada ni porcentaje de cierre.**
 
 ## Objetivo y criterio de cierre
 

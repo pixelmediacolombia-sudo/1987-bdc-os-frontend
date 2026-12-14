@@ -1,0 +1,122 @@
+name: hgs-crm-perf
+
+services:
+  postgres:
+    image: postgres:18
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "track_io_timing=on"]
+    environment:
+      POSTGRES_DB: bdc_os_perf
+      POSTGRES_USER: bdc_local
+      POSTGRES_PASSWORD: bdc_local_only_not_for_production
+    volumes:
+      - ../docker/postgres/00-local-roles.sql:/docker-entrypoint-initdb.d/00-local-roles.sql:ro
+      - ./bootstrap.sql:/docker-entrypoint-initdb.d/10-bdc-os-local-bootstrap.sql:ro
+      - ./seed.sql:/perf/seed.sql:ro
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:45432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bdc_local -d bdc_os_perf"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:46379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+
+  webhook-receiver:
+    image: bdc-os-local-webhook-receiver:local
+    build:
+      context: ../docker/webhook-receiver
+    environment:
+      PORT: "3031"
+      WEBHOOK_RECEIVER_SECRET: local-webhook-signing-secret-only-for-docker-2026
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3031/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    image: 1987-bdc-os-backend:perf-candidate
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      BDC_APP_URL: http://localhost:4473
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_FROM_EMAIL: no-reply@bdc-os.local
+      SMTP_FROM_NAME: HGS CRM Performance Local
+      DATABASE_URL: postgresql://bdc:bdc_runtime_local_only@postgres:5432/bdc_os_perf
+      DATABASE_MIGRATION_URL: postgresql://bdc_local:bdc_local_only_not_for_production@postgres:5432/bdc_os_perf
+      PGSSL: "false"
+      REDIS_URL: redis://redis:6379
+      META_APP_SECRET: local-meta-app-secret-for-tests-only
+      META_WEBHOOK_VERIFY_TOKEN: local-meta-webhook-verify-token
+      META_GRAPH_API_VERSION: v27.0
+      META_LOCAL_SIMULATOR_ENABLED: "true"
+      ENCRYPTION_SECRET: local-only-placeholder-encryption-key-32-bytes-minimum
+      OAUTH_STATE_SECRET: local-only-placeholder-oauth-state-key-32-bytes-minimum
+      QUALIFICATION_FLOW_ENABLED: "false"
+      QUALIFICATION_SIGNAL_ENABLED: "false"
+      SOFIA_ENABLED: "false"
+      CONVERSATIONAL_AI_ENABLED: "false"
+      CONVERSATIONAL_AI_SEND_ENABLED: "false"
+      AUTOMATION_AI_CLASSIFICATION_ENABLED: "false"
+      AUTOMATION_AI_WORKFLOW_BUILDER_ENABLED: "false"
+      CONVERSATION_AGENTS_ENABLED: "false"
+      MEDIA_UNDERSTANDING_ENABLED: "false"
+      AUTOMATION_ENGINE_ENABLED: "true"
+      AUTOMATION_ENGINE_POLL_MS: "1000"
+      APPOINTMENT_REMINDER_DISPATCH_ENABLED: "true"
+      APPOINTMENT_REMINDER_POLL_MS: "15000"
+      AUTOMATION_LOCAL_MESSAGE_OUTBOX_ENABLED: "true"
+      AUTOMATION_MESSAGE_DELIVERY_ENABLED: "false"
+      AUTOMATION_LOCAL_WEBHOOK_DELIVERY_ENABLED: "true"
+      AUTOMATION_LOCAL_WEBHOOK_RECEIVER_URL: http://webhook-receiver:3031/events
+      AUTOMATION_LOCAL_WEBHOOK_SECRET: local-webhook-signing-secret-only-for-docker-2026
+      CRM_LOCAL_INBOUND_WEBHOOK_ENABLED: "true"
+      INTERNAL_DIAGNOSTICS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:4300:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      webhook-receiver:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
+  frontend:
+    image: 1987-bdc-os-frontend:local
+    build:
+      context: ..
+    environment:
+      BACKEND_HOST: backend
+    ports:
+      - "127.0.0.1:4473:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,2 @@
+FROM 1987-bdc-os-backend:local
+COPY dist /app/dist
