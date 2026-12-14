@@ -202,6 +202,7 @@ function App() {
   function navigate(section: Section) {
     if (section === 'Configuración' && active !== 'Configuración') {
       setReturnSection(active)
+      setConfigurationSection(isAdmin ? 'meta' : 'profile')
     }
     if (section !== active) setSearch('')
     setActive(section)

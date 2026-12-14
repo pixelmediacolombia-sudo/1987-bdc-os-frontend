@@ -164,6 +164,11 @@ test('Raster details keep the dashboard, pipeline and settings readable', async 
   await expect(page.getByRole('heading', { name: 'Integración API' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Crear token' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('api-refined.png') })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Integración API' })).toBeVisible()
+  await page.getByRole('button', { name: /Atrás/ }).click()
+  await page.locator('.sidebar .nav-item').filter({ hasText: 'Configuración' }).click()
+  await expect(page.getByRole('heading', { name: 'Perfil comercial' })).toBeVisible()
 })
 
 test('Raster keeps mobile navigation and core screens within the viewport', async ({ page }, testInfo) => {

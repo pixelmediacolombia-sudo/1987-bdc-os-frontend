@@ -177,7 +177,7 @@ describe('HGS CRM first screen', () => {
     await user.click(screen.getByRole('button', { name: 'Abrir ficha de +1 555 0100' }))
     expect(await screen.findByRole('dialog', { name: '+1 555 0100' })).toBeTruthy()
     expect(screen.getByText('Consulta sintética de prueba')).toBeTruthy()
-    expect(fetchMock).toHaveBeenCalledWith('/backend/auth/contacts?dealerId=dealer-1&limit=10&offset=0&sort=recent', expect.any(Object))
+    expect(fetchMock).toHaveBeenCalledWith('/backend/auth/contacts?dealerId=dealer-1&limit=4&offset=0&sort=recent', expect.any(Object))
   })
 
   it('shows the login screen when there is no active session', async () => {
@@ -260,6 +260,8 @@ describe('HGS CRM first screen', () => {
     expect(await screen.findByRole('heading', { name: 'Resumen de hoy' })).toBeTruthy()
     expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Configuración' }))
+    expect(await screen.findByRole('heading', { name: 'Perfil comercial' })).toBeTruthy()
+    expect(within(screen.getByRole('navigation', { name: 'Secciones de configuración' })).getByRole('button', { name: 'Perfil comercial' }).getAttribute('aria-current')).toBe('page')
     const policyNav = within(screen.getByRole('navigation', { name: 'Secciones de configuración' }))
     await user.click(policyNav.getByRole('button', { name: 'Políticas del dealer' }))
     expect(await screen.findByText('Valores del dealer')).toBeTruthy()
