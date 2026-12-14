@@ -51,6 +51,7 @@ test('global admin creates and deletes a dealer, then sees both events in the Do
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).last().click()
 
   await page.getByRole('button', { name: 'Dealers', exact: true }).click()
+  await page.getByPlaceholder('Buscar dealer o ID').fill(dealerName)
   await expect(page.getByText(dealerName, { exact: true })).toBeVisible()
   await page.getByRole('button', { name: `Ver dealer ${dealerName}` }).click()
   await page.getByRole('button', { name: 'Eliminar dealer' }).click()
@@ -59,12 +60,12 @@ test('global admin creates and deletes a dealer, then sees both events in the Do
 
   await page.getByRole('button', { name: 'Actividad', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Actividad administrativa' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Buscar', exact: true }).fill(dealerName)
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
   const auditRows = page.locator('tr.audit-row').filter({ hasText: dealerName })
   await expect(auditRows).toHaveCount(2)
   await expect(auditRows.first()).toContainText('Dealer eliminado')
   await expect(auditRows.nth(1)).toContainText('Dealer creado')
-  await page.getByRole('textbox', { name: 'Buscar', exact: true }).fill(dealerName)
-  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
   await expect(page.getByText('2', { exact: true })).toBeVisible()
   await expect(page.locator('tr.audit-row')).toHaveCount(2)
   mkdirSync('output/evidence', { recursive: true })

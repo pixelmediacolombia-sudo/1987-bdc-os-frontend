@@ -58,7 +58,7 @@ export default function AdminActivity({ dealers }: { dealers: Dealer[] }) {
   const [result, setResult] = useState<{ key: string; page: AuditPage } | null>(null)
   const [failure, setFailure] = useState<{ key: string; message: string } | null>(null)
   const [reload, setReload] = useState(0)
-  const limit = 50
+  const limit = 3
   const requestKey = JSON.stringify({ actor, category, dealerId, from, offset, reload, submittedSearch, to })
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export default function AdminActivity({ dealers }: { dealers: Dealer[] }) {
   const pageStart = total === 0 ? 0 : offset + 1
   const pageEnd = Math.min(offset + limit, total)
 
-  return <section className="admin-view" aria-label="Actividad administrativa">
+  return <section className="admin-view admin-view--activity" aria-label="Actividad administrativa">
     <div className="page-heading admin-page-heading"><div><p className="eyebrow">ADMINISTRACIÓN GLOBAL</p><h1>Actividad administrativa</h1><p className="subtitle">Consulta quién hizo cada cambio, a qué dealer afectó y cuándo ocurrió.</p></div><div className="admin-heading-actions"><button className="secondary" onClick={() => setReload((value) => value + 1)} disabled={loading}><Icon name="clock" size={14} /> Actualizar</button></div></div>
     <div className="audit-overview">
       <article className="audit-total"><span className="metric-icon"><Icon name="clock" size={16} /></span><div><small>Eventos encontrados</small><strong>{loading && !page ? '—' : total.toLocaleString('es-CO')}</strong></div></article>

@@ -42,6 +42,14 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       const backgrounds = await page.locator('.reports-summary article').evaluateAll((cards) => cards.map((card) => getComputedStyle(card).backgroundColor))
       expect(new Set(backgrounds).size).toBe(1)
     }
+    if (section === 'Automatizaciones') {
+      const createButton = page.getByRole('button', { name: 'Nueva automatización' })
+      await expect(createButton).toBeEnabled()
+      await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(23, 23, 23)')
+      await createButton.hover()
+      await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(255, 255, 255)')
+      await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(23, 23, 23)')
+    }
     if (['Inicio', 'Bandeja', 'Automatizaciones', 'Reportes', 'Configuración'].includes(section)) {
       await page.screenshot({ path: testInfo.outputPath(`raster-${section.toLowerCase()}.png`) })
     }

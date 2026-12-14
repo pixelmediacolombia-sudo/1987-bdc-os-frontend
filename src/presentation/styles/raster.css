@@ -771,3 +771,42 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
   font-size: 11px;
   font-weight: 700;
 }
+
+.automation-editor .primary:not(:disabled):hover,
+.automation-list-view .primary:not(:disabled):hover,
+.automation-create-dialog .primary:not(:disabled):hover,
+.automation-save-actions .secondary:not(:disabled):hover,
+.automation-alert .secondary:not(:disabled):hover {
+  background: #fff;
+  color: var(--raster-ink);
+}
+
+.admin-directory-pagination {
+  padding: 12px 18px;
+  font-size: 11px !important;
+}
+.admin-directory-pagination > div { align-items: center; gap: 12px; }
+.admin-directory-pagination .secondary { min-height: 34px; font-size: 11px !important; }
+.admin-directory-page-count { min-width: 86px; color: var(--raster-ink); font-variant-numeric: tabular-nums; text-align: center; }
+.admin-directory-preview > .panel-heading,
+.admin-attention > .panel-heading { padding-inline: 18px; }
+.admin-view--activity .audit-overview { margin-block: 0; }
+@media (min-width: 761px) and (max-height: 820px) {
+  main.content:has(> .admin-view--users),
+  main.content:has(> .admin-view--activity) { padding-block: 16px 12px; }
+  .admin-view--users,
+  .admin-view--activity { gap: 10px; }
+  .admin-view--users > .page-heading,
+  .admin-view--activity > .page-heading { margin-bottom: 10px; }
+  .admin-view--users .panel-heading,
+  .admin-view--activity .panel-heading { padding-block: 10px 8px; }
+  .admin-view--activity .audit-total { padding-block: 4px; }
+  .admin-view--activity .audit-filters { padding-bottom: 8px; }
+  .admin-view--activity .audit-table td { height: 55px; }
+  .admin-view--users .audit-footnote,
+  .admin-view--activity .audit-footnote { margin-block: 4px; }
+}
+@media (max-width: 760px) {
+  .admin-directory-preview > .panel-heading,
+  .admin-attention > .panel-heading { padding-inline: 13px; }
+}

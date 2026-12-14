@@ -45,6 +45,7 @@ async function createDealer(page: Page, dealerName: string, email: string) {
 
 async function openDealer(page: Page, dealerName: string) {
   await page.getByRole('button', { name: 'Dealers', exact: true }).click()
+  await page.getByPlaceholder('Buscar dealer o ID').fill(dealerName)
   await expect(page.getByText(dealerName, { exact: true })).toBeVisible()
   const responsePromise = page.waitForResponse((item) => item.url().includes('/configuration') && item.request().method() === 'GET')
   await page.getByRole('button', { name: `Ver dealer ${dealerName}` }).click()

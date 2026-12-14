@@ -49,7 +49,7 @@ export function AdminUserDirectory({ dealers }: { dealers: Dealer[] }) {
   const [reload, setReload] = useState(0)
   const [result, setResult] = useState<{ key: string; entries: AdminUserEntry[]; total: number } | null>(null)
   const [failure, setFailure] = useState<{ key: string; message: string } | null>(null)
-  const limit = 50
+  const limit = 3
   const requestKey = JSON.stringify({ accountType, dealerId, offset, reload, status, submittedSearch })
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export function AdminUserDirectory({ dealers }: { dealers: Dealer[] }) {
   const pageEnd = Math.min(offset + limit, total)
   const hasFilters = Boolean(submittedSearch || dealerId || status !== 'all' || accountType !== 'all')
 
-  return <section className="admin-view" aria-label="Usuarios y accesos de la plataforma">
+  return <section className="admin-view admin-view--users" aria-label="Usuarios y accesos de la plataforma">
     <div className="page-heading admin-page-heading"><div><p className="eyebrow">ADMINISTRACIÓN GLOBAL</p><h1>Usuarios y accesos</h1><p className="subtitle">Consulta las cuentas, los dealers asociados y las invitaciones emitidas.</p></div><div className="admin-heading-actions"><button className="secondary" onClick={() => setReload((value) => value + 1)} disabled={loading}><Icon name="clock" size={14} /> Actualizar</button></div></div>
     <section className="panel admin-user-panel" aria-labelledby="admin-users-title">
       <div className="panel-heading"><div><h2 id="admin-users-title">Directorio de acceso</h2><p>Solo lectura · las invitaciones se administran desde el dealer</p></div><span className="audit-range">{pageStart}–{pageEnd} de {total}</span></div>

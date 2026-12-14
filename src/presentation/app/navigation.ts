@@ -3,7 +3,7 @@ import type { AccountType } from '../../domain/auth/auth-user'
 export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Salud' | 'Controles' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Tareas' | 'Automatizaciones' | 'Asistentes' | 'Calendario' | 'Reportes' | 'Configuración'
 export type ConfigurationSection = 'meta' | 'dealers' | 'profile' | 'preferences' | 'policies' | 'tokens'
 
-export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark' | 'checklist' | 'zap' | 'git-branch' | 'route' | 'message-search' | 'brain' | 'trending-up' | 'user-round' | 'calendar-check' | 'tags' | 'contact-edit' | 'list-check' | 'message-user' | 'mail-check' | 'bell' | 'message-send' | 'stop-circle' | 'folder'
+export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'heart-pulse' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark' | 'checklist' | 'zap' | 'git-branch' | 'route' | 'message-search' | 'brain' | 'trending-up' | 'user-round' | 'calendar-check' | 'tags' | 'contact-edit' | 'list-check' | 'message-user' | 'mail-check' | 'bell' | 'message-send' | 'stop-circle' | 'folder'
 
 export type NavigationItem = { name: Section; icon: IconName; group: string }
 
@@ -25,8 +25,8 @@ const adminNavigation: NavigationItem[] = [
   { name: 'Dealers', icon: 'users', group: 'Administración' },
   { name: 'Usuarios', icon: 'users', group: 'Plataforma' },
   { name: 'Actividad', icon: 'clock', group: 'Plataforma' },
-  { name: 'Salud', icon: 'chart', group: 'Plataforma' },
-  { name: 'Controles', icon: 'settings', group: 'Plataforma' },
+  { name: 'Salud', icon: 'heart-pulse', group: 'Plataforma' },
+  { name: 'Controles', icon: 'chart', group: 'Plataforma' },
   { name: 'Configuración', icon: 'settings', group: 'Plataforma' },
 ]
 

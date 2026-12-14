@@ -10,6 +10,7 @@ const paths: Record<IconName, ReactNode> = {
   workflow: <><circle cx="5" cy="5" r="2" /><circle cx="5" cy="19" r="2" /><circle cx="19" cy="12" r="2" /><path d="M7 5h2a4 4 0 0 1 4 4v.5a4 4 0 0 0 4 2.5M7 19h2a4 4 0 0 0 4-4v-.5a4 4 0 0 1 4-2.5" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2" /></>,
   chart: <><path d="M4 20V4m0 16h16M7 15l4-4 3 2 5-6" /></>,
+  'heart-pulse': <><path d="M20.8 8.5c0 4.2-4.2 7.8-8.8 11.5C7.4 16.3 3.2 12.7 3.2 8.5a5 5 0 0 1 8.8-3.2 5 5 0 0 1 8.8 3.2Z" /><path d="M5.5 11h3l1.5-2.5 2.2 5 1.6-2.5h4.7" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z" /></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></>,
   plus: <path d="M12 5v14M5 12h14" />,

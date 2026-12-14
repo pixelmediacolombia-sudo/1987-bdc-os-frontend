@@ -59,6 +59,77 @@ test('admin filters dealer accounts and opens their detail', async ({ page }) =>
   await expect(page.getByRole('dialog', { name: 'Costa Motor Group' })).toBeVisible()
 })
 
+test('admin directories paginate within a desktop viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 730 })
+  await signInAdmin(page)
+  const dealerRows = Array.from({ length: 11 }, (_, index) => ({
+    id: `dealer-page-${index + 1}`, name: `Dealer página ${index + 1}`, status: index === 10 ? 'suspended' : 'active',
+    user_count: 1, pending_invitation_count: 0,
+  }))
+  await page.route('**/backend/auth/admin/dealers', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ dealers: dealerRows }),
+  }))
+  await page.route('**/backend/auth/admin/users?*', (route) => {
+    const url = new URL(route.request().url())
+    const offset = Number(url.searchParams.get('offset') ?? 0)
+    const limit = Number(url.searchParams.get('limit') ?? 0)
+    const entries = Array.from({ length: 9 }, (_, index) => ({
+      record_type: 'user', id: `user-page-${index + 1}`, display_name: `Usuario ${index + 1}`,
+      email: `user-${index + 1}@example.test`, account_type: 'user', status: 'active',
+      created_at: '2026-12-14T10:00:00.000Z', expires_at: null, dealers: [],
+    }))
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entries: entries.slice(offset, offset + limit), total: entries.length, limit, offset }) })
+  })
+  await page.route('**/backend/auth/admin/audit?*', (route) => {
+    const url = new URL(route.request().url())
+    const offset = Number(url.searchParams.get('offset') ?? 0)
+    const limit = Number(url.searchParams.get('limit') ?? 0)
+    const events = Array.from({ length: 11 }, (_, index) => ({
+      id: `event-page-${index + 1}`, actor_email: 'admin@example.test', actor_name: 'Admin QA', dealer_id: null,
+      dealer_name: `Dealer ${index + 1}`, category: 'dealers', action: 'dealer.created', outcome: 'success',
+      summary: 'Alta sintética', reference_id: `qa-${index + 1}`, created_at: '2026-12-14T10:00:00.000Z',
+    }))
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ events: events.slice(offset, offset + limit), total: events.length, limit, offset }) })
+  })
+  const expectNoScroll = async () => {
+    const overflow = await page.evaluate(() => {
+      const content = document.querySelector('main.content')
+      return {
+        document: document.documentElement.scrollHeight - window.innerHeight,
+        content: content ? content.scrollHeight - content.clientHeight : 0,
+      }
+    })
+    expect(overflow.document).toBeLessThanOrEqual(1)
+    expect(overflow.content).toBeLessThanOrEqual(1)
+  }
+
+  await page.getByRole('button', { name: 'Dealers', exact: true }).click()
+  await page.getByRole('button', { name: 'Actualizar' }).click()
+  await expect(page.getByText('11 de 11 cuentas coinciden')).toBeVisible()
+  await expect(page.locator('.admin-directory-panel tbody tr')).toHaveCount(4)
+  await expectNoScroll()
+  const dealerPages = page.getByRole('navigation', { name: 'Páginas de dealers' })
+  await dealerPages.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(dealerPages.getByText('Mostrando 5–8 de 11 dealers')).toBeVisible()
+  await page.getByRole('button', { name: 'Inactivo' }).click()
+  await expect(page.getByText('1 de 11 cuentas coinciden')).toBeVisible()
+  await expect(dealerPages.getByText('Mostrando 1–1 de 1 dealers')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Usuarios' }).click()
+  await expect(page.locator('.admin-user-table tbody tr')).toHaveCount(3)
+  await expect(page.getByText('Mostrando 1–3 de 9 accesos')).toBeVisible()
+  await expectNoScroll()
+  await page.locator('.admin-user-panel .audit-pagination').getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByText('Mostrando 4–6 de 9 accesos')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Actividad' }).click()
+  await expect(page.locator('.audit-table tbody tr')).toHaveCount(3)
+  await expect(page.getByText('Mostrando 1–3 de 11 eventos')).toBeVisible()
+  await expectNoScroll()
+  await page.locator('.audit-panel .audit-pagination').getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByText('Mostrando 4–6 de 11 eventos')).toBeVisible()
+})
+
 test('admin can inspect platform modules and log out', async ({ page }) => {
   await signInAdmin(page)
   await page.route('**/backend/auth/admin/users**', (route) => route.fulfill({
@@ -109,6 +180,7 @@ test('dealer users keep their attention dashboard and sales tools', async ({ pag
   }))
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
+  await expect(page.locator('.lead-list')).toBeVisible()
   await expect(page.locator('.home-dashboard .eyebrow')).toHaveText(formatCurrentDate())
   await expect(page.getByText('Conversaciones por responder')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Nueva oportunidad' })).toBeVisible()
