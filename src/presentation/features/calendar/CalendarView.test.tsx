@@ -13,11 +13,18 @@ const contact: ContactSummary = {
 
 function localCalendarApi() {
   let appointments: Appointment[] = []
-  const availability = Array.from({ length: 7 }, (_, weekday) => ({ weekday, isAvailable: weekday > 0 && weekday < 6, opensAt: weekday > 0 && weekday < 6 ? '09:00:00' : null, closesAt: weekday > 0 && weekday < 6 ? '18:00:00' : null }))
+  let availability = Array.from({ length: 7 }, (_, weekday) => ({ weekday, isAvailable: weekday > 0 && weekday < 6, opensAt: weekday > 0 && weekday < 6 ? '09:00:00' : null, closesAt: weekday > 0 && weekday < 6 ? '18:00:00' : null }))
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     if (url.endsWith('/auth/contacts/dealers')) return jsonResponse({ dealers: [{ id: 'dealer-crm04', name: 'Dealer CRM04' }] })
-    if (url.includes('/auth/calendar/availability?') && init?.method === 'PUT') return jsonResponse({ availability: JSON.parse(String(init.body)).availability })
+    if (url.includes('/auth/calendar/availability?') && init?.method === 'PUT') {
+      const submitted = JSON.parse(String(init.body)).availability as typeof availability
+      if (submitted.some((entry) => (entry.opensAt && !/^\d{2}:\d{2}$/.test(entry.opensAt)) || (entry.closesAt && !/^\d{2}:\d{2}$/.test(entry.closesAt)))) {
+        return jsonResponse({ error: 'Configura un horario válido para cada día.' }, 400)
+      }
+      availability = submitted.map((entry) => ({ ...entry, opensAt: entry.opensAt ? `${entry.opensAt}:00` : null, closesAt: entry.closesAt ? `${entry.closesAt}:00` : null }))
+      return jsonResponse({ availability })
+    }
     if (url.includes('/auth/calendar/availability?')) return jsonResponse({ availability, timeZone: 'America/New_York' })
     if (url.includes('/auth/contacts?')) return jsonResponse({ contacts: [contact], total: 1, limit: 100, offset: 0 })
     if (url.includes('/auth/opportunities?')) return jsonResponse({ opportunities: [] })
@@ -72,6 +79,13 @@ describe('Calendario CRM-04', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar disponibilidad' }))
     const saveCall = api.fetchMock.mock.calls.find(([input, init]) => String(input).includes('/auth/calendar/availability?') && init?.method === 'PUT')
     expect(saveCall).toBeTruthy()
-    expect(JSON.parse(String(saveCall?.[1]?.body)).availability).toHaveLength(7)
+    const submitted = JSON.parse(String(saveCall?.[1]?.body)).availability as Array<{ opensAt: string | null; closesAt: string | null }>
+    expect(submitted).toHaveLength(7)
+    expect(submitted[1]).toMatchObject({ opensAt: '09:00', closesAt: '18:00' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Disponibilidad semanal' })).toBeNull())
+    await user.click(screen.getByRole('button', { name: 'Disponibilidad' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Disponibilidad semanal' })).getByRole('button', { name: 'Guardar disponibilidad' }))
+    await waitFor(() => expect(api.fetchMock.mock.calls.filter(([input, init]) => String(input).includes('/auth/calendar/availability?') && init?.method === 'PUT')).toHaveLength(2))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
