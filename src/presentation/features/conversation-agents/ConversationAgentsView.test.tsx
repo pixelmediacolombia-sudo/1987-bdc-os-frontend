@@ -18,6 +18,7 @@ describe("conversation agent settings", () => {
   it("creates agents disabled by default and exposes only the backend model allowlist", async () => {
     render(<ConversationAgentsView />);
     expect(await screen.findByRole("heading", { name: "Asistentes conversacionales" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Dealer de asistentes" })).toBeNull();
     expect(await screen.findByText(/la política y la clasificación A\/B\/C/i)).toBeTruthy();
     expect(await screen.findByRole("option", { name: "gpt-6-luna" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Primer contacto" } });
@@ -25,5 +26,13 @@ describe("conversation agent settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Crear asistente" }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ name: "Primer contacto", model: "gpt-6-luna", enabled: false }), undefined));
     expect(await screen.findByText("Primer contacto")).toBeTruthy();
+  });
+
+  it("keeps the dealer selector when the user can manage multiple dealers", async () => {
+    mocks.listDealers.mockResolvedValue([{ id: "dealer-test", name: "Dealer de prueba" }, { id: "dealer-other", name: "Otro dealer" }]);
+    render(<ConversationAgentsView />);
+    const dealerSelect = await screen.findByRole("combobox", { name: "Dealer de asistentes" });
+    fireEvent.change(dealerSelect, { target: { value: "dealer-other" } });
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledWith("dealer-other"));
   });
 });

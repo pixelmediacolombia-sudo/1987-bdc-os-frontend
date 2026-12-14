@@ -781,6 +781,12 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
   color: var(--raster-ink);
 }
 
+.automation-list-view .automation-ai-create:not(:disabled):hover {
+  background: var(--raster-ink);
+  color: #fff;
+  border-color: var(--raster-ink);
+}
+
 .admin-directory-pagination {
   padding: 12px 18px;
   font-size: 11px !important;

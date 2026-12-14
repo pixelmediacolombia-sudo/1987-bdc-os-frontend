@@ -38,11 +38,22 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
     const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(horizontalOverflow, `${section} overflows the browser horizontally`).toBeLessThanOrEqual(1)
     if (section === 'Reportes') {
+      await expect(page.getByRole('combobox', { name: 'Dealer del reporte' })).toHaveCount(0)
+      await expect(page.locator('.reports-filters > label')).toHaveCount(4)
       await expect(page.locator('.reports-summary article')).toHaveCount(4)
       const backgrounds = await page.locator('.reports-summary article').evaluateAll((cards) => cards.map((card) => getComputedStyle(card).backgroundColor))
       expect(new Set(backgrounds).size).toBe(1)
     }
+    if (section === 'Asistentes') {
+      await expect(page.getByRole('combobox', { name: 'Dealer de asistentes' })).toHaveCount(0)
+    }
     if (section === 'Automatizaciones') {
+      const aiButton = page.getByRole('button', { name: 'Crear con IA' })
+      await expect(aiButton).toBeEnabled()
+      await expect.poll(() => aiButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(255, 255, 255)')
+      await aiButton.hover()
+      await expect.poll(() => aiButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(23, 23, 23)')
+      await expect.poll(() => aiButton.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(255, 255, 255)')
       const createButton = page.getByRole('button', { name: 'Nueva automatización' })
       await expect(createButton).toBeEnabled()
       await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(23, 23, 23)')

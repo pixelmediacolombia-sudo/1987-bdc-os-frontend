@@ -81,10 +81,10 @@ export default function ReportsView() {
       <span className="reports-timezone">Zona horaria: {report?.period.timeZone ?? 'del dealer'}</span>
     </header>
 
-    <section className="reports-filters" aria-label="Filtros del reporte">
-      <label>Dealer<select aria-label="Dealer del reporte" value={dealerId} onChange={(event) => { setDealerId(event.target.value); setAssignedUserId('') }}>
+    <section className={`reports-filters${dealers.length <= 1 ? ' reports-filters--single-dealer' : ''}`} aria-label="Filtros del reporte">
+      {dealers.length > 1 && <label>Dealer<select aria-label="Dealer del reporte" value={dealerId} onChange={(event) => { setDealerId(event.target.value); setAssignedUserId('') }}>
         {dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name || 'Dealer sin nombre'}</option>)}
-      </select></label>
+      </select></label>}
       <label>Desde<input aria-label="Desde" type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
       <label>Hasta<input aria-label="Hasta" type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} /></label>
       <label>Canal<select aria-label="Filtrar por canal" value={channel} onChange={(event) => setChannel(event.target.value)}>

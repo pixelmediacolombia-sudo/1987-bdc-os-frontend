@@ -141,6 +141,8 @@ describe('HGS CRM first screen', () => {
     await renderDashboard()
     await user.click(screen.getByRole('button', { name: 'Reportes' }))
     expect(screen.getByRole('heading', { name: 'Reportes' })).toBeTruthy()
+    expect(screen.queryByRole('combobox', { name: 'Dealer del reporte' })).toBeNull()
+    expect(document.querySelector('.reports-filters--single-dealer')).not.toBeNull()
     expect(await screen.findByText('Contacto sintético nuevo')).toBeTruthy()
     expect(screen.getByText('7', { selector: 'strong' })).toBeTruthy()
     expect(screen.getByText('Registro manual')).toBeTruthy()

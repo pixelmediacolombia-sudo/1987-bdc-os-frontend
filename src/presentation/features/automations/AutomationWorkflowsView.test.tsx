@@ -58,6 +58,21 @@ describe('automation workflow canvas', () => {
     }
   })
 
+  it('allows switching workflow scope when the user has multiple dealers', async () => {
+    const firstDealerId = '30000000-0000-4000-8000-000000000001'
+    mocks.listDealers.mockResolvedValue([
+      { id: firstDealerId, name: 'Stafford Motors' },
+      { id: '30000000-0000-4000-8000-000000000003', name: 'Segundo dealer' },
+    ])
+    render(<AutomationWorkflowsView search="" />)
+
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledWith(firstDealerId))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Dealer' }), { target: { value: '30000000-0000-4000-8000-000000000003' } })
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000003'))
+    fireEvent.click(screen.getByRole('button', { name: 'Crear con IA' }))
+    expect(screen.getByRole('textbox', { name: 'Describe el flujo' })).toBeTruthy()
+  })
+
   it('keeps a valid complex AI proposal transient and reopens its branches only after explicit save', async () => {
     const user = userEvent.setup()
     const proposed = complexAiWorkflowProposal
