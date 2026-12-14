@@ -794,6 +794,45 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 .admin-directory-pagination > div { align-items: center; gap: 12px; }
 .admin-directory-pagination .secondary { min-height: 34px; font-size: 11px !important; }
 .admin-directory-page-count { min-width: 86px; color: var(--raster-ink); font-variant-numeric: tabular-nums; text-align: center; }
+
+/* Keep the contacts page controls and pagination visible on desktop. */
+@media (min-width: 761px) {
+  .content:has(> main.contacts-view) {
+    overflow-y: hidden;
+    padding-bottom: 20px;
+  }
+  .content > main.contacts-view {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .contacts-view > .page-heading,
+  .contacts-view > .contacts-alert,
+  .contacts-view > .contacts-success { flex: 0 0 auto; }
+  .contacts-view > .contacts-panel {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .contacts-panel-heading,
+  .contacts-toolbar,
+  .contacts-pagination { flex: 0 0 auto; }
+  .contacts-panel > .contacts-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .contacts-table thead { position: sticky; top: 0; z-index: 1; background: #fff; }
+}
+@media (min-width: 761px) and (max-height: 800px) {
+  .content:has(> main.contacts-view) { padding-top: 16px; padding-bottom: 12px; }
+  .contacts-view > .page-heading { margin-bottom: 16px; padding-bottom: 14px; }
+  .contacts-panel-heading { padding-block: 12px 10px; }
+  .contacts-toolbar { padding-block: 8px; }
+}
 .admin-directory-preview > .panel-heading,
 .admin-attention > .panel-heading { padding-inline: 18px; }
 .admin-view--activity .audit-overview { margin-block: 0; }

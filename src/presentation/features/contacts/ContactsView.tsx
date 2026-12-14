@@ -7,7 +7,7 @@ import Icon from '../../components/Icon'
 import './contact-tags.css'
 
 const channelNames: Record<string, string> = { messenger: 'Messenger', facebook: 'Messenger', fb: 'Messenger', instagram: 'Instagram', ig: 'Instagram', whatsapp: 'WhatsApp' }
-const PAGE_SIZE = 10
+const PAGE_SIZE = 4
 
 export default function ContactsView({ search }: { search: string }) {
   const [dealers, setDealers] = useState<ContactDealer[]>([])
