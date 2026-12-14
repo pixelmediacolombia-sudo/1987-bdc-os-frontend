@@ -1,0 +1,773 @@
+/* HGS CRM / Raster: keep the product palette, change the visual grammar. */
+:root {
+  --radius-card: 0;
+  --radius-panel: 0;
+  --shadow: none;
+  --raster-ink: #171717;
+  --raster-rule: #171717;
+  --raster-row: #e9e9e5;
+  --raster-paper: #fff;
+  --raster-muted: #777771;
+}
+
+html { font-variant-numeric: tabular-nums; }
+body { background: var(--page); }
+:is(.app-shell, .login-screen, .auth-loading),
+:is(.app-shell, .login-screen, .auth-loading) *:not(code):not(pre) {
+  font-family: Archivo, 'Helvetica Neue', Arial, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+:is(.app-shell, .login-screen) *,
+:is(.app-shell, .login-screen) *::before,
+:is(.app-shell, .login-screen) *::after {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+:is(.app-shell, .login-screen) :is(button, input, select, textarea, a) {
+  transition-duration: 120ms;
+}
+:is(.app-shell, .login-screen) :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--raster-ink) !important;
+  outline-offset: 2px;
+}
+:is(.app-shell, .login-screen) :is(button, input, select, textarea):disabled { cursor: not-allowed; }
+:is(.app-shell, .login-screen) :is(input, select, textarea) { min-height: 40px; }
+:is(.app-shell, .login-screen) :is(button, input, select, textarea) { font-size: max(12px, 1em) !important; }
+
+/* The optional G overlay shows twelve content columns without blocking the app. */
+.raster-grid-overlay {
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 264px;
+  display: none;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0 32px;
+  pointer-events: none;
+}
+.raster-grid-overlay.is-visible { display: grid; }
+.raster-grid-overlay i { background: rgb(23 23 23 / 6%); border-inline: 1px solid rgb(23 23 23 / 13%); }
+body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
+
+/* Frame and navigation */
+.app-shell { background: var(--page); }
+.sidebar {
+  width: 264px;
+  flex-basis: 264px;
+  padding: 0 18px 18px;
+  border-right: 2px solid var(--raster-rule);
+  background: var(--sidebar);
+}
+.sidebar > .brand {
+  height: 96px;
+  justify-content: flex-start;
+  border-bottom: 6px solid var(--raster-rule);
+  background: var(--sidebar);
+}
+.sidebar > .brand img { max-width: 174px; max-height: 74px; object-fit: contain; }
+.workspace {
+  margin: 22px 0 24px;
+  padding: 12px 10px;
+  border: 2px solid var(--raster-rule);
+  background: var(--raster-paper);
+}
+.workspace-mark { background: var(--raster-ink); color: #fff; }
+.workspace strong { font-size: 13px; }
+.workspace small { font-size: 11px !important; }
+.nav-group { gap: 0; margin-bottom: 22px; border-top: 2px solid var(--raster-rule); }
+.nav-group > p { margin: 10px 8px 8px; color: var(--raster-muted); font-size: 11px; letter-spacing: .025em; }
+.nav-item, .configuration-nav-item {
+  min-height: 42px;
+  padding-inline: 10px;
+  border-bottom: 1px solid #deded9;
+  color: #63635e;
+  font-size: 13px !important;
+}
+.nav-item:hover, .configuration-nav-item:hover { background: #fff; color: var(--raster-ink); }
+.nav-item.is-active, .configuration-nav-item.is-active {
+  background: #fff;
+  color: var(--raster-ink);
+  box-shadow: inset 4px 0 var(--raster-ink) !important;
+}
+.sidebar-bottom { border-top: 2px solid var(--raster-rule); }
+.team-line { padding: 16px 6px; }
+.team-line strong, .profile strong { font-size: 12px; }
+.team-line small, .profile small { font-size: 11px !important; }
+.profile { min-height: 55px; }
+.topbar {
+  height: 72px;
+  gap: 20px;
+  padding-inline: 32px;
+  border-bottom: 6px solid var(--raster-rule);
+  background: var(--raster-paper);
+}
+.topbar .breadcrumb { color: #777771; font-size: 13px; }
+.topbar .breadcrumb strong { font-weight: 700; }
+.topbar .search { height: 40px; border: 2px solid var(--raster-rule); background: #fff; }
+.topbar .search input { font-size: 13px !important; }
+.topbar .search kbd { border: 1px solid var(--raster-row); }
+.topbar .product-tag { font-size: 12px; font-weight: 700; }
+.topbar .product-tag i { background: #b07a39; }
+.main-column { background: var(--page); }
+.content {
+  max-width: none;
+  padding: 28px 32px 48px;
+  background: var(--page);
+}
+.configuration-sidebar nav { padding: 0; border: 0; border-top: 2px solid var(--raster-rule); background: transparent; }
+.configuration-sidebar nav > p { padding: 10px 8px 4px; font-size: 11px; }
+.configuration-back { border-bottom: 2px solid var(--raster-rule); }
+
+/* Shared hierarchy, surfaces and controls */
+.page-heading, .inbox-heading, .contacts-heading, .opportunities-heading,
+.calendar-heading, .reports-heading, .automation-page-heading, .tasks-heading,
+.dealer-settings-heading, .admin-view > .page-heading {
+  align-items: end;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--raster-rule);
+}
+.page-heading h1, .module-preview h1,
+.inbox-heading h1, .contacts-heading h1, .opportunities-heading h1,
+.calendar-heading h1, .reports-heading h1, .automation-page-heading h1,
+.tasks-heading h1, .dealer-settings-heading h1, .admin-view h1 {
+  color: var(--raster-ink);
+  font-size: clamp(32px, 3.25vw, 52px) !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: -.045em !important;
+}
+.eyebrow, .login-kicker { color: var(--raster-muted); font-size: 11px !important; letter-spacing: .02em !important; }
+.subtitle { font-size: 14px; line-height: 1.45; }
+.primary, .login-submit {
+  min-height: 42px;
+  padding-inline: 15px;
+  border: 2px solid var(--raster-rule);
+  background: var(--raster-ink);
+  color: #fff;
+  font-size: 13px !important;
+  font-weight: 700;
+}
+.primary:hover, .login-submit:hover { background: #fff; color: var(--raster-ink); }
+.secondary, .date-filter, .icon-button {
+  min-height: 40px;
+  border: 2px solid var(--raster-rule);
+  background: #fff;
+  color: var(--raster-ink);
+  font-size: 13px !important;
+  font-weight: 700;
+}
+.secondary:hover, .date-filter:hover, .icon-button:hover { background: var(--raster-ink); color: #fff; }
+.link-button, .queue-footer { color: var(--raster-ink); font-size: 12px !important; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.panel, .metric, .dialog, .drawer, .module-preview > div {
+  border: 0;
+  border-top: 2px solid var(--raster-rule);
+  background: var(--raster-paper);
+}
+.panel-heading { padding: 18px 0 14px; border-bottom: 1px solid var(--raster-row); }
+.panel-heading h2 { font-size: 18px !important; letter-spacing: -.02em; }
+.panel-heading p { font-size: 12px !important; }
+.title-count > b { background: var(--raster-ink); color: #fff; }
+.status, [class*="-badge"], [class*="-pill"] { border-width: 1px; }
+.status { font-size: 11px !important; }
+.status i, [class*="-status-dot"] { border-radius: 0 !important; }
+.dialog { border: 2px solid var(--raster-rule); padding: 24px; }
+.dialog h2 { font-size: 23px !important; }
+.dialog > p { font-size: 13px !important; }
+.dialog label { font-size: 12px !important; }
+.dialog input, .dialog select, .dialog textarea,
+.drawer input, .drawer select, .drawer textarea { border: 2px solid var(--raster-rule); }
+.drawer { border-top: 0; border-left: 2px solid var(--raster-rule); }
+.drawer h2 { font-size: 26px !important; }
+.drawer > p, .drawer-summary { font-size: 13px !important; }
+
+/* Operational home: four ruled columns, then an eight/four split. */
+.content--home { overflow-y: auto !important; }
+.home-dashboard { min-height: 0; }
+.home-dashboard .page-heading { padding-top: 2px; }
+.home-dashboard .page-heading h1 { max-width: 18ch; font-size: clamp(37px, 4vw, 60px) !important; }
+.metrics { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-bottom: 30px; }
+.metric {
+  grid-column: span 3;
+  min-height: 158px;
+  padding: 15px 0 12px;
+  background: transparent;
+}
+.metric-top { gap: 8px; font-size: 11px !important; }
+.metric-icon { border: 0; background: transparent; }
+.metric-icon.dark { background: var(--raster-ink); }
+.metric-number, .small-number { margin-top: 20px; }
+.metric-number > strong, .small-number { font-size: clamp(38px, 4vw, 62px) !important; line-height: .9; letter-spacing: -.055em; }
+.metric-number > span, .metric-title { font-size: 12px !important; }
+.metric-foot, .metric > small { font-size: 11px !important; }
+.potential { flex-wrap: wrap; align-items: end; }
+.potential strong { overflow-wrap: anywhere; font-size: clamp(21px, 2vw, 34px) !important; }
+.potential span, .stage-labels { font-size: 11px !important; }
+.stage-track i { border-radius: 0; }
+.content-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+.content-grid > .queue { grid-column: span 8; }
+.content-grid > .side-column { grid-column: span 4; }
+.queue, .side-column > .panel { padding-inline: 0; background: transparent; }
+.filter-row { margin-inline: 0; }
+.filters { border: 1px solid var(--raster-row); background: transparent; }
+.filters button { min-height: 30px; font-size: 12px !important; }
+.filters button.selected { background: var(--raster-ink); color: #fff; }
+.lead-list { padding-inline: 0; }
+.lead-row { min-height: 76px; border-bottom: 1px solid var(--raster-row); }
+.lead-row:hover { width: 100%; margin: 0; padding-inline: 8px; background: #fff; }
+.lead-avatar { width: 32px; height: 32px; }
+.lead-name > strong { font-size: 13px; }
+.lead-summary { font-size: 12px; }
+.lead-meta { font-size: 11px; }
+.queue-footer { width: 100%; margin: 0; }
+.next-copy { padding: 16px 0 22px; }
+.next-copy > small { font-size: 11px !important; }
+.next-copy h3 { font-size: 16px !important; }
+.next-copy p { font-size: 12px !important; }
+.activity-list { padding: 8px 0 14px; }
+.activity-item strong { font-size: 12px; }
+.activity-item small { font-size: 11px !important; }
+
+/* The larger Raster type needs natural page height; the content pane owns scrolling. */
+.app-shell--home .content--home { overflow-y: auto !important; }
+.home-dashboard { display: block !important; height: auto !important; min-height: 100%; }
+.home-dashboard .page-heading { margin-bottom: 24px; }
+.home-dashboard .metrics { margin-bottom: 26px; }
+.home-dashboard .content-grid { height: auto !important; align-items: start; }
+.home-dashboard .queue { height: auto !important; }
+.home-dashboard .lead-list { flex: none; overflow: visible !important; }
+.home-dashboard .side-column { height: auto !important; grid-template-rows: auto auto !important; }
+.home-dashboard .side-column > .panel { min-height: 0; }
+.home-dashboard .next-copy { padding: 16px 0 22px; }
+.home-dashboard .activity { height: auto !important; min-height: 170px; }
+.home-dashboard .activity-list { overflow: visible !important; }
+.home-dashboard .panel-heading, .home-dashboard .panel-heading.compact { padding: 16px 0 12px; }
+.home-dashboard .filter-row { margin-inline: 0; }
+.home-dashboard .lead-list { padding-inline: 0; }
+.home-dashboard .queue-footer { width: 100%; margin-inline: 0; }
+
+/* Work surfaces keep the same palette while taking Raster's lines and spacing. */
+.inbox-list-panel, .inbox-thread-panel, .contacts-panel, .reports-panel,
+.dealer-settings-card, .admin-config-card, .admin-stat, .calendar-board,
+.calendar-agenda, .automation-list-panel, .automation-node,
+.opportunity-board, .opportunity-cards > *, .tasks-list > * {
+  border-top: 2px solid var(--raster-rule) !important;
+  background: #fff;
+}
+.inbox-card, .contacts-table tr, .admin-table tr, .reports-breakdown-row,
+.calendar-agenda-item, .automation-list-row, .automation-run-card,
+.tasks-list > * { border-bottom: 1px solid var(--raster-row) !important; }
+.inbox-card:hover, .contacts-table tbody tr:hover, .admin-table tbody tr:hover,
+.automation-list-row:hover, .automation-run-card:hover { background: #f7f7f5 !important; }
+.contacts-table, .admin-table, .reports-view table, .dealer-settings table { border-collapse: collapse; }
+.contacts-table th, .admin-table th, .reports-view th, .dealer-settings th,
+.automation-list-columns { border-bottom: 2px solid var(--raster-rule) !important; font-size: 11px !important; letter-spacing: .02em; }
+.contacts-table td, .admin-table td, .reports-view td, .dealer-settings td { font-size: 13px !important; }
+.inbox-toolbar, .contacts-toolbar, .opportunities-toolbar, .calendar-toolbar,
+.tasks-toolbar, .reports-filters, .automation-library-toolbar {
+  padding-block: 12px;
+  border-top: 2px solid var(--raster-rule);
+  border-bottom: 1px solid var(--raster-row);
+}
+.inbox-list-heading, .inbox-thread-heading, .contacts-panel-heading,
+.calendar-week-header, .reports-panel > header, .automation-runs-heading,
+.automation-run-detail-heading { border-bottom: 2px solid var(--raster-rule) !important; }
+.inbox-avatar, .contact-avatar, .reports-avatar, .admin-user-avatar { border-radius: 0; }
+.inbox-thread-messages { background: #fff; }
+.inbox-reply-area { border-top: 2px solid var(--raster-rule); background: #fff; }
+.inbox-reply-form textarea { border: 2px solid var(--raster-rule); }
+.opportunity-board { gap: 16px; }
+.opportunity-cards > * { border: 1px solid var(--raster-row); }
+.calendar-metrics, .reports-grid, .admin-stat-grid { gap: 16px; }
+.calendar-week-grid, .calendar-hour-axis { border-color: var(--raster-row); }
+.calendar-today { border-color: var(--raster-rule); }
+.reports-stat { border-top: 2px solid var(--raster-rule); }
+.reports-stat strong, .admin-stat strong { font-size: clamp(28px, 3vw, 48px) !important; letter-spacing: -.04em; }
+.reports-chart-day, .reports-chart-value { border-radius: 0; }
+.dealer-settings-section-heading, .admin-config-section-heading { border-top: 2px solid var(--raster-rule); }
+.dealer-settings-form :is(input, select, textarea),
+.admin-view :is(input, select, textarea),
+.automation-editor :is(input, select, textarea) { border: 2px solid var(--raster-rule); }
+.automation-editor { color: var(--raster-ink); }
+.automation-editor-header, .automation-canvas-toolbar, .automation-runs-heading { border-bottom: 2px solid var(--raster-rule); }
+.automation-palette, .automation-inspector { background: #fff; }
+.automation-palette { border-right: 2px solid var(--raster-rule); }
+.automation-inspector { border-left: 2px solid var(--raster-rule); }
+.automation-workspace, .automation-canvas-shell {
+  background-color: #f7f7f5;
+  background-image: linear-gradient(#e9e9e5 1px, transparent 1px), linear-gradient(90deg, #e9e9e5 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.automation-node { border: 2px solid var(--raster-rule) !important; }
+.automation-node.is-selected { outline: 2px solid var(--raster-rule); outline-offset: 2px; }
+.automation-port { border-radius: 50% !important; }
+.automation-editor .primary, .automation-list-view .primary, .automation-create-dialog .primary,
+.automation-save-actions .secondary, .automation-alert .secondary {
+  border: 2px solid var(--raster-rule); background: var(--raster-ink); color: #fff;
+}
+.automation-editor .secondary, .automation-list-view .secondary, .automation-create-dialog .secondary {
+  border: 2px solid var(--raster-rule); background: #fff; color: var(--raster-ink);
+}
+.automation-modal-backdrop :is(.automation-create-dialog, .automation-review-dialog) { border: 2px solid var(--raster-rule); }
+
+/* Authentication uses the same paper, rules and typographic contrast. */
+.login-screen { background: #fff; }
+.login-panel { max-width: 640px; padding-inline: clamp(32px, 7vw, 110px); }
+.login-brand { width: fit-content; padding-bottom: 14px; border-bottom: 6px solid var(--raster-rule); }
+.login-brand img { max-width: 196px; }
+.login-heading { margin-top: 72px; padding-top: 20px; border-top: 2px solid var(--raster-rule); }
+.login-heading h1 { font-size: clamp(44px, 4vw, 68px) !important; line-height: .95; letter-spacing: -.05em; }
+.login-heading p { font-size: 14px !important; }
+.login-form label { font-size: 13px !important; }
+.login-form input { height: 48px; border: 2px solid var(--raster-rule); font-size: 14px !important; }
+.login-side { border-left: 6px solid var(--raster-rule); background: var(--sidebar); }
+.login-side-copy { border-top: 2px solid var(--raster-rule); padding-top: 20px; }
+.login-side-copy p { font-size: clamp(28px, 3.4vw, 48px) !important; line-height: 1.02 !important; letter-spacing: -.045em; }
+.login-side-copy > span { font-size: 14px !important; }
+.login-panel > footer, .login-side-index { font-size: 11px !important; }
+
+@media (min-width: 761px) {
+  .topbar { flex-basis: 72px; }
+  .content { padding: 28px 32px 48px; }
+}
+@media (max-width: 1180px) {
+  .sidebar { width: 236px; flex-basis: 236px; }
+  .raster-grid-overlay { left: 236px; }
+  .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .metric { grid-column: span 3; }
+  .content-grid > .queue { grid-column: span 7; }
+  .content-grid > .side-column { grid-column: span 5; }
+}
+@media (max-width: 900px) {
+  .sidebar { width: 264px; flex-basis: 264px; }
+  .raster-grid-overlay { left: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .raster-grid-overlay i:nth-child(n+7) { display: none; }
+  .content-grid > .queue, .content-grid > .side-column { grid-column: 1 / -1; }
+  .content { padding: 24px 20px 40px; }
+}
+@media (max-width: 600px) {
+  .raster-grid-overlay { grid-template-columns: 1fr; padding-inline: 16px; }
+  .raster-grid-overlay i:nth-child(n+2) { display: none; }
+  .topbar { height: 64px; gap: 10px; padding-inline: 16px; }
+  .topbar .search { flex: 1; min-width: 0; }
+  .content { padding: 22px 16px 36px; }
+  .page-heading, .inbox-heading, .contacts-heading, .opportunities-heading,
+  .calendar-heading, .reports-heading, .automation-page-heading, .tasks-heading,
+  .dealer-settings-heading { padding-bottom: 16px; }
+  .page-heading h1, .module-preview h1, .inbox-heading h1, .contacts-heading h1,
+  .opportunities-heading h1, .calendar-heading h1, .reports-heading h1,
+  .automation-page-heading h1, .tasks-heading h1, .dealer-settings-heading h1 { font-size: 32px !important; }
+  .home-dashboard .page-heading h1 { font-size: 38px !important; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .metric { grid-column: span 1; min-height: 142px; }
+  .metric-feature, .pipeline-metric { grid-column: span 2; }
+  .content-grid { grid-template-columns: 1fr; }
+  .content-grid > .queue, .content-grid > .side-column { grid-column: 1; }
+  .metric-number > strong, .small-number { font-size: 42px !important; }
+  .login-panel { padding-inline: 24px; }
+  .login-heading h1 { font-size: 48px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.app-shell, .login-screen) *, :is(.app-shell, .login-screen) *::before,
+  :is(.app-shell, .login-screen) *::after { transition-duration: .01ms !important; }
+}
+
+/* Quiet HGS interpretation: Raster's alignment and type with the existing soft palette. */
+:root { --raster-rule: #deded9; }
+.sidebar { width: 244px; flex-basis: 244px; border-right: 1px solid #dfdfda; }
+.sidebar > .brand { height: 82px; border-bottom: 1px solid var(--raster-rule); }
+.sidebar > .brand img { max-width: 164px; }
+.workspace { margin: 18px 0 20px; border: 1px solid var(--raster-rule); }
+.nav-group { margin-bottom: 18px; border-top: 1px solid var(--raster-rule); }
+.nav-group > p { margin-top: 10px; }
+.nav-item, .configuration-nav-item { min-height: 41px; border-bottom-color: #e9e9e5; }
+.nav-item.is-active, .configuration-nav-item.is-active { box-shadow: inset 2px 0 var(--raster-ink) !important; }
+.sidebar-bottom { border-top: 1px solid var(--raster-rule); }
+.topbar { height: 64px; border-bottom: 1px solid var(--raster-rule); }
+.topbar .search { border: 1px solid var(--raster-rule); }
+.content { padding: 28px 30px 44px; }
+.configuration-sidebar nav, .configuration-back { border-color: var(--raster-rule); border-width: 1px; }
+.page-heading, .inbox-heading, .contacts-heading, .opportunities-heading,
+.calendar-heading, .reports-heading, .automation-page-heading, .tasks-heading,
+.dealer-settings-heading, .admin-view > .page-heading { border-bottom: 1px solid var(--raster-rule); }
+.page-heading h1, .module-preview h1, .inbox-heading h1, .contacts-heading h1,
+.opportunities-heading h1, .calendar-heading h1, .reports-heading h1,
+.automation-page-heading h1, .tasks-heading h1, .dealer-settings-heading h1,
+.admin-view h1 { font-size: clamp(30px, 2.6vw, 40px) !important; letter-spacing: -.035em !important; }
+.home-dashboard .page-heading h1 { max-width: none; font-size: clamp(34px, 2.7vw, 42px) !important; }
+.home-dashboard .page-heading { padding-bottom: 18px; }
+.primary, .login-submit { border-width: 1px; }
+.secondary, .date-filter, .icon-button { border: 1px solid var(--raster-rule); }
+.panel, .metric, .dialog, .module-preview > div { border-top: 1px solid var(--raster-rule); }
+.panel-heading { border-bottom: 1px solid var(--raster-row); }
+.panel-heading h2 { font-size: 16px !important; }
+.dialog { border: 1px solid var(--raster-rule); }
+.drawer { border-left: 1px solid var(--raster-rule); }
+.dialog input, .dialog select, .dialog textarea,
+.drawer input, .drawer select, .drawer textarea { border: 1px solid var(--raster-rule); }
+.metrics { gap: 16px; }
+.metric { min-height: 136px; padding: 13px 0 10px; }
+.metric-number, .small-number { margin-top: 12px; }
+.metric-number > strong, .small-number { font-size: clamp(36px, 3vw, 48px) !important; }
+.potential strong { font-size: clamp(21px, 1.8vw, 29px) !important; }
+.content-grid { gap: 20px; }
+.home-dashboard .metrics { margin-bottom: 20px; }
+.home-dashboard .page-heading { margin-bottom: 20px; }
+.home-dashboard .content-grid { gap: 20px; }
+.home-dashboard .panel-heading, .home-dashboard .panel-heading.compact { padding: 14px 0 10px; }
+.home-dashboard .next-copy { padding: 13px 0 18px; }
+.inbox-list-panel, .inbox-thread-panel, .contacts-panel, .reports-panel,
+.dealer-settings-card, .admin-config-card, .admin-stat, .calendar-board,
+.calendar-agenda, .automation-list-panel, .automation-node,
+.opportunity-board, .opportunity-cards > *, .tasks-list > * { border-top: 1px solid var(--raster-rule) !important; }
+.contacts-table th, .admin-table th, .reports-view th, .dealer-settings th,
+.automation-list-columns, .inbox-list-heading, .inbox-thread-heading,
+.contacts-panel-heading, .calendar-week-header, .reports-panel > header,
+.automation-runs-heading, .automation-run-detail-heading { border-bottom: 1px solid var(--raster-rule) !important; }
+.inbox-toolbar, .contacts-toolbar, .opportunities-toolbar, .calendar-toolbar,
+.tasks-toolbar, .reports-filters, .automation-library-toolbar,
+.inbox-reply-area, .dealer-settings-section-heading, .admin-config-section-heading { border-top: 1px solid var(--raster-rule); }
+.inbox-reply-form textarea, .dealer-settings-form :is(input, select, textarea),
+.admin-view :is(input, select, textarea), .automation-editor :is(input, select, textarea) { border: 1px solid var(--raster-rule); }
+.automation-editor-header, .automation-canvas-toolbar, .automation-runs-heading,
+.automation-palette, .automation-inspector { border-color: var(--raster-rule); border-width: 1px; }
+.automation-node { border: 1px solid var(--raster-rule) !important; }
+.automation-editor .primary, .automation-list-view .primary, .automation-create-dialog .primary,
+.automation-save-actions .secondary, .automation-alert .secondary,
+.automation-editor .secondary, .automation-list-view .secondary, .automation-create-dialog .secondary,
+.automation-modal-backdrop :is(.automation-create-dialog, .automation-review-dialog) { border-width: 1px; }
+.login-brand { border-bottom: 1px solid var(--raster-rule); }
+.login-heading { border-top: 1px solid var(--raster-rule); }
+.login-heading h1 { font-size: clamp(40px, 3.5vw, 56px) !important; }
+.login-form input { border: 1px solid var(--raster-rule); }
+.login-side { border-left: 1px solid var(--raster-rule); }
+.login-side-copy { border-top: 1px solid var(--raster-rule); }
+.login-side-copy p { font-size: clamp(26px, 2.8vw, 40px) !important; }
+/* Contacts renders its own .content inside the shell; avoid doubled insets. */
+.content > .contacts-view { width: 100%; max-width: none; min-height: 0; margin: 0; padding: 0; overflow: visible; }
+.contacts-panel-heading h2 { font-size: 16px !important; }
+.contacts-panel-heading p { font-size: 12px !important; }
+.contacts-table th { font-size: 11px !important; }
+.contacts-table td, .contact-primary strong { font-size: 13px !important; }
+.contact-primary small, .contact-channels > span, .contacts-pagination { font-size: 11px !important; }
+.contact-details-grid strong, .contact-conversation > header, .contact-message p { font-size: 12px !important; }
+.contact-details-grid small, .contact-conversation > small, .contact-message small { font-size: 11px !important; }
+@media (min-width: 761px) { .topbar { flex-basis: 64px; } .content { padding: 28px 30px 44px; } }
+@media (max-width: 900px) { .sidebar { width: 244px; flex-basis: 244px; } }
+@media (max-width: 600px) {
+  .topbar { height: 58px; }
+  .content { padding: 20px 16px 36px; }
+  .home-dashboard .page-heading h1 { font-size: 34px !important; }
+}
+
+/* Final alignment pass for the dashboard, pipeline and settings. */
+.sidebar > .brand { justify-content: center; padding-inline: 0; }
+.sidebar > .brand img { display: block; max-width: min(180px, 100%); margin-inline: auto; }
+.top-avatar {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  font-size: 13px !important;
+  line-height: 1;
+}
+.home-dashboard .activity { min-height: 0 !important; }
+.home-dashboard .activity-list {
+  max-height: 224px;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 8px;
+}
+.opportunity-board { border: 0 !important; background: transparent !important; }
+.opportunity-lane { padding: 12px; border: 1px solid var(--raster-rule); background: transparent; }
+.opportunity-lane > header { padding: 4px 2px 12px; }
+.opportunity-cards { gap: 10px; }
+.opportunity-card { gap: 10px; padding: 14px; background: #fff; }
+.opportunity-card-title { min-width: 0; }
+.opportunity-card-title strong { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.opportunity-card .history-toggle {
+  font-size: 12px !important;
+  line-height: 1.3;
+  text-align: left;
+  text-underline-offset: 3px;
+}
+.opportunity-card-title .history-toggle { flex: 0 0 auto; }
+.automation-editor-header .automation-save-actions button,
+.automation-editor-header .automation-back,
+.automation-editor-header .automation-view-toggle {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 12px !important;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.automation-editor-header .automation-save-actions { flex-wrap: wrap; row-gap: 6px; }
+.dealer-settings-card { padding: 24px; }
+.dealer-settings-form .dealer-settings-card { gap: 18px; }
+.dealer-settings-section-heading {
+  align-items: center;
+  margin: 0 0 4px;
+  padding: 0 0 16px;
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--raster-row);
+}
+.dealer-settings-section-heading h2 { font-size: 18px; line-height: 1.25; }
+.dealer-settings-section-heading p { font-size: 12px; }
+.dealer-settings-row { gap: 18px; }
+.dealer-settings-card label { gap: 8px; font-size: 12px; }
+.dealer-settings-meta-status { margin-top: 4px; }
+.api-tokens-card > .dealer-settings-section-heading { gap: 20px; }
+.api-tokens-card > .dealer-settings-section-heading .primary { flex: 0 0 auto; font-size: 12px !important; }
+.api-token-list > .dealer-settings-section-heading { margin-top: 16px; }
+.api-token-list > .dealer-settings-section-heading .secondary { font-size: 12px !important; }
+.dealer-policy-vehicle-ranges {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--raster-rule);
+  background: #fff;
+}
+.dealer-policy-vehicle-ranges h4 { margin: 0; color: var(--raster-ink); font-size: 14px; }
+.dealer-policy-vehicle-ranges .dealer-policy-help { margin: 0 0 4px; font-size: 11px; }
+.dealer-policy-add-other {
+  justify-self: start !important;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 12px !important;
+  border: 1px solid var(--raster-rule);
+  background: #fff;
+  color: var(--raster-ink);
+  font-size: 12px !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.dealer-policy-add-other:hover { background: #f7f7f5; color: var(--raster-ink); }
+.home-dashboard .metrics { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.home-dashboard .metric { grid-column: span 3; gap: 5px; min-height: 142px; }
+.home-dashboard .metric-icon { width: 27px; height: 27px; margin-bottom: 4px; }
+.home-dashboard .metric .small-number { margin: 0; font-size: clamp(34px, 3vw, 46px) !important; }
+.home-dashboard .metric-title { font-size: 14px !important; line-height: 1.25; }
+.home-dashboard .metric > small { margin-top: 2px; font-size: 11px !important; }
+.home-dashboard .pipeline-metric .small-number { font-size: clamp(24px, 2.1vw, 34px) !important; line-height: 1.15; overflow-wrap: anywhere; }
+.home-dashboard .filter-row { justify-content: flex-start; }
+.home-dashboard .side-column { display: block; }
+.home-dashboard .activity-list { max-height: 280px; }
+@media (max-width: 1180px) {
+  .home-dashboard .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .home-dashboard .metric { grid-column: span 3; }
+}
+@media (max-width: 600px) {
+  .home-dashboard .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-dashboard .metric { grid-column: span 1; }
+  .home-dashboard .metric-feature, .home-dashboard .pipeline-metric { grid-column: span 2; }
+  .dealer-settings-card { padding: 18px; }
+  .dealer-settings-row { grid-template-columns: 1fr; gap: 16px; }
+  .dealer-settings-section-heading { align-items: flex-start; }
+  .api-tokens-card > .dealer-settings-section-heading { align-items: flex-start; flex-wrap: wrap; }
+  .dealer-policy-vehicle-ranges { padding: 14px; }
+}
+
+/* Give Inicio the same clear card hierarchy and spacing as Reportes. */
+.home-dashboard .page-heading {
+  align-items: flex-end;
+  margin-top: 18px;
+  margin-bottom: 32px;
+}
+.home-dashboard .metrics { gap: 14px; margin-bottom: 20px; }
+.home-dashboard .metric {
+  min-height: 150px;
+  padding: 16px;
+  border: 1px solid var(--raster-rule);
+  background: #fff;
+}
+.home-dashboard .metric-feature { background: #fff; }
+.home-dashboard .content-grid { gap: 20px; }
+.home-dashboard .queue,
+.home-dashboard .activity {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--raster-rule);
+  background: #fff;
+}
+.home-dashboard .queue .panel-heading,
+.home-dashboard .activity .panel-heading { padding: 0 0 14px; }
+.home-dashboard .queue .filter-row { margin: 0; padding: 10px 0; }
+.home-dashboard .queue .lead-list { padding: 0; }
+.home-dashboard .activity .activity-list { padding: 8px 8px 0 0; }
+
+/* Align the workflow editor controls on the bottom edge of its name field. */
+.automation-editor-header { align-items: flex-end; }
+.automation-editor-header .automation-back,
+.automation-editor-header .automation-draft-badge,
+.automation-editor-header .automation-view-toggle {
+  align-self: flex-end;
+  transform: none;
+}
+.automation-editor-header .automation-back,
+.automation-editor-header .automation-view-toggle,
+.automation-editor-header .automation-save-actions button {
+  height: 42px;
+  min-height: 42px;
+}
+.automation-editor-header .automation-save-actions {
+  align-self: flex-end;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+@media (max-width: 1600px) {
+  .automation-editor-header { flex-wrap: wrap; }
+  .automation-editor-header .automation-save-actions { width: 100%; flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .home-dashboard .page-heading { margin-top: 0; margin-bottom: 22px; }
+  .home-dashboard .metrics { gap: 10px; }
+  .home-dashboard .metric { min-height: 138px; padding: 12px; }
+  .home-dashboard .queue, .home-dashboard .activity { padding: 12px; }
+}
+
+/* Consistent summary cards across Inicio and Reportes. */
+.reports-summary .reports-hero { border-color: var(--raster-rule); background: #fff; }
+
+/* The dashboard fills the desktop content pane; only the lists scroll. */
+@media (min-width: 1181px) {
+  .app-shell--home .content--home { overflow-y: hidden !important; }
+  .home-dashboard {
+    display: grid !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 16px;
+  }
+  .home-dashboard .page-heading { margin-bottom: 0; }
+  .home-dashboard .metrics { margin-bottom: 0; }
+  .home-dashboard .metric { height: 154px; min-height: 0; }
+  .home-dashboard .content-grid { height: 100% !important; min-height: 0; align-items: stretch; }
+  .home-dashboard .queue,
+  .home-dashboard .activity { display: flex; height: 100% !important; min-height: 0; flex-direction: column; overflow: hidden; }
+  .home-dashboard .side-column { height: 100% !important; min-height: 0; }
+  .home-dashboard .queue .lead-list {
+    min-height: 0;
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(56px, max-content);
+    align-content: start;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .home-dashboard .activity .activity-list {
+    min-height: 0;
+    max-height: none;
+    flex: 1 1 auto;
+    overflow-y: auto !important;
+  }
+}
+@media (min-width: 1181px) and (max-height: 780px) {
+  .app-shell--home .content--home { padding-top: 14px !important; padding-bottom: 14px !important; }
+  .home-dashboard { gap: 12px; }
+  .home-dashboard .page-heading { margin-top: 0; padding-bottom: 12px; }
+  .home-dashboard .page-heading h1 { font-size: 34px !important; }
+  .home-dashboard .metric { height: 126px; padding: 10px 12px; }
+  .home-dashboard .metric-icon { width: 22px; height: 22px; margin-bottom: 0; }
+  .home-dashboard .metric .small-number { font-size: 34px !important; }
+  .home-dashboard .pipeline-metric .small-number { font-size: 26px !important; }
+  .home-dashboard .metric-title { font-size: 12px !important; }
+  .home-dashboard .queue, .home-dashboard .activity { padding: 12px; }
+  .home-dashboard .lead-row { min-height: 56px; padding-block: 5px; }
+}
+
+/* Inbox controls follow one baseline; conversation text stays legible. */
+.inbox-heading p { font-size: 15px; }
+.inbox-toolbar {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 210px) auto auto;
+  align-items: end;
+  column-gap: 12px;
+  padding: 14px 18px;
+}
+.inbox-toolbar > * { transform: none; }
+.inbox-toolbar .inbox-dealer-scope { min-width: 0; padding: 0; }
+.inbox-dealer-scope small { font-size: 10px; }
+.inbox-dealer-scope strong { font-size: 12px; }
+.inbox-toolbar .inbox-channel-filter { display: grid; gap: 5px; align-self: stretch; }
+.inbox-channel-filter span { position: static; font-size: 11px; }
+.inbox-toolbar select { width: 100%; height: 42px; min-width: 0; font-size: 13px; }
+.inbox-ai-agent-status { min-height: 42px; padding-inline: 12px; font-size: 11px; }
+.inbox-ai-agent-status strong { font-size: 11px; }
+.inbox-unread-filter { min-height: 42px; padding-inline: 14px; font-size: 13px !important; }
+.inbox-count { align-self: center; justify-self: end; margin: 0; font-size: 11px; white-space: nowrap; }
+.inbox-list-heading { font-size: 14px; }
+.inbox-list-heading span { font-size: 11px; }
+.inbox-conversation-card { gap: 12px; padding: 15px; }
+.inbox-avatar { width: 42px; height: 42px; flex-basis: 42px; font-size: 12px; }
+.inbox-card-top strong { font-size: 13px; }
+.inbox-card-top time { font-size: 10px; }
+.inbox-card-preview { font-size: 12px; }
+.inbox-card-meta { gap: 8px; font-size: 10px; }
+.inbox-thread-heading h2 { font-size: 16px; }
+.inbox-thread-heading p, .inbox-thread-state { font-size: 11px; }
+.inbox-message p, .inbox-reply-form textarea { font-size: 13px; }
+.inbox-message small { font-size: 10px; }
+.inbox-assignment-controls label, .inbox-assignment-controls select,
+.inbox-assignment-controls .secondary { font-size: 11px; }
+@media (min-width: 901px) {
+  .inbox-workspace { grid-template-columns: minmax(350px, 42%) minmax(0, 1fr); }
+}
+@media (max-width: 1200px) {
+  .inbox-toolbar { grid-template-columns: minmax(180px, 1fr) auto minmax(170px, 210px) auto; }
+  .inbox-count { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 760px) {
+  .inbox-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inbox-toolbar .inbox-dealer-scope, .inbox-count { grid-column: 1 / -1; }
+  .inbox-card-meta { flex-wrap: wrap; }
+}
+
+/* Keep the workflow name and every action on the same desktop baseline. */
+@media (min-width: 1401px) {
+  .automation-editor-header {
+    display: grid;
+    grid-template-columns: auto minmax(240px, 1fr) auto auto auto;
+    align-items: end;
+    gap: 14px;
+    padding: 18px 24px;
+    flex-wrap: nowrap;
+  }
+  .automation-editor-header .automation-title-group { width: auto; min-width: 0; }
+  .automation-editor-header .automation-draft-badge {
+    display: inline-flex;
+    height: 42px;
+    align-items: center;
+    padding: 0 12px;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  .automation-editor-header .automation-save-actions {
+    width: auto;
+    margin-left: 0;
+    flex-wrap: nowrap;
+  }
+  .automation-editor-header .automation-save-actions [role="status"] {
+    position: absolute;
+    top: 3px;
+    right: 20px;
+    min-width: 0;
+  }
+}
+
+/* The branch name stays next to its output instead of floating on the wire. */
+.automation-branch-ports:not(.automation-branch-ports--switch) .automation-port span { display: none; }
+.automation-branch-ports--switch .automation-port span { display: none; }
+.automation-edges .automation-edge-branch-label {
+  fill: #404844;
+  font-size: 11px;
+  font-weight: 700;
+}

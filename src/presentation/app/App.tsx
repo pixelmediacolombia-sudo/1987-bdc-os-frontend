@@ -27,6 +27,7 @@ import TasksView from '../features/tasks/TasksView'
 import ConversationAgentsView from '../features/conversation-agents/ConversationAgentsView'
 import ReportsView from '../features/reports/ReportsView'
 import DealerSettingsView from '../features/dealer-settings/DealerSettingsView'
+import '../styles/raster.css'
 import type { Language } from '../i18n/strings'
 
 type DealerEntry = Dealer

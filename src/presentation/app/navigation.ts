@@ -37,7 +37,7 @@ export const sectionTitles: Record<Section, string> = {
   Actividad: 'Actividad de la plataforma',
   Salud: 'Salud del sistema',
   Controles: 'Controles y alertas',
-  Inicio: 'Tu operación, en un solo lugar',
+  Inicio: 'Resumen de hoy',
   Bandeja: 'Bandeja',
   Contactos: 'Contactos',
   Oportunidades: 'Oportunidades',

@@ -1,0 +1,170 @@
+import { expect, test } from './fixtures'
+
+test('Raster keeps dealer modules navigable without horizontal overflow', async ({ page }, testInfo) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.route('**/backend/auth/session', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ authenticated: true, user: { id: 'raster-dealer', email: 'raster@dealer.test', displayName: 'Asesor Raster', accountType: 'user' } }),
+  }))
+  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ dealers: [{ id: 'raster-dealer-id', name: 'Dealer Raster' }] }),
+  }))
+  const json = (body: object) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  await page.route('**/backend/auth/tasks?**', (route) => route.fulfill(json({ tasks: [] })))
+  await page.route('**/backend/auth/conversation-agents/models?**', (route) => route.fulfill(json({ models: [], providerConfigured: false })))
+  await page.route('**/backend/auth/calendar/availability?**', (route) => route.fulfill(json({ availability: [], timeZone: 'America/Bogota' })))
+  await page.route('**/backend/auth/appointments?**', (route) => route.fulfill(json({ appointments: [], timeZone: 'America/Bogota' })))
+  await page.route('**/backend/auth/reports/contacts?**', (route) => route.fulfill(json({
+    period: { from: '2026-12-01', to: '2026-12-14', timeZone: 'America/Bogota', previousFrom: '2026-11-17', previousTo: '2026-11-30' },
+    filters: { dealerId: 'raster-dealer-id', channel: '', assignedUserId: '' },
+    summary: { newContacts: 0, previousPeriodContacts: 0, withConversation: 0, reachable: 0, consentGranted: 0, consentDenied: 0, consentUnknown: 0 },
+    daily: [], channels: [], sources: [], consent: [], assignees: [], recentContacts: [],
+  })))
+  await page.route('**/backend/auth/dealer/profile?**', (route) => route.fulfill(json({ profile: {
+    dealerId: 'raster-dealer-id', email: '', phone: '', address: '', countryCode: 'CO', website: '',
+    timezone: 'America/Bogota', currency: 'COP', language: 'es', metaOauthConfigured: false,
+    metaConnected: false, metaConnectionStatus: 'disabled',
+  } })))
+  await page.goto('/')
+  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Oportunidades', 'Tareas', 'Automatizaciones', 'Asistentes', 'Calendario', 'Reportes', 'Configuración']) {
+    await page.locator('.sidebar .nav-item').filter({ hasText: section }).click()
+    await expect(page.locator('.breadcrumb strong')).toHaveText(section)
+    await expect(page.locator('.main-column > .content')).toBeVisible()
+    const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(horizontalOverflow, `${section} overflows the browser horizontally`).toBeLessThanOrEqual(1)
+    if (section === 'Reportes') {
+      await expect(page.locator('.reports-summary article')).toHaveCount(4)
+      const backgrounds = await page.locator('.reports-summary article').evaluateAll((cards) => cards.map((card) => getComputedStyle(card).backgroundColor))
+      expect(new Set(backgrounds).size).toBe(1)
+    }
+    if (['Inicio', 'Bandeja', 'Automatizaciones', 'Reportes', 'Configuración'].includes(section)) {
+      await page.screenshot({ path: testInfo.outputPath(`raster-${section.toLowerCase()}.png`) })
+    }
+  }
+  expect(pageErrors).toEqual([])
+})
+
+test('Raster grid can be inspected with G without hijacking text input', async ({ page }) => {
+  await page.route('**/backend/auth/session', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ authenticated: false }),
+  }))
+  await page.goto('/')
+  await expect(page.locator('.raster-grid-overlay')).not.toHaveClass(/is-visible/)
+  await page.keyboard.press('g')
+  await expect(page.locator('.raster-grid-overlay')).toHaveClass(/is-visible/)
+  await page.getByRole('textbox', { name: 'Correo electrónico' }).fill('g@dealer.test')
+  await page.getByRole('textbox', { name: 'Correo electrónico' }).press('g')
+  await expect(page.locator('.raster-grid-overlay')).toHaveClass(/is-visible/)
+})
+
+test('Raster details keep the dashboard, pipeline and settings readable', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const json = (body: object) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  await page.route('**/backend/auth/session', (route) => route.fulfill(json({ authenticated: true, user: { id: 'raster-details-user', email: 'details@dealer.test', displayName: 'Asesor Local', accountType: 'user' } })))
+  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill(json({ dealers: [{ id: 'raster-dealer-id', name: 'Dealer Raster' }] })))
+  await page.route('**/backend/auth/dashboard?**', (route) => route.fulfill(json({
+    metrics: { unreadConversations: 3, newContacts: 8, activeOpportunities: 5, pipelineValueCents: '195760000' },
+    attention: [{ id: 'conversation-1', contactId: 'contact-1', name: 'Diego Valencia', channel: 'whatsapp', lastActivity: new Date().toISOString(), summary: 'Estoy comparando modelos híbridos.' }],
+    activities: Array.from({ length: 9 }, (_, index) => ({ id: `activity-${index}`, category: 'contacts', action: 'updated', summary: `Contacto actualizado ${index + 1}`, createdAt: new Date().toISOString() })),
+  })))
+  await page.route('**/backend/auth/opportunities/stages?**', (route) => route.fulfill(json({ stages: [
+    { stageKey: 'new', label: 'Nuevo', position: 0 }, { stageKey: 'working', label: 'En proceso', position: 1 },
+    { stageKey: 'closing', label: 'Cierre', position: 2 }, { stageKey: 'won', label: 'Ganada', position: 3 }, { stageKey: 'lost', label: 'Perdida', position: 4 },
+  ] })))
+  await page.route('**/backend/auth/opportunities?**', (route) => route.fulfill(json({ opportunities: [{
+    id: 'raster-opportunity', dealerId: 'raster-dealer-id', title: 'SUV familiar', contactId: null, contactName: 'Diego Valencia', contactPhone: null,
+    amountCents: '39100000', stage: 'new', assignedUserId: null, assignedUserName: null, expectedCloseDate: null, notes: null,
+    nextAction: null, nextActionAt: null, archivedAt: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  }] })))
+  await page.route('**/backend/auth/conversations/assignees?**', (route) => route.fulfill(json({ assignees: [] })))
+  await page.route('**/backend/auth/dealer/profile?**', (route) => route.fulfill(json({ profile: {
+    dealerId: 'raster-dealer-id', email: '', phone: '', address: '', countryCode: 'CO', website: '', timezone: 'America/Bogota', currency: 'COP', language: 'es',
+    metaOauthConfigured: false, metaConnected: false, metaConnectionStatus: 'disabled',
+  } })))
+  let policyCalls = 0
+  await page.route(/\/auth\/dealer\/policies\/[^/?]+/, (route) => { policyCalls += 1; return route.fulfill(json({
+    basePolicyVersion: 'shared_v1', currentVersion: 0, currentOverrides: {}, history: [],
+    baseline: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } },
+    effective: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } },
+  })) })
+  await page.route('**/backend/auth/api-tokens?**', (route) => route.fulfill(json({ tokens: [] })))
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
+  const logo = await page.locator('.sidebar .brand').boundingBox()
+  const image = await page.locator('.sidebar .brand img').boundingBox()
+  expect(logo && image && Math.abs((logo.x + logo.width / 2) - (image.x + image.width / 2))).toBeLessThan(3)
+  const activity = await page.locator('.activity-list').evaluate((element) => ({ client: element.clientHeight, scroll: element.scrollHeight }))
+  expect(activity.scroll).toBeGreaterThan(activity.client)
+  const homePanels = await page.locator('.home-dashboard .metric, .home-dashboard .queue, .home-dashboard .activity').evaluateAll((elements) => elements.map((element) => ({
+    border: getComputedStyle(element).borderTopWidth,
+    background: getComputedStyle(element).backgroundColor,
+  })))
+  expect(homePanels).toHaveLength(6)
+  expect(homePanels.every((panel) => panel.border === '1px' && panel.background !== 'rgba(0, 0, 0, 0)')).toBe(true)
+  expect(new Set(homePanels.map((panel) => panel.background)).size).toBe(1)
+  const contentOverflow = await page.locator('.content--home').evaluate((element) => element.scrollHeight - element.clientHeight)
+  expect(contentOverflow).toBe(0)
+  const headingInset = await page.locator('.home-dashboard .page-heading').evaluate((element) => element.getBoundingClientRect().top - element.parentElement!.getBoundingClientRect().top)
+  expect(headingInset).toBeGreaterThanOrEqual(18)
+  await page.locator('.activity-list').evaluate((element) => { element.scrollTop = element.scrollHeight })
+  await page.screenshot({ path: testInfo.outputPath('home-refined.png') })
+
+  await page.locator('.sidebar .nav-item').filter({ hasText: 'Oportunidades' }).click()
+  await expect(page.locator('.opportunity-card')).toHaveCount(1)
+  expect(await page.locator('.opportunity-lane').first().evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+  expect(await page.locator('.opportunity-card').first().evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
+  await page.screenshot({ path: testInfo.outputPath('opportunities-refined.png') })
+
+  await page.locator('.sidebar .nav-item').filter({ hasText: 'Configuración' }).click()
+  await expect(page.getByRole('heading', { name: 'Perfil comercial' })).toBeVisible()
+  const profileSpacing = await page.locator('.dealer-settings-card').first().evaluate((element) => {
+    const heading = element.querySelector('.dealer-settings-section-heading')!.getBoundingClientRect()
+    return heading.top - element.getBoundingClientRect().top
+  })
+  expect(profileSpacing).toBeGreaterThanOrEqual(20)
+  await page.screenshot({ path: testInfo.outputPath('profile-refined.png') })
+  await page.getByRole('button', { name: 'Conexión con Meta' }).click()
+  await expect(page.getByRole('heading', { name: 'Conexión con Meta' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('meta-refined.png') })
+  await page.getByRole('button', { name: 'Políticas del dealer' }).click()
+  await expect.poll(() => policyCalls).toBeGreaterThan(0)
+  const vehicleSection = page.getByRole('region', { name: 'Enganche por vehículo' })
+  await expect(vehicleSection).toBeVisible()
+  await expect(vehicleSection.getByRole('button', { name: 'Agregar otro tipo de vehículo' })).toBeVisible()
+  await vehicleSection.getByRole('button', { name: 'Agregar otro tipo de vehículo' }).click()
+  await expect(vehicleSection.getByText('Otra categoría 2')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('policy-refined.png') })
+  await page.getByRole('button', { name: 'Integración API' }).click()
+  await expect(page.getByRole('heading', { name: 'Integración API' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Crear token' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('api-refined.png') })
+})
+
+test('Raster keeps mobile navigation and core screens within the viewport', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/backend/auth/session', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ authenticated: true, user: { id: 'raster-mobile', email: 'mobile@dealer.test', displayName: 'Asesor Móvil', accountType: 'user' } }),
+  }))
+  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ dealers: [] }),
+  }))
+  await page.goto('/')
+  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Reportes']) {
+    await page.getByRole('button', { name: 'Abrir navegación' }).click()
+    await page.locator('.sidebar .nav-item').filter({ hasText: section }).click()
+    await expect(page.locator('.sidebar')).not.toBeInViewport()
+    await expect(page.locator('.breadcrumb strong')).toHaveText(section)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow, `${section} overflows mobile`).toBeLessThanOrEqual(1)
+    await page.screenshot({ path: testInfo.outputPath(`mobile-${section.toLowerCase()}.png`) })
+  }
+})

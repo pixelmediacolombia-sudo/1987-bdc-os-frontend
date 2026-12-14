@@ -369,7 +369,8 @@ export default function AutomationWorkflowsView({ search }: Props) {
               const sourceY = source.position.y + outputPortOffset(source, edge.sourcePort)
               const x1 = source.position.x + NODE_WIDTH; const y1 = sourceY; const x2 = target.position.x; const y2 = target.position.y + 26; const bend = Math.max(50, (x2 - x1) * .45)
               const portLabel = outputPorts(source).find((item) => item.port === edge.sourcePort)?.label ?? ''
-              return <g key={edge.id}><path className="automation-edge-shadow" d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`} /><path className="automation-edge-line" d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`} /><text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 8}>{portLabel}</text></g>
+              const isBooleanBranch = edge.sourcePort === 'true' || edge.sourcePort === 'false'
+              return <g key={edge.id}><path className="automation-edge-shadow" d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`} /><path className="automation-edge-line" d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`} /><text className={isBooleanBranch ? 'automation-edge-branch-label' : undefined} x={isBooleanBranch ? x1 + 16 : (x1 + x2) / 2} y={isBooleanBranch ? y1 - 7 : (y1 + y2) / 2 - 8}>{isBooleanBranch ? edge.sourcePort === 'true' ? 'Sí' : 'No' : portLabel}</text></g>
             })}</svg>
             {!definition.nodes.length && <div className="automation-canvas-empty"><span className="automation-canvas-glyph"><Icon name="workflow" size={22} /></span><h2>Empieza con un trigger</h2><p>Elige qué evento de CRM inicia este workflow. Después puedes añadir condiciones y conectar sus salidas.</p><button className="primary" onClick={() => addNode('trigger.event')}><Icon name="plus" size={15} /> Añadir trigger</button></div>}
             {definition.nodes.map((node) => <AutomationWorkflowNodeCard

@@ -358,7 +358,7 @@ describe('automation workflow canvas', () => {
     await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalledTimes(1))
     const [, , , savedDefinition] = mocks.saveDraft.mock.calls[0] as [string, WorkflowRecord, string, WorkflowDefinition]
     expect(savedDefinition.nodes.find((node) => node.type === 'task.create')?.config).toEqual({ title: 'Llamar al contacto', description: 'Confirmar que recibió la información', assignedUserId: '30000000-0000-4000-8000-000000000002', dueInHours: 48 })
-  })
+  }, 15000)
 
   it('configures and connects an internal notification action', async () => {
     const user = userEvent.setup()

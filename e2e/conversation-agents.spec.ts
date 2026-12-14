@@ -72,7 +72,7 @@ test('CRM-07 requires consent, keeps provider failures in the modal, and prepare
   }))
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   await page.getByRole('button', { name: 'Bandeja', exact: true }).click()
   await page.getByRole('button', { name: /Contacto sintético CRM-07/ }).click()
   await page.getByRole('button', { name: 'Crear borrador con IA' }).click()
@@ -96,7 +96,7 @@ test('CRM-07 requires consent, keeps provider failures in the modal, and prepare
   await retryDialog.getByRole('button', { name: 'Generar borrador' }).click()
   await expect(retryDialog).toHaveCount(0)
   await expect(page.getByLabel('Escribe tu mensaje')).toHaveValue(/El horario de prueba/)
-  await expect(page.getByRole('status')).toContainText('Agente CRM-07 E2E preparó un borrador')
+  await expect(page.locator('.inbox-reply-success')).toContainText('Agente CRM-07 E2E preparó un borrador')
   expect(draftRequests).toBe(2)
   expect(messageSends).toBe(0)
 })

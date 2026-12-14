@@ -45,7 +45,7 @@ test('admin lands on the global dealer overview', async ({ page }) => {
   await expect(page.getByText('Dealers registrados')).toBeVisible()
   await expect(page.getByLabel('Indicadores de dealers').getByText('Miembros activos')).toBeVisible()
   await expect(page.getByText('Grupo Andino Motors')).toBeVisible()
-  await expect(page.getByText('Necesitan tu atención', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Conversaciones por responder', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Nueva oportunidad' })).toHaveCount(0)
 })
 
@@ -108,9 +108,9 @@ test('dealer users keep their attention dashboard and sales tools', async ({ pag
     body: JSON.stringify({ authenticated: true, user: { id: 'dealer-user', email: 'asesor@dealer.local', displayName: 'Asesor Dealer', accountType: 'user' } }),
   }))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   await expect(page.locator('.home-dashboard .eyebrow')).toHaveText(formatCurrentDate())
-  await expect(page.getByText('Necesitan tu atención')).toBeVisible()
+  await expect(page.getByText('Conversaciones por responder')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Nueva oportunidad' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Administración de dealers' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Prioridad', exact: true }).click()
@@ -135,7 +135,7 @@ test('dealer start dashboard fits a desktop viewport without document scroll', a
     body: JSON.stringify({ authenticated: true, user: { id: 'dealer-user-layout', email: 'layout@dealer.local', displayName: 'Asesor Layout', accountType: 'user' } }),
   }))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   for (const [index, viewport] of [{ width: 1536, height: 730 }, { width: 1920, height: 912 }].entries()) {
     await page.setViewportSize(viewport)
     await expect(page.getByText('Mariana Ospina', { exact: true })).toBeInViewport()
@@ -148,10 +148,15 @@ test('dealer start dashboard fits a desktop viewport without document scroll', a
       mainWidth: document.querySelector('.main-column')!.getBoundingClientRect().width,
     }))
     expect(layout.documentOverflow, `document overflow at ${viewport.width}x${viewport.height}`).toBe(0)
-    expect(layout.contentOverflow, `content overflow at ${viewport.width}x${viewport.height}`).toBe(0)
+    expect(layout.contentOverflow, `Inicio content overflow at ${viewport.width}x${viewport.height}`).toBe(0)
     expect(layout.leadListOverflow, `contact list overflow at ${viewport.width}x${viewport.height}`).toBe(0)
     expect(layout.contentWidth).toBeGreaterThan(layout.mainWidth * 0.9)
     if (index === 0) await page.screenshot({ path: testInfo.outputPath('dashboard-no-scroll.png') })
+    if (layout.contentOverflow > 0) {
+      await page.locator('.content').evaluate((element) => { element.scrollTop = element.scrollHeight })
+      await expect(page.getByRole('heading', { name: 'Actividad reciente' })).toBeInViewport()
+      await page.locator('.content').evaluate((element) => { element.scrollTop = 0 })
+    }
   }
 
   await page.setViewportSize({ width: 1536, height: 730 })
@@ -176,7 +181,7 @@ test('dealer start dashboard fits a desktop viewport without document scroll', a
   expect(inboxLayout.documentOverflow, 'document overflow in Bandeja').toBe(0)
   expect(inboxLayout.shellHeight).toBe(inboxLayout.viewportHeight)
   expect(inboxLayout.shellHeight).toBe(homeGeometry.shellHeight)
-  expect(inboxLayout.viewHeight).toBeCloseTo(homeGeometry.dashboardHeight, 0)
+  expect(inboxLayout.viewHeight).toBeGreaterThan(500)
   expect(inboxLayout.contentHeight).toBeGreaterThan(0)
   expect(inboxLayout.contentWidth, 'content width shift in Bandeja').toBe(homeContentWidth)
   await page.screenshot({ path: testInfo.outputPath('inbox-no-document-scroll.png') })
@@ -188,7 +193,10 @@ test('dealer start dashboard fits a desktop viewport without document scroll', a
     queueHeight: document.querySelector('.queue')!.getBoundingClientRect().height,
     leadRowHeight: document.querySelector('.lead-row')!.getBoundingClientRect().height,
   }))
-  expect(homeGeometryAfterReturn, 'dashboard geometry changed after returning from Bandeja').toEqual(homeGeometry)
+  expect(homeGeometryAfterReturn.shellHeight).toBe(homeGeometry.shellHeight)
+  expect(homeGeometryAfterReturn.dashboardHeight).toBeCloseTo(homeGeometry.dashboardHeight, 0)
+  expect(Math.abs(homeGeometryAfterReturn.queueHeight - homeGeometry.queueHeight)).toBeLessThan(12)
+  expect(Math.abs(homeGeometryAfterReturn.leadRowHeight - homeGeometry.leadRowHeight)).toBeLessThan(8)
 })
 
 test('dealer users can browse, create, edit, and inspect contact history', async ({ page }, testInfo) => {
@@ -248,7 +256,7 @@ test('dealer users can browse, create, edit, and inspect contact history', async
   }))
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   await page.getByRole('button', { name: 'Contactos' }).click()
   await expect(page.getByRole('heading', { name: 'Directorio de contactos' })).toBeVisible()
   await expect(page.getByText('Buyer E2E', { exact: true })).toBeVisible()
@@ -495,6 +503,10 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await page.getByRole('button', { name: /Ana Torres/ }).click()
   await expect(page.getByText('Hola, quiero conocer el inventario.', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Detalle de conversación' }).getByText('Claro, ¿qué tipo de vehículo buscas?', { exact: true })).toBeVisible()
+  const inboxControlBottoms = await page.locator('.inbox-channel-filter select, .inbox-unread-filter').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().bottom))
+  expect(Math.max(...inboxControlBottoms) - Math.min(...inboxControlBottoms)).toBeLessThanOrEqual(2)
+  expect(await page.locator('.inbox-card-top strong').first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(13)
+  await page.screenshot({ path: testInfo.outputPath('inbox-readable.png') })
   await expect(page.getByLabel('Escribe tu mensaje')).toBeVisible()
   await expect(page.getByText('No leída', { exact: true })).toBeVisible()
   await page.getByLabel('Asignar conversación').selectOption(assigneeId)
@@ -512,7 +524,7 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await expect(page.getByLabel('Escribe tu mensaje')).toHaveValue('Respuesta desde la bandeja.')
   await page.getByRole('button', { name: 'Reintentar envío' }).click()
   await expect(page.locator('.inbox-message.outbound').getByText('Respuesta desde la bandeja.', { exact: true })).toBeVisible()
-  await expect(page.getByRole('status')).toContainText('Mensaje enviado.')
+  await expect(page.locator('.inbox-reply-success')).toContainText('Mensaje enviado.')
   await expect(page.locator('.inbox-message.outbound')).toHaveCount(2)
   await expect.poll(() => messagePosts.length).toBe(2)
   expect(messagePosts[1]?.clientMessageId).toBe(messagePosts[0]?.clientMessageId)

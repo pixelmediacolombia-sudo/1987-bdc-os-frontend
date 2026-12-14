@@ -134,8 +134,10 @@ export default function DealerSettingsView({ language, onLanguageChange, section
         {section === 'profile' && <form className="dealer-settings-form" onSubmit={(event) => void save(event)}>
           <section className="dealer-settings-card" aria-labelledby="dealer-profile-title">
             <div className="dealer-settings-section-heading"><div><h2 id="dealer-profile-title">{t.profile}</h2><p>{t.profileHint}</p></div><Icon name="settings" size={18} /></div>
-            <label>{t.contactEmail}<input type="email" name="email" autoComplete="email" value={profile.email} onChange={(event) => update('email', event.target.value)} maxLength={254} /></label>
-            <label>{t.phone}<input type="tel" name="phone" autoComplete="tel" value={profile.phone} onChange={(event) => update('phone', event.target.value)} maxLength={40} /></label>
+            <div className="dealer-settings-row">
+              <label>{t.contactEmail}<input type="email" name="email" autoComplete="email" value={profile.email} onChange={(event) => update('email', event.target.value)} maxLength={254} /></label>
+              <label>{t.phone}<input type="tel" name="phone" autoComplete="tel" value={profile.phone} onChange={(event) => update('phone', event.target.value)} maxLength={40} /></label>
+            </div>
             <label>{t.address}<input type="text" name="address" autoComplete="street-address" value={profile.address} onChange={(event) => update('address', event.target.value)} maxLength={240} /></label>
             <div className="dealer-settings-row">
               <label>{t.country}<input type="text" name="countryCode" autoComplete="country-name" value={profile.countryCode} onChange={(event) => update('countryCode', event.target.value)} maxLength={80} /></label>

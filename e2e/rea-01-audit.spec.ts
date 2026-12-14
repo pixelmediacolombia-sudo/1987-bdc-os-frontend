@@ -87,7 +87,7 @@ test('REA-01: 401 durante la sesión cierra el shell y devuelve al login', async
   })
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Contactos' }).click()
   await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('Tu sesión expiró. Inicia sesión nuevamente.')
@@ -107,7 +107,7 @@ test('REA-01: el dealer no conserva una sección Admin guardada ni ve su navegac
   await page.route('**/backend/auth/dashboard**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineValueCents: '0' }, attention: [], activities: [] }) }))
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   expect(responses.filter((response) => response.status === 404)).toEqual([])
   await expect(page.getByRole('button', { name: 'Usuarios' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Usuarios de la plataforma' })).toHaveCount(0)

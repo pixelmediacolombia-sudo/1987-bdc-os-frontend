@@ -28,7 +28,7 @@ test('global admin sees real Docker API, PostgreSQL and Redis health', async ({ 
   await expect(page.getByRole('heading', { name: 'Administración de dealers' })).toBeVisible()
 
   const healthResponse = page.waitForResponse((response) => response.url().includes('/backend/auth/admin/system/health'))
-  await page.getByRole('button', { name: 'Configuración', exact: true }).click()
+  await page.getByRole('button', { name: 'Salud', exact: true }).click()
   const response = await healthResponse
   expect(response.status()).toBe(200)
   const payload = await response.json() as {
@@ -59,7 +59,7 @@ test('dealer users cannot open global system health', async ({ page }) => {
     body: JSON.stringify({ authenticated: true, user: { id: 'dealer-user', email: 'asesor@example.test', displayName: 'Asesor Dealer', accountType: 'user' } }),
   }))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Configuración', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Configuración', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Configuración' })).toBeVisible()

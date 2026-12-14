@@ -7,7 +7,7 @@ const workflowId = '50000000-0000-4000-8000-000000000052'
 const proposalName = 'Seguimiento ramificado por origen'
 const prompt = 'Clasifica el origen de cada lead y asigna el seguimiento correspondiente'
 
-test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras guardar', async ({ page }) => {
+test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras guardar', async ({ page }, testInfo) => {
   let generatedRequest: Record<string, unknown> | null = null
   let savedDefinition: typeof complexAiWorkflowProposal | null = null
   let publishCalls = 0
@@ -77,6 +77,9 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
   await expect(page.locator('.automation-alert')).toHaveCount(0)
   await expect(page.locator('.automation-node--condition-if')).toHaveCount(1)
   await expect(page.locator('.automation-node--condition-switch')).toHaveCount(1)
+  await expect(page.locator('.automation-edge-branch-label').first()).toHaveText('Sí')
+  await expect(page.locator('.automation-edge-branch-label').nth(1)).toHaveText('No')
+  await page.screenshot({ path: testInfo.outputPath('workflow-branches.png') })
 
   await page.getByRole('button', { name: 'Seleccionar Condición IF' }).click()
   const inspector = page.getByRole('complementary', { name: 'Configuración del nodo' })

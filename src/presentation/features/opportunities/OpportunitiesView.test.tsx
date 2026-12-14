@@ -137,7 +137,7 @@ describe('flujo FE-04 de oportunidades con datos persistidos', () => {
     })
     vi.stubGlobal('fetch', dashboardApi)
     render(<HomeDashboard search="" onNavigate={() => undefined} />)
-    expect(await screen.findByText('Oportunidades activas')).toBeTruthy()
+    expect(await screen.findByText('Oportunidades abiertas')).toBeTruthy()
     expect(screen.getByText(/25\.000\.000/)).toBeTruthy()
     expect(await screen.findByText('La oportunidad DEMO LOCAL SUV FE04 cambió a working.')).toBeTruthy()
     expect(dashboardApi).toHaveBeenCalledWith('/backend/auth/dashboard?dealerId=dealer-fe04', expect.any(Object))

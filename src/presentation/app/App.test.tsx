@@ -68,15 +68,15 @@ afterEach(() => { cleanup(); window.sessionStorage.clear(); vi.unstubAllGlobals(
 
 async function renderDashboard() {
   render(<App />)
-  await screen.findByRole('heading', { name: 'Tu operación, en un solo lugar' })
+  await screen.findByRole('heading', { name: 'Resumen de hoy' })
   await screen.findByText('Laura Méndez')
 }
 
 describe('HGS CRM first screen', () => {
   it('shows dealer metrics and attention items returned by the API', async () => {
     await renderDashboard()
-    expect(screen.getByText('Conversaciones pendientes')).toBeTruthy()
-    const unreadMetric = screen.getByText('Conversaciones pendientes').closest('.metric') as HTMLElement | null
+    expect(screen.getByText('Conversaciones sin leer')).toBeTruthy()
+    const unreadMetric = screen.getByText('Conversaciones sin leer').closest('.metric') as HTMLElement | null
     expect(unreadMetric && within(unreadMetric).getByText('3')).toBeTruthy()
     expect(screen.getByText('Laura Méndez')).toBeTruthy()
     expect(screen.getByText('Asesor Dealer')).toBeTruthy()
@@ -146,7 +146,7 @@ describe('HGS CRM first screen', () => {
     expect(screen.getByText('Registro manual')).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/auth\/reports\/contacts\?dealerId=dealer-1&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/), expect.any(Object))
     await user.click(screen.getByRole('button', { name: 'Inicio' }))
-    expect(screen.getByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Resumen de hoy' })).toBeTruthy()
   })
 
   it('loads the dealer contact directory and 360 detail from scoped APIs', async () => {
@@ -167,7 +167,7 @@ describe('HGS CRM first screen', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<App />)
-    await screen.findByRole('heading', { name: 'Tu operación, en un solo lugar' })
+    await screen.findByRole('heading', { name: 'Resumen de hoy' })
     await user.click(screen.getByRole('button', { name: 'Contactos' }))
 
     expect(await screen.findByRole('heading', { name: 'Directorio de contactos' })).toBeTruthy()
@@ -193,7 +193,7 @@ describe('HGS CRM first screen', () => {
     expect(await screen.findByText('Grupo Andino Motors')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Directorio de dealers' })).toBeTruthy()
     expect(screen.getByText('Administrador global')).toBeTruthy()
-    expect(screen.queryByText('Necesitan tu atención')).toBeNull()
+    expect(screen.queryByText('Conversaciones por responder')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Nueva oportunidad' })).toBeNull()
   })
 
@@ -241,7 +241,7 @@ describe('HGS CRM first screen', () => {
     }))
     const user = userEvent.setup()
     const view = render(<App />)
-    await screen.findByRole('heading', { name: 'Tu operación, en un solo lugar' })
+    await screen.findByRole('heading', { name: 'Resumen de hoy' })
     await user.click(screen.getByRole('button', { name: 'Configuración' }))
     expect(await screen.findByRole('heading', { name: 'Configuración del dealer' })).toBeTruthy()
     const sections = screen.getByRole('navigation', { name: 'Secciones de configuración' })
@@ -255,7 +255,7 @@ describe('HGS CRM first screen', () => {
     const restoredSections = screen.getByRole('navigation', { name: 'Secciones de configuración' })
     expect(within(restoredSections).getByRole('button', { name: 'Preferencias regionales' }).getAttribute('aria-current')).toBe('page')
     await user.click(screen.getByRole('button', { name: /Atrás/ }))
-    expect(await screen.findByRole('heading', { name: 'Tu operación, en un solo lugar' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Resumen de hoy' })).toBeTruthy()
     expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Configuración' }))
     const policyNav = within(screen.getByRole('navigation', { name: 'Secciones de configuración' }))

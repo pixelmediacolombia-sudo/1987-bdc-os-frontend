@@ -4,7 +4,7 @@ import { expect, test } from './fixtures'
 const dealerId = '30000000-0000-4000-8000-000000000001'
 const workflowId = '20000000-0000-4000-8000-000000000001'
 
-test('dealer configures an opportunity stage action and saves the draft', async ({ page }) => {
+test('dealer configures an opportunity stage action and saves the draft', async ({ page }, testInfo) => {
   let savedWorkflow: { name: string; definition: unknown } | null = null
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.route('**/backend/auth/session', (route) => route.fulfill({
@@ -54,6 +54,12 @@ test('dealer configures an opportunity stage action and saves the draft', async 
   await page.getByRole('button', { name: 'Nueva automatización' }).click()
   await page.getByRole('textbox', { name: 'Nombre' }).fill('Oportunidad calificada → Ganada')
   await page.getByRole('button', { name: 'Crear borrador' }).click()
+
+  await page.setViewportSize({ width: 1536, height: 864 })
+  const headerBottoms = await page.locator('.automation-editor-header .automation-back, .automation-editor-header .automation-title-group input, .automation-editor-header .automation-view-toggle, .automation-editor-header .automation-save-actions button').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().bottom))
+  expect(Math.max(...headerBottoms) - Math.min(...headerBottoms)).toBeLessThanOrEqual(2)
+  await page.screenshot({ path: testInfo.outputPath('workflow-header-aligned.png') })
+  await page.setViewportSize({ width: 1600, height: 1000 })
 
   await page.getByRole('button', { name: 'Añadir trigger' }).click()
   await page.getByRole('button', { name: 'Seleccionar Evento de CRM' }).click()
