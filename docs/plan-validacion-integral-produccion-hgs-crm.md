@@ -81,6 +81,8 @@ Mantener esta fase separada. Primero completar sandbox/local en cada contrato. E
 
 Para cada integración, revisar por separado: autenticación y renovación, firma/verificación de webhook, replay/idempotencia, fallos y reintentos, cifrado/redacción, observabilidad, aislamiento por dealer y rollback. El primer envío real —si se aprueba— debe ser único, sintético y confirmado antes de ejecutarlo; no inferir aprobación de este plan.
 
+**CRM-07 — respuesta automática:** el copiloto de borradores está validado localmente, pero el ciclo entrante → Sofía → respuesta por Meta no está implementado en ese módulo. Al preparar esta fase, definir y construir el alcance de autoenvío, probar primero el flujo completo con webhook y proveedor simulados en local (incluidos apagado del agente, consentimiento, idempotencia y fallos), y solo después evaluar un dealer y canal de prueba reales con autorización puntual. No contar la prueba de borradores como aceptación del autoenvío.
+
 ## Orden, responsables y entregables
 
 1. Producto/QA fija escenarios, dealers de QA y definiciones de conteo.
