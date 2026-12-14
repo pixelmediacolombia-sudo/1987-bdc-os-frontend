@@ -1,0 +1,17 @@
+# CFG-01-G · Regresión local de Configuración
+
+Fecha: 2026-12-14. Base revisada: frontend `4250054`, backend `eda98b1`, más cambios locales de esta sesión en ambos repositorios. Este documento no representa una validación de producción ni una conexión con Meta real.
+
+| Flujo | Evidencia local | Resultado |
+|---|---|---|
+| Perfil comercial, moneda, idioma, zona horaria y políticas | E2E backend `dealer-policy.local.e2e.test.ts`: lectura y actualización de perfil `CAD`/`en`/`America/Bogota`, persistencia, auditoría y rechazo de lectura/escritura de otro dealer; versiones de política Admin y dealer. Unitarias frontend `DealerSettingsView.test.tsx` comprueban guardado y recarga. | Aprobado. No se convierte el valor de montos históricos al cambiar la moneda visible. |
+| Tokens de asesor | E2E backend `api-access-tokens.local.e2e.test.ts`: scopes, cuenta y dealer, lectura/escritura permitida, ausencia de borrado, expiración, revocación, rotación y cuota `429`. | Aprobado 1/1 contra PostgreSQL local. |
+| Rechazos auditados | La misma E2E verifica eventos de rechazo `401`, `403` y `429`, actor/dealer cuando se puede resolver, referencia generada en el servidor y ausencia de bearer, sesión o hash en la auditoría. | Aprobado. Un token inválido, vencido o revocado queda sin atribución a usuario por no ser una identidad confiable. |
+| Meta OAuth y Graph | E2E backend `meta-oauth.local.e2e.test.ts`: cinco dealers sintéticos, autorización, callback, canje, páginas e ID de Instagram, permiso de WhatsApp y número sintético, permisos denegados, activos ambiguos, estado inválido, error Graph, cifrado y aislamiento. Servidor Graph y callback limitados a `127.0.0.1`; el cliente bloquea cualquier destino distinto. | Aprobado 1/1. Sin solicitudes a Meta real. |
+| Admin e invitaciones | E2E frontend `admin-audit`, `admin-configuration`, `admin-users` y `crm`; unitarias backend de configuración Admin, auditoría y cliente OAuth. Configuración Admin oculta credenciales y el dealer no administra su conexión Meta. | Aprobado. |
+| Interfaz Raster y navegación | E2E frontend completa 35/35 en Chromium; hover de “Nueva automatización” confirmado de negro a blanco y texto oscuro; Inicio sin scroll en escritorio; directorios Admin paginados sin scroll y encabezados con padding. Suite de componentes 121/121, build y lint frontend correctos. | Aprobado. Las pruebas Admin se adaptaron a la paginación y se corrigió una carrera de recarga tras crear un dealer. La última corrida E2E completa pasó. |
+| Servicios | `docker compose up -d --build frontend` reconstruyó frontend y backend; `docker compose ps` confirmó `backend`, `frontend`, `mailpit`, `postgres`, `redis` y `webhook-receiver` en estado `healthy`. Build backend TypeScript correcto. | Aprobado en Docker local. |
+
+## Límite de esta fase
+
+Los fixtures y credenciales usados aquí son sintéticos. No se verificaron consentimiento, permisos aprobados por Meta, callbacks públicos, activos reales, recepción de mensajes ni envíos. La prueba externa deberá usar un dealer y activos Meta de prueba expresamente identificados, registrar App ID, callback y scopes sin exponer App Secret, comprobar autorización de la página y número de WhatsApp, ejecutar conexión y revocación con usuario Admin, y observar mensajes/callbacks solo dentro del alcance autorizado. Después se repetirán los checks de aislamiento, auditoría y secretos redactados. Nada de ello se declara aprobado en este cierre local.
