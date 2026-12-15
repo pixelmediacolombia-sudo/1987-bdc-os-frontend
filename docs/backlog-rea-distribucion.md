@@ -2,6 +2,7 @@
 
 **Corte original:** 21 de noviembre de 2026 (America/Bogota). Estados CRM/REA locales revisados al 30 de noviembre de 2026.
 **Última actualización de estado local:** 11 de diciembre de 2026.
+**Nota de continuidad al 15 de diciembre:** el rendimiento local de 35 solicitudes/s quedó aprobado solo con el host reservado; la ciberseguridad local sigue pendiente. El cierre, las pruebas completadas y el orden de trabajo del 16 de diciembre están en [cierre-hgs-crm-2026-12-15.md](cierre-hgs-crm-2026-12-15.md). Los estados históricos de los paquetes REA/CRM que aparecen abajo conservan su fecha propia.
 **Propósito:** convertir la revisión de REA, el estado del repositorio y los pendientes Admin/CAPI en paquetes de trabajo asignables.
 **Repos:** frontend `main`; backend `master`.
 
@@ -31,6 +32,7 @@ Los candidatos Admin recuperados por REA y contrastados en el router fuente incl
 
 | ID | Prioridad | Equipo sugerido | Paquete | Estado/dependencia |
 |---|---|---|---|---|
+| SEC-LOCAL | P0 | Backend + Plataforma + QA | Cerrar ciberseguridad local HGS CRM después del perfil de rendimiento reservado | En curso al 15 de diciembre; matrices y regresión parciales aprobadas, alertas de imágenes y cobertura pendiente. Retomar el 16 según `docs/cierre-hgs-crm-2026-12-15.md`; no iniciar pruebas productivas. |
 | CAPI-01 | P0 | Backend + Plataforma + QA | Conciliar tokens antiguos Render por tenant y fuente segura de credenciales | En preparación: mapeo histórico de 10/11 tenants documentado (2026-11-24) y auditoría local de 35 rutas (2026-12-03); falta repetir lectura de solo lectura en producción, explicar el resultado cero de la función, validar datasets/credenciales actuales y probar en staging. Worker productivo apagado; ver `docs/capi-01-auditoria-local-2026-12-03.md` |
 | ADM-07 | P0 | Plataforma + Frontend + QA | Publicar frontend y validar el panel Admin contra el backend productivo | Pendiente; backend ya está en producción |
 | REA-01 | P0 | REA + QA | Capturar BDC OS local por roles Admin/dealer, estados y llamadas de red | **Completada en local (2026-12-07):** cinco escenarios pasan en Chrome/Playwright con red externa bloqueada; incluye sesión vencida, fallos 503 recuperables, `401` durante la sesión y límites de navegación dealer. Evidencia en `docs/rea-01-auditoria-local-2026-12-03.md`. Validación productiva sigue pendiente. |
