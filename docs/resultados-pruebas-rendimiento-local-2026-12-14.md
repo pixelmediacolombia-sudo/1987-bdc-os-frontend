@@ -1,7 +1,7 @@
 # HGS CRM: resultados de rendimiento local
 
 **Fecha:** 2026-12-14
-**Estado al 14 de diciembre:** en curso; rendimiento local **no aprobado**. **Actualización del 15 de diciembre:** [cierre local para 35 solicitudes/s y 100 dealers sintéticos](cierre-rendimiento-local-2026-12-15.md), con dos repeticiones aprobadas al reservar el host para la pila de rendimiento. La prueba de ciberseguridad local es la fase siguiente; la aceptación en producción sigue pendiente.
+**Estado al 14 de diciembre:** en curso; rendimiento local **no aprobado**. **Actualización del 15 de diciembre:** [cierre local para 35 solicitudes/s y 100 dealers sintéticos](cierre-rendimiento-local-2026-12-15.md), con dos repeticiones aprobadas al reservar el host para la pila de rendimiento. Una nueva corrida posterior a la redacción defensiva de logs volvió a aprobar en host reservado; las corridas con ambas pilas activas fallaron. La prueba de ciberseguridad local sigue pendiente y la aceptación en producción no se ha iniciado.
 
 ## Entorno y alcance
 
