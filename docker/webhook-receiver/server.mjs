@@ -31,6 +31,10 @@ const server = createServer(async (request, response) => {
     return;
   }
   if (request.method === "GET" && (request.url === "/" || request.url === "/deliveries")) {
+    if (!safeEqual(request.headers["x-bdc-config-secret"], adminSecret)) {
+      response.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify({ error: "unauthorized" }));
+      return;
+    }
     const deliveries = [...events.values()].slice(-100).reverse();
     response.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
     response.end(JSON.stringify({ receiver: "local", count: events.size, deliveries }, null, 2));

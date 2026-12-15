@@ -6,6 +6,8 @@ Los comandos se ejecutan desde `1987-bdc-os-frontend` en PowerShell. La pila `hg
 
 Se necesitan Docker, k6 como imagen `grafana/k6:latest`, Node y los repositorios frontend/backend como carpetas hermanas. La imagen backend base `1987-bdc-os-backend:local` se construye con el Dockerfile del backend si no existe. Para probar cambios de TypeScript sin reconstruir sus dependencias grandes:
 
+Antes de iniciar cualquier Compose local, ejecutar `& .\security\setup-local-redis-auth.ps1` desde la raíz del frontend. Crea la credencial de Redis en `.env` y `perf/.env` si falta; ambos archivos están ignorados por Git. Redis rechaza clientes sin credenciales.
+
 ```powershell
 npm --prefix ../1987-bdc-os-backend run build
 New-Item -ItemType Directory -Force perf/build-context | Out-Null
