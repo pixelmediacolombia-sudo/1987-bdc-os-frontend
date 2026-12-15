@@ -31,7 +31,8 @@ services:
       - |
         umask 077
         printf 'requirepass %s\n' "$$REDIS_PASSWORD" > /tmp/hgs-redis.conf
-        exec redis-server /tmp/hgs-redis.conf
+        chown redis:redis /tmp/hgs-redis.conf
+        exec docker-entrypoint.sh redis-server /tmp/hgs-redis.conf
     healthcheck:
       test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -qx PONG"]
       interval: 5s

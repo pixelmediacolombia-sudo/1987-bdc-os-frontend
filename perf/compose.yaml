@@ -33,7 +33,8 @@ services:
       - |
         umask 077
         printf 'requirepass %s\n' "$$REDIS_PASSWORD" > /tmp/hgs-redis.conf
-        exec redis-server /tmp/hgs-redis.conf
+        chown redis:redis /tmp/hgs-redis.conf
+        exec docker-entrypoint.sh redis-server /tmp/hgs-redis.conf
     ports:
       - "127.0.0.1:46379:6379"
     healthcheck:
