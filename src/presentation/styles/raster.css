@@ -30,6 +30,7 @@ body { background: var(--page); }
   outline: 2px solid var(--raster-ink) !important;
   outline-offset: 2px;
 }
+.app-shell .automation-library-search input:focus-visible { outline: none !important; }
 :is(.app-shell, .login-screen) :is(button, input, select, textarea):disabled { cursor: not-allowed; }
 :is(.app-shell, .login-screen) :is(input, select, textarea) { min-height: 40px; }
 :is(.app-shell, .login-screen) :is(button, input, select, textarea) { font-size: max(12px, 1em) !important; }
@@ -316,8 +317,8 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 /* Authentication uses the same paper, rules and typographic contrast. */
 .login-screen { background: #fff; }
 .login-panel { max-width: 640px; padding-inline: clamp(32px, 7vw, 110px); }
-.login-brand { width: fit-content; padding-bottom: 14px; border-bottom: 6px solid var(--raster-rule); }
-.login-brand img { max-width: 196px; }
+.login-brand { padding: 0; border: 0; }
+.login-brand img { max-width: none; }
 .login-heading { margin-top: 72px; padding-top: 20px; border-top: 2px solid var(--raster-rule); }
 .login-heading h1 { font-size: clamp(44px, 4vw, 68px) !important; line-height: .95; letter-spacing: -.05em; }
 .login-heading p { font-size: 14px !important; }
@@ -439,7 +440,7 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 .automation-save-actions .secondary, .automation-alert .secondary,
 .automation-editor .secondary, .automation-list-view .secondary, .automation-create-dialog .secondary,
 .automation-modal-backdrop :is(.automation-create-dialog, .automation-review-dialog) { border-width: 1px; }
-.login-brand { border-bottom: 1px solid var(--raster-rule); }
+.login-brand { border-bottom: 0; }
 .login-heading { border-top: 1px solid var(--raster-rule); }
 .login-heading h1 { font-size: clamp(40px, 3.5vw, 56px) !important; }
 .login-form input { border: 1px solid var(--raster-rule); }

@@ -1,7 +1,7 @@
 # HGS CRM: análisis y plan de pruebas de rendimiento local
 
 **Fecha:** 2026-12-14
-**Estado:** ensayos locales en curso. El protocolo y los resultados parciales están en [resultados-pruebas-rendimiento-local-2026-12-14.md](resultados-pruebas-rendimiento-local-2026-12-14.md). **Aún no hay capacidad aprobada ni porcentaje de cierre.**
+**Estado al 14 de diciembre:** ensayos locales en curso. El protocolo y los resultados parciales están en [resultados-pruebas-rendimiento-local-2026-12-14.md](resultados-pruebas-rendimiento-local-2026-12-14.md). **Actualización del 15 de diciembre:** [cierre local](cierre-rendimiento-local-2026-12-15.md) con dos repeticiones aprobadas a 35 solicitudes/s y 100 dealers sintéticos, reservando el host para la pila de rendimiento.
 
 ## Objetivo y criterio de cierre
 

@@ -10,8 +10,8 @@
 .brand{width:100%;height:76px;justify-content:center;overflow:hidden;padding:0}
 .brand img{width:176px;height:86px;display:block;object-fit:cover;object-position:center;mix-blend-mode:multiply}
 .auth-logo{width:210px;height:103px;object-fit:cover;mix-blend-mode:multiply}
-.login-brand{width:236px;height:116px;display:block;overflow:hidden;margin-left:-8px;mix-blend-mode:multiply}
-.login-brand img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
+.login-brand{width:256px;height:126px;display:block;margin-left:0;mix-blend-mode:multiply}
+.login-brand img{width:100%;height:100%;display:block;object-fit:contain;object-position:center}
 .login-heading{margin:39px 0 30px}
 .login-kicker{font-size:11px;font-weight:500;letter-spacing:.1px}
 .login-heading h1{max-width:none;margin:12px 0 9px;font-size:clamp(32px,3.25vw,39px);letter-spacing:-1.3px}
@@ -26,7 +26,7 @@
 .login-side-copy>span{max-width:320px;display:block;font-size:12px!important;line-height:1.6!important}
 .login-side-index{font-size:10px;font-weight:500;letter-spacing:.15px}
 @media(max-width:900px){.brand{height:72px}.brand img{width:166px;height:81px}}
-@media(max-width:760px){.login-brand{width:216px;height:106px;margin-left:-5px}.login-heading{margin:34px 0 28px}.login-side{display:none}}
+@media(max-width:760px){.login-brand{width:216px;height:106px}.login-heading{margin:34px 0 28px}.login-side{display:none}}
 .admin-view{display:grid;gap:17px}
 .admin-page-heading{align-items:center;margin-bottom:0}
 .admin-page-heading h1{max-width:720px}

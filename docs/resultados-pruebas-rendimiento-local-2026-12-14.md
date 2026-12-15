@@ -1,7 +1,7 @@
 # HGS CRM: resultados de rendimiento local
 
 **Fecha:** 2026-12-14
-**Estado:** en curso; rendimiento local **no aprobado**. La prueba de ciberseguridad y la aceptación en producción son fases posteriores.
+**Estado al 14 de diciembre:** en curso; rendimiento local **no aprobado**. **Actualización del 15 de diciembre:** [cierre local para 35 solicitudes/s y 100 dealers sintéticos](cierre-rendimiento-local-2026-12-15.md), con dos repeticiones aprobadas al reservar el host para la pila de rendimiento. La prueba de ciberseguridad local es la fase siguiente; la aceptación en producción sigue pendiente.
 
 ## Entorno y alcance
 
@@ -59,7 +59,7 @@ Al cerrar la carga, la base aislada mostró 64.676 eventos de automatización co
 - Frontend: lint, build y 125 pruebas unitarias de 28 archivos aprobaron. La primera ejecución Playwright dentro del sandbox no encontró Chromium ni acceso a Docker y no constituye una falla de la aplicación. Repetida con el entorno local correcto, aprobaron las **50 E2E de 50**.
 - El backend candidato de la pila `hgs-crm-perf` volvió a estado `healthy`; frontend, PostgreSQL, Redis, Mailpit y receptor local también quedaron sanos. La pila ordinaria en 4173/3000 seguía sana.
 
-## Falta para cerrar
+## Pendientes registrados el 14 de diciembre
 
 1. Repetir la mezcla completa de 35 solicitudes/s con umbrales automáticos. Una sola corrida aprobada y la muestra corta de 50 usuarios virtuales no fijan una capacidad sostenida. La colisión inicial de citas provino del generador y se corrigió asignando ranuras únicas; luego se validó aparte el 409 esperado.
 2. Medir recuperación, profundidad y edad de las colas, p95/p99 por ruta, CPU/memoria y errores en las repeticiones. Los fallos de umbral a 40, 45 y 50 solicitudes/s establecen un límite observado en este host compartido.

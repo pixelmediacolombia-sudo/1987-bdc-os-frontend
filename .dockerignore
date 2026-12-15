@@ -5,3 +5,12 @@ dist
 *.log
 .env
 .env.*
+tmp
+perf
+output
+docs
+security
+playwright-report
+test-results
+.agents
+.playwright-browsers

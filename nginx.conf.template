@@ -1,8 +1,14 @@
 server {
   listen 80;
   server_name _;
+  server_tokens off;
   root /usr/share/nginx/html;
   index index.html;
+
+  add_header X-Content-Type-Options nosniff always;
+  add_header X-Frame-Options DENY always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+  add_header Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" always;
 
   # Resolve the Docker service name at request time so recreated containers
   # do not leave Nginx pinned to an obsolete container IP.

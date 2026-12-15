@@ -6,6 +6,7 @@ COPY . .
 RUN npm run build
 
 FROM nginx:alpine
+RUN apk upgrade --no-cache
 ENV BACKEND_HOST=one987-bdc-os
 ENV NGINX_ENVSUBST_FILTER=^BACKEND_HOST$
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template

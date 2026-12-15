@@ -1,6 +1,6 @@
 # HGS CRM - plan de ciberseguridad local
 
-**Preparado:** 14 de diciembre de 2026. **Estado:** planificado, sin ejecución ni aprobación de seguridad. Se aplicará después de cerrar la prueba de rendimiento local. Producción tendrá una ventana y un plan propios.
+**Preparado:** 14 de diciembre de 2026. **Estado al 15 de diciembre:** ejecución local parcial, sin aprobación de seguridad. Los casos ejecutados, hallazgos y pendientes están en [resultados-ciberseguridad-local-hgs-crm-2026-12-15.md](resultados-ciberseguridad-local-hgs-crm-2026-12-15.md). Producción tendrá una ventana y un plan propios.
 
 ## Objetivo, alcance y reglas
 
