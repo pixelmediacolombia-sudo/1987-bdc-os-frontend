@@ -1,0 +1,7 @@
+services:
+  backend:
+    image: hgs-crm-backend:trixie-candidate
+    environment:
+      AUTOMATION_ENGINE_ENABLED: "false"
+      APPOINTMENT_REMINDER_DISPATCH_ENABLED: "false"
+      AUTOMATION_LOCAL_WEBHOOK_DELIVERY_ENABLED: "false"
