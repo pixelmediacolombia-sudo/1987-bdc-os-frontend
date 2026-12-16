@@ -42,40 +42,41 @@ li { margin: 1.5mm 0; }
   <h1>Seguridad y rendimiento<br>deben aprobar juntos</h1>
   <div class="status">ESTADO GENERAL: PENDIENTE</div>
   <div class="bar"></div>
-  <p class="lead">Los controles de seguridad local ejecutados pasaron. Las dos corridas largas de carga de hoy no cumplieron todos los tiempos por ruta. Una mejora de un área no aprueba el conjunto.</p>
+  <p class="lead">Los controles de seguridad local ejecutados pasaron. Las dos corridas largas con el backend nuevo fallaron; la corrida larga con el anterior pasó. Una mejora de un área no aprueba el conjunto.</p>
   <div class="kpirow">
     <div class="kpi"><strong>7/7</strong><span>matriz RLS sintética</span></div>
     <div class="kpi"><strong>50/50</strong><span>E2E frontend ordinario</span></div>
-    <div class="kpi"><strong>2/2</strong><span>corridas largas fallidas</span></div>
+    <div class="kpi"><strong>2/2</strong><span>corridas largas fallidas con backend nuevo</span></div>
   </div>
   <h2>Resultados medidos</h2>
   <table><thead><tr><th>Prueba</th><th>p95 global</th><th>Errores</th><th>Descartes</th><th>Decisión</th></tr></thead><tbody>
     <tr><td>15 dic - host reservado</td><td>336 ms</td><td>0</td><td>0</td><td>Pasó con imágenes y datos de ese día</td></tr>
     <tr><td>16 dic - nueva combinación, primera</td><td>953 ms</td><td>0</td><td>13</td><td>Falló</td></tr>
     <tr><td>16 dic - digest final, repetición</td><td>747 ms</td><td>0</td><td>0</td><td>Falló 9 rutas interactivas</td></tr>
+    <tr><td>16 dic - backend anterior, misma PostgreSQL</td><td>225 ms</td><td>0</td><td>0</td><td>Pasó todos los umbrales</td></tr>
   </tbody></table>
   <div class="box warn"><strong>Interpretación:</strong> el p95 global no es el único criterio. Cada ruta interactiva debe quedar por debajo de 500 ms; la segunda corrida excedió ese límite en nueve rutas. El estado de seguridad también sigue pendiente por alertas y pruebas sin cerrar.</div>
   <h2>Recomendación de QA</h2>
-  <p>Conservar la protección de descarga de medios en el código. No promover las imágenes nuevas ni declarar aprobada la ciberseguridad. Diagnosticar primero las ráfagas de latencia de la prueba sostenida; después ejecutar seguridad y carga de nuevo sobre el mismo digest.</p>
+  <p>Conservar la protección de descarga de medios en el código. No promover las imágenes nuevas ni declarar aprobada la ciberseguridad. Priorizar la diferencia entre backend anterior y nuevo durante tres minutos: con la misma PostgreSQL parcheada, el anterior pasó y el nuevo falló. Después ejecutar seguridad y carga sobre el mismo digest corregido.</p>
   <div class="footer"><span>Solo entorno local con datos sintéticos. Producción no probada.</span><span>1 / 3</span></div>
 </section>
 <section class="page">
   <div class="eyebrow">Diagnóstico / evidencia y límites</div>
   <h1>Qué sabemos hoy</h1>
   <div class="bar"></div>
-  <h2>La corrección de medios no explica por sí sola la caída</h2>
+  <h2>La prueba corta ocultó el fallo sostenido</h2>
   <p>Con la misma base PostgreSQL parcheada y el host reservado, tres ensayos A-B-A de 30 s a 35 iteraciones/s dieron estos resultados. Todos tuvieron cero errores y cero descartes.</p>
   <table><thead><tr><th>Backend</th><th>Respuestas</th><th>p95 global</th></tr></thead><tbody>
     <tr><td>Nuevo - primera</td><td>1.151</td><td>154 ms</td></tr>
     <tr><td>Anterior</td><td>1.150</td><td>282 ms</td></tr>
     <tr><td>Nuevo - segunda</td><td>1.151</td><td>159 ms</td></tr>
   </tbody></table>
-  <p>La descarga de medios está deshabilitada en esta pila. Los 30 s no prueban sostenibilidad. La corrida larga con el backend nuevo presentó p95 por ventanas sucesivas de 30 s de <strong>383, 285, 576, 1.049, 519 y 1.079 ms</strong>. Hay ráfagas durante la ejecución, no lentitud constante desde el inicio.</p>
+  <p>La descarga de medios está deshabilitada en esta pila. Los 30 s no prueban sostenibilidad. En tres minutos el backend anterior pasó con p95 global de <strong>225 ms</strong> y todos los umbrales de ruta; el nuevo falló dos veces. Una corrida nueva presentó p95 por ventanas de 30 s de <strong>383, 285, 576, 1.049, 519 y 1.079 ms</strong>. Hay ráfagas tardías. La base creció entre ensayos, así que falta una comparación con instantánea fija.</p>
   <div class="two">
     <div><h3>Seguridad: lo que pasó</h3><ul><li>10 modificaciones entre dealers bloqueadas; 2 búsquedas SQL literales confinadas.</li><li>RLS 7/7; HTTP de 7 rutas, sesiones, tokens, CSRF, login y webhooks aprobado.</li><li>5 pruebas de medios en Linux: URL segura, límites y FFmpeg sin acceso de red del archivo hostil.</li><li>Backend: 344/368 en Windows y 345/368 en Linux, sin fallas; omisiones aún por clasificar.</li></ul></div>
     <div><h3>Seguridad: lo abierto</h3><ul><li>Bookworm final: 6 críticas y 120 altas en Scout.</li><li>Trixie candidata: 0 críticas y 10 altas; Mbed Crypto requiere clasificación.</li><li>PostgreSQL parcheado: 4 críticas y 37 altas en Scout; govulncheck no halló símbolos vulnerables alcanzables en el gosu exacto.</li><li>Faltan matriz de permisos completa, logs, colas prolongadas y E2E contra la candidata.</li></ul></div>
   </div>
-  <div class="box"><strong>Hipótesis a medir:</strong> crecimiento de datos sintéticos, consultas de contactos/directorio, sondeos de workers, competencia por 2 CPU/4 GiB y cambios de paquetes PostgreSQL. Las estadísticas SQL actuales son acumuladas; ninguna identifica por sí sola la causa de las ráfagas.</div>
+  <div class="box"><strong>Primera variable a aislar:</strong> imagen/backend nuevos. El binario Node y las versiones principales de libc, OpenSSL, FFmpeg y Mbed Crypto coinciden entre imágenes. Comparar artefactos compilados, configuración, procesos y workers. Medir también base y host durante las ráfagas; las estadísticas SQL actuales son acumuladas.</div>
   <div class="footer"><span>La candidata Trixie y PostgreSQL parcheado siguen limitados a la pila sintética.</span><span>2 / 3</span></div>
 </section>
 <section class="page">
@@ -85,8 +86,8 @@ li { margin: 1.5mm 0; }
   <h2>Orden recomendado</h2>
   <ol>
     <li><strong>Fijar la línea base.</strong> Respaldar y restaurar la misma base sintética antes de comparar; fijar dealers, mezcla, credenciales, host, configuración y digests. No correr escáneres o E2E durante la carga.</li>
-    <li><strong>Medir la ráfaga.</strong> Sincronizar serie temporal k6 con CPU, memoria, event loop, espera del pool, pg_stat_statements, bloqueos y edad/profundidad de colas. Comparar el inicio, los minutos intermedios y el final.</li>
-    <li><strong>Aislar una variable.</strong> Probar backend anterior/nuevo y PostgreSQL anterior/parcheado con la misma instantánea. Repetir las combinaciones que fallen tres minutos completos. Corregir el cuello medido, no la métrica.</li>
+    <li><strong>Aislar el backend nuevo.</strong> Comparar anterior/nuevo tres minutos completos con la misma instantánea. Verificar artefactos, dependencias, entorno y workers; Node y paquetes principales ya coinciden.</li>
+    <li><strong>Medir la ráfaga.</strong> Sincronizar k6 con CPU, memoria, event loop, espera del pool, pg_stat_statements, bloqueos y colas. Comparar PostgreSQL anterior/parcheado si la causa sigue ambigua. Corregir el cuello medido, no la métrica.</li>
     <li><strong>Cerrar seguridad.</strong> Clasificar alertas aplicables, ejecutar todos los permisos/métodos, logs, recuperación de colas, medios y pruebas omitidas. Ejecutar E2E sobre la candidata local.</li>
     <li><strong>Revalidar la misma versión.</strong> Reconstruir la imagen final y repetir suites, matrices y dos corridas de carga completas, con el host reservado y colas drenadas.</li>
   </ol>
