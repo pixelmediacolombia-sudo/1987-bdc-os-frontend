@@ -2,7 +2,10 @@ name: hgs-crm-perf
 
 services:
   postgres:
-    image: postgres:18
+    image: hgs-crm-postgres:patched-local
+    build:
+      context: ../docker/postgres
+      dockerfile: Dockerfile.patched
     command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "track_io_timing=on"]
     environment:
       POSTGRES_DB: bdc_os_perf

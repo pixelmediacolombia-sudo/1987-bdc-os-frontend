@@ -1,0 +1,6 @@
+FROM postgres:18
+
+# Refresh Debian security packages in the local PostgreSQL image.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
