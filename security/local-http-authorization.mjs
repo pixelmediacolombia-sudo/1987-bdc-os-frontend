@@ -51,6 +51,14 @@ const routes = [
   ['tasks', `/auth/tasks?dealerId=${dealerB}&status=all`],
   ['appointments', `/auth/appointments?dealerId=${dealerB}&from=${encodeURIComponent(now.toISOString())}&to=${encodeURIComponent(inThirtyDays.toISOString())}`],
   ['reports', `/auth/reports/contacts?dealerId=${dealerB}&from=${reportsFrom}&to=${reportsTo}`],
+  ['opportunity-stages', `/auth/opportunities/stages?dealerId=${dealerB}`],
+  ['calendar-availability', `/auth/calendar/availability?dealerId=${dealerB}`],
+  ['dealer-profile', `/auth/dealer/profile?dealerId=${dealerB}`],
+  ['api-tokens', `/auth/api-tokens?dealerId=${dealerB}`],
+  ['automation-workflows', `/auth/automation/workflows?dealerId=${dealerB}`],
+  ['automation-folders', `/auth/automation/workflow-folders?dealerId=${dealerB}`],
+  ['automation-webhook-settings', `/auth/automation/webhook-settings?dealerId=${dealerB}`],
+  ['automation-webhook-deliveries', `/auth/automation/webhook-deliveries?dealerId=${dealerB}`],
 ];
 
 for (const [name, path] of routes) {
@@ -61,6 +69,21 @@ for (const [name, path] of routes) {
   assert.equal(owner.status, 200, `${name} owner request failed`);
   assert.ok([403, 404].includes(outsider.status), `${name} accepted a different dealer: ${outsider.status}`);
   assert.ok(!outsider.text.includes(dealerB), `${name} leaked the target dealer ID`);
+}
+
+const foreignMutations = [
+  ['dealer-profile', 'PUT', '/auth/dealer/profile', { dealerId: dealerB, contactEmail: 'cross-probe@example.test' }],
+  ['calendar-availability', 'PUT', '/auth/calendar/availability', { dealerId: dealerB, weekly: [] }],
+  ['opportunity-stages', 'PUT', '/auth/opportunities/stages', { dealerId: dealerB, stages: [] }],
+  ['api-tokens', 'POST', '/auth/api-tokens', { dealerId: dealerB, name: 'Cross probe', scopes: ['contacts:read'], expiresInDays: 1 }],
+  ['automation-workflows', 'POST', '/auth/automation/workflows', { dealerId: dealerB, name: 'Cross probe' }],
+  ['automation-webhook-settings', 'PUT', '/auth/automation/webhook-settings', { dealerId: dealerB, enabled: false, eventTypes: [] }],
+];
+for (const [name, method, path, body] of foreignMutations) {
+  const denied = await request(path, { session: sessionA, method, body });
+  record(`${name}:foreign-write`, denied, '403');
+  assert.equal(denied.status, 403, `${name} accepted a write for another dealer`);
+  assert.ok(!denied.text.includes(dealerB), `${name} leaked the target dealer ID`);
 }
 
 const contactList = await request(`/auth/contacts?dealerId=${dealerB}&limit=5&offset=0`, { session: sessionB });
@@ -156,4 +179,4 @@ const formPost = await fetch(new URL('/auth/contacts', base), {
 console.log(JSON.stringify({ name: 'simple-form-post', status: formPost.status, expected: '400/415' }));
 assert.ok([400, 415].includes(formPost.status));
 
-console.log(JSON.stringify({ result: 'passed', dealers: 2, tenantRoutes: routes.length }));
+console.log(JSON.stringify({ result: 'passed', dealers: 2, tenantRoutes: routes.length, foreignMutations: foreignMutations.length }));

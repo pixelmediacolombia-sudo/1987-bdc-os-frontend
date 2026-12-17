@@ -2,6 +2,32 @@
 
 Los comandos se ejecutan desde `1987-bdc-os-frontend` en PowerShell. La pila `hgs-crm-perf` tiene red, volumen y puertos propios. `perf/results/` guarda datos crudos y está ignorado por Git. El protocolo y la aceptación están en `docs/plan-pruebas-rendimiento-local-2026-12-14.md`; los resultados están en `docs/resultados-pruebas-rendimiento-local-2026-12-14.md`.
 
+## Candidata principal endurecida (17 de diciembre)
+
+Esta variante local usa Node 24 distroless sobre glibc en el backend principal, sin herramientas multimedia porque `MEDIA_UNDERSTANDING_ENABLED=false`. Usa frontend Alpine, PostgreSQL Debian parcheado y restricciones de proceso. La comparación con PostgreSQL Alpine y con un backend Node Alpine incumplió los umbrales; los detalles están en `docs/optimizacion-local-hgs-crm-2026-12-17.md`. Construir las imágenes desde el código fuente; los Dockerfile ordinarios siguen siendo la opción predeterminada:
+
+```powershell
+docker build -f ../1987-bdc-os-backend/Dockerfile.core-distroless -t hgs-crm-backend:core-distroless-candidate ../1987-bdc-os-backend
+docker build -f Dockerfile.core -t hgs-crm-frontend:core-source-candidate .
+docker build -f docker/postgres/Dockerfile.patched -t hgs-crm-postgres:patched-local docker/postgres
+$files = @('perf/compose.yaml','perf/compose.postgres-debian-compare.yaml','perf/compose.backend-core-distroless.yaml','perf/compose.frontend-alpine.yaml','perf/compose.hardened-core.yaml')
+$composeArgs = @('compose'); foreach ($file in $files) { $composeArgs += @('-f', $file) }
+docker @composeArgs up -d --no-build
+```
+
+Para repetir sobre los datos congelados del 17 de diciembre, se necesita la copia local ignorada por Git `perf/results/hgs-crm-baseline-2026-12-17.dump` con SHA-256 `131C4E1FB48E930D0FA7F7874AB9A4033B6036068982C85F2BEC004BC6D7793D`. Ejecutar `./perf/restore-baseline.ps1 -ComposeFiles $files` antes de **cada** corrida. El script detiene frontend y backend, restaura solo `bdc_os_perf` en el volumen aislado seleccionado, ejecuta `VACUUM (ANALYZE)` y `CHECKPOINT`, verifica los conteos, reinicia ambos servicios y deja 45 segundos para estabilizarlos. La restauración sin estadísticas del planificador produjo planes lentos y descartes en k6. No usar este script sobre datos que se quieran conservar.
+
+El backend principal rechaza el arranque si se intenta activar medios. Su prueba de FFmpeg queda omitida en esa imagen y debe ejecutarse por separado sobre un runtime multimedia antes de habilitar la función.
+
+La suite backend en esta imagen usa el ejecutable Node de su `ENTRYPOINT` y detiene temporalmente frontend/backend para que los workers no alteren los fixtures:
+
+```powershell
+.\security\run-full-backend-candidate.ps1 -ComposeFiles $files -UseImageTests -ImageNodeEntrypoint
+.\security\run-local-rls-matrix.ps1 -ComposeFiles $files -ImageNodeEntrypoint
+node security/run-local-http-authorization.mjs
+node security/check-token-concurrency.mjs
+```
+
 ## Preparar imágenes y datos
 
 Se necesitan Docker, k6 como imagen `grafana/k6:latest`, Node y los repositorios frontend/backend como carpetas hermanas. La imagen backend base `1987-bdc-os-backend:local` se construye con el Dockerfile del backend si no existe. Para probar cambios de TypeScript sin reconstruir sus dependencias grandes:
