@@ -1,0 +1,3 @@
+services:
+  backend:
+    image: 1987-bdc-os-backend:perf-before-media-2026-12-16

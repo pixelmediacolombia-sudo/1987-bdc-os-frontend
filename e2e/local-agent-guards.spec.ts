@@ -1,3 +1,4 @@
+import { agentsEnabled, backendUrl, postgresDb, composeArgs } from './local-target'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
@@ -13,7 +14,7 @@ let seeded = false
 
 function psql(sql: string): string {
   return execFileSync('docker', [
-    'compose', 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', 'bdc_os_local',
+    ...composeArgs, 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', postgresDb,
     '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql,
   ], { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
@@ -36,14 +37,16 @@ test.afterAll(() => {
 })
 
 test('Docker rejects unsafe draft requests before any provider call or message write', async () => {
-  const draft = (session: string, dealerId: string, confirmExternalProcessing: boolean) => fetch(`http://127.0.0.1:3000/auth/conversation-agents/${agentId}/draft`, {
+  const draft = (session: string, dealerId: string, confirmExternalProcessing: boolean) => fetch(`${backendUrl}/auth/conversation-agents/${agentId}/draft`, {
     method: 'POST',
     headers: { cookie: `bdc_os_session=${session}`, 'content-type': 'application/json' },
     body: JSON.stringify({ dealerId, conversationId, confirmExternalProcessing }),
   })
   expect((await draft(sessions[0], dealerIds[0], false)).status).toBe(400)
   expect((await draft(sessions[1], dealerIds[0], true)).status).toBe(403)
-  expect((await draft(sessions[0], dealerIds[0], true)).status).toBe(409)
+  const disabledAgent = await draft(sessions[0], dealerIds[0], true)
+  expect(disabledAgent.status).toBe(agentsEnabled ? 409 : 404)
+  if (!agentsEnabled) expect((await disabledAgent.json()).error).toBe('Esta función todavía no está habilitada.')
   const messages = psql(`SELECT count(*) FROM public.messages WHERE tenant_id IN ('${dealerIds[0]}','${dealerIds[1]}')`)
   expect(messages.trim()).toBe('0')
 })

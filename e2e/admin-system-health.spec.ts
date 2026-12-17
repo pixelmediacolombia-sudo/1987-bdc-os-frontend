@@ -1,3 +1,4 @@
+import { frontendUrl, postgresDb, composeArgs } from './local-target'
 import { createHash, randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -5,7 +6,7 @@ import { expect, test, type Page } from './fixtures'
 
 const root = process.cwd()
 const psql = (sql: string) => execFileSync('docker', [
-  'compose', 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', 'bdc_os_local', '-v', 'ON_ERROR_STOP=1', '-c', sql,
+  ...composeArgs, 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', postgresDb, '-v', 'ON_ERROR_STOP=1', '-c', sql,
 ], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 
 let sessionHash = ''
@@ -23,7 +24,7 @@ test('global admin sees real Docker API, PostgreSQL and Redis health', async ({ 
   const insert = psql(`INSERT INTO public.app_sessions (user_id, token_hash, expires_at) SELECT id, '${sessionHash}', now() + interval '30 minutes' FROM public.app_users WHERE account_type = 'admin' AND status = 'active' LIMIT 1`)
   expect(insert).toContain('INSERT 0 1')
 
-  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: 'http://127.0.0.1:4173' }])
+  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: frontendUrl }])
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Administración de dealers' })).toBeVisible()
 

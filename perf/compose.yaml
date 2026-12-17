@@ -48,6 +48,8 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:48025:8025"
 
   webhook-receiver:
     image: bdc-os-local-webhook-receiver:local

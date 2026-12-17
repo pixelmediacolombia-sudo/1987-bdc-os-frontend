@@ -31,6 +31,20 @@ Las semillas son idempotentes para sus filas deterministas. `seed-secondary.sql`
 
 ## Ejecutar y comprobar
 
+### E2E en Chrome sobre la candidata
+
+Con la pila `perf/compose.yaml` sana, ejecutar desde la raíz:
+
+```powershell
+$env:BDC_E2E_TARGET='perf'
+$env:BDC_PLAYWRIGHT_CHANNEL='chrome'
+npm run test:e2e
+```
+
+El destino `perf` usa frontend `127.0.0.1:4473`, backend `127.0.0.1:4300`, base `bdc_os_perf` y Mailpit `127.0.0.1:48025`. Sin `BDC_E2E_TARGET`, la suite usa la pila ordinaria. `BDC_FRONTEND_URL`, `BDC_BACKEND_URL`, `BDC_MAILPIT_URL` y `BDC_INVITE_ORIGIN` permiten ajustar puertos locales; se rechazan destinos fuera de loopback. La expectativa del borrador de agentes sigue la bandera de cada pila y se puede ajustar con `BDC_E2E_AGENTS_ENABLED=0` o `1`.
+
+Los E2E que escriben datos crean y eliminan registros QA en la base seleccionada. Ejecutarlos fuera de la ventana de carga para no alterar las mediciones.
+
 Ejemplo de mezcla abierta de 35 solicitudes/s durante tres minutos, repartida al azar entre 100 dealers. `PERF_ACCEPT=1` activa los umbrales automáticos por ruta descritos en el plan; las corridas de 40, 45 y 50 solicitudes/s los incumplieron en este host:
 
 ```powershell
@@ -48,3 +62,5 @@ docker stats --no-stream hgs-crm-perf-backend-1 hgs-crm-perf-postgres-1
 ```
 
 La prueba de idempotencia se ejecuta con `node perf/check-webhook-idempotency.mjs`; la cuota de un token sintético, con `node perf/check-token-quota.mjs`; y el conflicto esperado de citas, con `node perf/check-appointment-conflict.mjs`. Para repetir la caída del receptor local, detener únicamente `webhook-receiver` dentro de esta pila, enviar eventos, reiniciarlo y conciliar que las entregas vuelvan a `sent`. La carga debe terminar con cero errores inesperados, cero iteraciones descartadas y sin colas acumuladas. Un p95 favorable de ACK no demuestra que el flujo asíncrono completó.
+
+La prueba de recuperación del 17 de diciembre usó `docker compose -f perf/compose.yaml stop webhook-receiver`, luego `PERF_MODE=webhooks`, `PERF_DEALERS=2`, `PERF_RATE=2`, `PERF_DURATION=10s`, `PERF_VUS=10` en el comando k6 anterior, esperó 45 s y reactivó con `docker compose -f perf/compose.yaml start webhook-receiver`. Se consultó `automation_webhook_deliveries` por `created_at` y se verificaron `status`, `attempts`, dealers y eventos únicos; el receptor expone `/deliveries` solo con `x-bdc-config-secret` para comprobar claves de idempotencia. Reiniciar el receptor en `finally` si falla el comando intermedio. Su estado es volátil y solo permite conciliar los eventos recibidos desde el último arranque.

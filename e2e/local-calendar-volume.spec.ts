@@ -1,3 +1,4 @@
+import { backendUrl, frontendUrl, postgresDb, composeArgs } from './local-target'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
@@ -17,7 +18,7 @@ let seeded = false
 
 function psql(sql: string): string {
   return execFileSync('docker', [
-    'compose', 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', 'bdc_os_local',
+    ...composeArgs, 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', postgresDb,
     '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql,
   ], { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
@@ -49,7 +50,7 @@ test.afterAll(() => {
 test('calendar returns 60 ordered appointments and Chrome navigates weeks without losing them', async ({ browser }) => {
   const from = new Date(mondayAtNine.getTime() - 86_400_000).toISOString()
   const to = new Date(mondayAtNine.getTime() + 12 * 7 * 86_400_000).toISOString()
-  const response = await fetch(`http://127.0.0.1:3000/auth/appointments?${new URLSearchParams({ dealerId, from, to })}`, {
+  const response = await fetch(`${backendUrl}/auth/appointments?${new URLSearchParams({ dealerId, from, to })}`, {
     headers: { cookie: `bdc_os_session=${session}` },
   })
   expect(response.status).toBe(200)
@@ -66,9 +67,9 @@ test('calendar returns 60 ordered appointments and Chrome navigates weeks withou
       const url = new URL(route.request().url())
       return ['localhost', '127.0.0.1', '::1'].includes(url.hostname) ? route.continue() : route.abort('blockedbyclient')
     })
-    await context.addCookies([{ name: 'bdc_os_session', value: session, url: 'http://127.0.0.1:4173' }])
+    await context.addCookies([{ name: 'bdc_os_session', value: session, url: frontendUrl }])
     const page = await context.newPage()
-    await page.goto('http://127.0.0.1:4173/')
+    await page.goto(frontendUrl)
     await page.getByRole('button', { name: 'Calendario', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Calendario' })).toBeVisible()
     await expect(page.getByText(`QA Volumen 00 ${stamp}`).first()).toBeVisible()

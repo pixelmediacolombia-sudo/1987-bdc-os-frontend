@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { frontendUrl } from './e2e/local-target'
 
 export default defineConfig({
   testDir: './e2e',
@@ -6,7 +7,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: process.env.BDC_FRONTEND_URL ?? 'http://127.0.0.1:4173',
+    baseURL: frontendUrl,
     trace: 'retain-on-failure',
     channel: process.env.BDC_PLAYWRIGHT_CHANNEL || undefined,
   },

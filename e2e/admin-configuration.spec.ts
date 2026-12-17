@@ -1,3 +1,4 @@
+import { backendUrl, frontendUrl, postgresDb, composeArgs } from './local-target'
 import { createHash, randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -5,7 +6,7 @@ import { expect, test, type Page } from './fixtures'
 
 const root = process.cwd()
 const psql = (sql: string) => execFileSync('docker', [
-  'compose', 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', 'bdc_os_local', '-v', 'ON_ERROR_STOP=1', '-c', sql,
+  ...composeArgs, 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', postgresDb, '-v', 'ON_ERROR_STOP=1', '-c', sql,
 ], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 
 let sessionHash = ''
@@ -15,7 +16,7 @@ const dealerIds: string[] = []
 test.afterEach(async () => {
   try {
     for (const dealerId of dealerIds) {
-      const response = await fetch(`http://127.0.0.1:3000/auth/admin/dealers/${dealerId}`, { method: 'DELETE', headers: { cookie: `bdc_os_session=${sessionToken}` } })
+      const response = await fetch(`${backendUrl}/auth/admin/dealers/${dealerId}`, { method: 'DELETE', headers: { cookie: `bdc_os_session=${sessionToken}` } })
       if (response.status !== 204 && response.status !== 404) throw new Error(`ADM05 cleanup returned ${response.status}`)
     }
   } finally {
@@ -59,7 +60,7 @@ test('global admin reviews safe dealer configuration with and without simulated 
   sessionToken = randomBytes(32).toString('base64url')
   sessionHash = createHash('sha256').update(sessionToken).digest('hex')
   expect(psql(`INSERT INTO public.app_sessions (user_id, token_hash, expires_at) SELECT id, '${sessionHash}', now() + interval '30 minutes' FROM public.app_users WHERE account_type = 'admin' AND status = 'active' LIMIT 1`)).toContain('INSERT 0 1')
-  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: 'http://127.0.0.1:4173' }])
+  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: frontendUrl }])
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Administración de dealers' })).toBeVisible()
 

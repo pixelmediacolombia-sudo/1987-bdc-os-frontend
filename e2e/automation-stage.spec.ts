@@ -1,3 +1,4 @@
+import { backendUrl } from './local-target'
 import { mkdirSync } from 'node:fs'
 import { expect, test } from './fixtures'
 
@@ -477,7 +478,7 @@ test('dealer reviews webhook delivery status and HTTP details in automation hist
     const input = route.request().postDataJSON() as { enabled: boolean; receiverUrl: string; eventTypes: string[]; signingSecret: string }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ settings: { ...defaults, enabled: input.enabled, receiverUrl: input.receiverUrl, eventTypes: input.eventTypes, secretConfigured: Boolean(input.signingSecret), updatedAt: '2026-12-01T12:02:00.000Z' }, availableEventTypes: ['contact.created', 'contact.updated', 'message.received'] }) })
   })
-  const inboundEndpoint = `http://localhost:3000/webhooks/inbound/${historyDealerId}/contacts`
+  const inboundEndpoint = `${backendUrl}/webhooks/inbound/${historyDealerId}/contacts`
   await page.route('**/backend/auth/automation/inbound-webhook-settings**', async (route) => {
     const defaults = { enabled: false, endpointUrl: inboundEndpoint, tokenConfigured: false, updatedAt: null, localOnly: true }
     if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ settings: defaults }) })

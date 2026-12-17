@@ -1,9 +1,10 @@
+import { backendUrl, frontendUrl, postgresDb, composeArgs } from './local-target'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { expect, test } from './fixtures'
 
 const psql = (sql: string) => execFileSync('docker', [
-  'compose', 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', 'bdc_os_local', '-v', 'ON_ERROR_STOP=1', '-c', sql,
+  ...composeArgs, 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', postgresDb, '-v', 'ON_ERROR_STOP=1', '-c', sql,
 ], { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 const dealerId = randomUUID()
 const userId = randomUUID()
@@ -27,11 +28,11 @@ test.beforeAll(() => {
 })
 
 test('dealer sees real contacts, inbox, tasks and report filters, then updates a task', async ({ page }) => {
-  expect((await fetch('http://127.0.0.1:3000/auth/admin/platform/controls', {
+  expect((await fetch(`${backendUrl}/auth/admin/platform/controls`, {
     headers: { cookie: `bdc_os_session=${sessionToken}` },
   })).status).toBe(403)
   await page.unroute('**/backend/auth/**')
-  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: 'http://127.0.0.1:4173' }])
+  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: frontendUrl }])
   await page.goto('/')
   await page.getByRole('button', { name: 'Contactos', exact: true }).click()
   await expect(page.getByRole('button', { name: `Abrir ficha de QA Contacto ${stamp}` })).toBeVisible()
@@ -70,7 +71,7 @@ test('dealer sees real contacts, inbox, tasks and report filters, then updates a
 
 test('dealer saves availability and schedules a linked appointment through Docker', async ({ page }) => {
   await page.unroute('**/backend/auth/**')
-  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: 'http://127.0.0.1:4173' }])
+  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: frontendUrl }])
   await page.goto('/')
   await page.getByRole('button', { name: 'Calendario', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Calendario' })).toBeVisible()
@@ -136,7 +137,7 @@ test.afterAll(() => {
 
 test('dealer saves real profile settings and exercises a scoped API token from Chrome', async ({ page }) => {
   await page.unroute('**/backend/auth/**')
-  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: 'http://127.0.0.1:4173' }])
+  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: frontendUrl }])
   await page.goto('/')
   await page.getByRole('button', { name: 'Configuración', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Perfil comercial' })).toBeVisible()
@@ -158,18 +159,18 @@ test('dealer saves real profile settings and exercises a scoped API token from C
   await expect(secretDialog).toBeVisible()
   const secret = await secretDialog.locator('code').innerText()
   expect(secret).toMatch(/^hgs_/)
-  expect((await fetch('http://127.0.0.1:3000/api/v1/contacts', { headers: { authorization: `Bearer ${secret}` } })).status).toBe(200)
-  expect((await fetch('http://127.0.0.1:3000/api/v1/conversations', { headers: { authorization: `Bearer ${secret}` } })).status).toBe(403)
+  expect((await fetch(`${backendUrl}/api/v1/contacts`, { headers: { authorization: `Bearer ${secret}` } })).status).toBe(200)
+  expect((await fetch(`${backendUrl}/api/v1/conversations`, { headers: { authorization: `Bearer ${secret}` } })).status).toBe(403)
   await secretDialog.getByRole('button', { name: 'Cerrar' }).click()
   await page.getByRole('button', { name: 'Revocar', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Revocar y eliminar' }).click()
   await expect(page.getByText('Aún no has creado tokens API.')).toBeVisible()
-  expect((await fetch('http://127.0.0.1:3000/api/v1/contacts', { headers: { authorization: `Bearer ${secret}` } })).status).toBe(401)
+  expect((await fetch(`${backendUrl}/api/v1/contacts`, { headers: { authorization: `Bearer ${secret}` } })).status).toBe(401)
 })
 
 test('dealer previews and persists its own policy from the real settings screen', async ({ page }) => {
   await page.unroute('**/backend/auth/**')
-  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: 'http://127.0.0.1:4173' }])
+  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: frontendUrl }])
   await page.goto('/')
   await page.getByRole('button', { name: 'Configuración', exact: true }).click()
   await page.getByRole('button', { name: 'Políticas del dealer' }).click()
@@ -188,7 +189,7 @@ test('dealer previews and persists its own policy from the real settings screen'
 
 test('dealer creates and edits a contact through the real directory', async ({ page }) => {
   await page.unroute('**/backend/auth/**')
-  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: 'http://127.0.0.1:4173' }])
+  await page.context().addCookies([{ name: 'bdc_os_session', value: sessionToken, url: frontendUrl }])
   await page.goto('/')
   await page.getByRole('button', { name: 'Contactos', exact: true }).click()
   await page.locator('.contacts-heading-actions').getByRole('button', { name: 'Nuevo contacto' }).click()
@@ -209,7 +210,7 @@ test('dealer creates and edits a contact through the real directory', async ({ p
   await editor.getByRole('button', { name: 'Guardar cambios' }).click()
   expect((await updated).status()).toBe(200)
   await expect(page.getByRole('dialog', { name: `QA editado ${stamp}` })).toBeVisible()
-  const detail = await fetch(`http://127.0.0.1:3000/auth/contacts/${newContactId}?dealerId=${dealerId}`, {
+  const detail = await fetch(`${backendUrl}/auth/contacts/${newContactId}?dealerId=${dealerId}`, {
     headers: { cookie: `bdc_os_session=${sessionToken}` },
   })
   expect(detail.status).toBe(200)

@@ -1,3 +1,4 @@
+import { backendUrl, frontendUrl, postgresDb, composeArgs } from './local-target'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
@@ -20,7 +21,7 @@ const names = ['Anterior', 'Messenger', 'Instagram', 'Siguiente'].map((name) => 
 
 function psql(sql: string): string {
   return execFileSync('docker', [
-    'compose', 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', 'bdc_os_local',
+    ...composeArgs, 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', postgresDb,
     '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql,
   ], { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
@@ -48,7 +49,7 @@ test.afterAll(() => {
 test('contact report matches PostgreSQL around Bogotá midnight and across filters', async ({ browser }) => {
   const report = async (params: Record<string, string> = {}) => {
     const query = new URLSearchParams({ dealerId, from: today, to: today, ...params })
-    const response = await fetch(`http://127.0.0.1:3000/auth/reports/contacts?${query}`, {
+    const response = await fetch(`${backendUrl}/auth/reports/contacts?${query}`, {
       headers: { cookie: `bdc_os_session=${session}` },
     })
     expect(response.status).toBe(200)
@@ -89,9 +90,9 @@ test('contact report matches PostgreSQL around Bogotá midnight and across filte
       const url = new URL(route.request().url())
       return ['localhost', '127.0.0.1', '::1'].includes(url.hostname) ? route.continue() : route.abort('blockedbyclient')
     })
-    await context.addCookies([{ name: 'bdc_os_session', value: session, url: 'http://127.0.0.1:4173' }])
+    await context.addCookies([{ name: 'bdc_os_session', value: session, url: frontendUrl }])
     const page = await context.newPage()
-    await page.goto('http://127.0.0.1:4173/')
+    await page.goto(frontendUrl)
     await page.getByRole('button', { name: 'Reportes', exact: true }).click()
     await page.getByLabel('Desde').fill(today)
     await expect(page.locator('.reports-hero strong')).toHaveText('2')
