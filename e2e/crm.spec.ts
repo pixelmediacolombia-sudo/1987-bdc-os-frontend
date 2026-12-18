@@ -259,6 +259,7 @@ test('dealer start dashboard fits a desktop viewport without document scroll', a
   await page.screenshot({ path: testInfo.outputPath('inbox-no-document-scroll.png') })
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Inicio' }).click()
   await expect(page.locator('.breadcrumb strong')).toHaveText('Inicio')
+  await expect(page.locator('.home-dashboard .lead-row').first()).toBeVisible()
   const homeGeometryAfterReturn = await page.evaluate(() => ({
     dashboardHeight: document.querySelector('.home-dashboard')!.getBoundingClientRect().height,
     shellHeight: document.querySelector('.app-shell')!.getBoundingClientRect().height,
