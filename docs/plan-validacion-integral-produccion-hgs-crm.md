@@ -1,5 +1,7 @@
 # Plan integral de validación de HGS CRM en producción
 
+> **Actualización del 18 de diciembre:** la matriz vigente, las fases y los criterios operativos de la próxima ventana están en el [plan de cierre local y validación productiva](plan-cierre-local-y-validacion-produccion-hgs-crm-2026-12-18.md). Este texto se conserva como contexto histórico; sus estados de diciembre 7 no representan el cierre local del 18.
+
 **Estado:** plan de trabajo; ninguna prueba de producción ejecutada ni autorizada por este documento.  
 **Corte:** 2026-12-07.  
 **Entornos:** primero local con foco productivo; después producción por etapas y con autorización puntual.

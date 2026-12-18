@@ -1,5 +1,9 @@
 # Bitácora local HGS CRM — 18 de diciembre de 2026
 
+> **Decisión posterior del 18 de diciembre:** Juan pidió cerrar lo verificable en local y llevar los casos dependientes del entorno real a un plan de producción, sin eliminarlos. La decisión vigente y la matriz P-01…P-07 están en [plan de cierre local y validación productiva](plan-cierre-local-y-validacion-produccion-hgs-crm-2026-12-18.md). Las notas inferiores de «retomar la próxima semana», «no subir» y repetir 35/s como puerta local describen el estado anterior a esta decisión; los commits `c5845f6` (frontend) y `e59cb9d` (backend) ya se publicaron. No se han ejecutado pruebas productivas.
+
+> **Escaneo local posterior:** con autorización expresa de Juan, Docker Scout v1.28.0 analizó los digest actuales `sha256:19cedb8...` (backend principal) y `sha256:37ff542b...` (frontend): 0 críticas y 0 altas en cada uno al filtrar esas severidades. Los informes íntegros permanecen en `perf/results/`, fuera de Git. El inventario exhaustivo de permisos y los digest desplegados permanecen pendientes.
+
 Alcance: pila Docker `hgs-crm-perf`, datos sintéticos. No se ensayó ni modificó producción. La aprobación conjunta de seguridad y rendimiento continúa pendiente.
 
 ## Revisión prioritaria del PO para Juan (PDF recibido el 18 de diciembre)

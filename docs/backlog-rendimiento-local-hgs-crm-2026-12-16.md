@@ -1,5 +1,7 @@
 # Backlog de pruebas de rendimiento local - 16 de diciembre de 2026
 
+> **Actualización del 18 de diciembre:** las mediciones locales siguen como diagnóstico. La puerta de capacidad de 35/s en Docker Desktop ya no decide la capacidad del producto; el [plan vigente](plan-cierre-local-y-validacion-produccion-hgs-crm-2026-12-18.md) la evalúa en producción con generador separado y escalones controlados. No se descartan los fallos ni sus datos.
+
 **Decisión:** pendiente para el backend nuevo. Una corrida larga del 16 registró 13 iteraciones descartadas y múltiples p95 fuera de umbral; la segunda, con el digest final, tuvo cero descartes pero nueve rutas interactivas fuera de 500 ms. El backend anterior **pasó** tres minutos sobre la misma PostgreSQL parcheada: 6.401 respuestas, p95 global 225 ms, cero errores/descartes y todos los umbrales de ruta cumplidos. Tres diagnósticos de 30 s habían favorecido al backend nuevo y no revelaron este fallo sostenido. El [plan integrado](plan-integrado-seguridad-rendimiento-hgs-crm-2026-12-16.md) exige que seguridad y rendimiento pasen en el mismo digest.
 
 | ID | Prioridad | Problema y evidencia | Recomendación verificable | Cierre |

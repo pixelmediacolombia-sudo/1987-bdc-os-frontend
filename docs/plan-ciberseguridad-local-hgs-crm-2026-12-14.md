@@ -1,5 +1,7 @@
 # HGS CRM - plan de ciberseguridad local
 
+> **Actualización del 18 de diciembre:** este protocolo conserva las pruebas locales con datos sintéticos. Los controles que dependen de la configuración y proveedores reales están enumerados en el [plan de cierre local y validación productiva](plan-cierre-local-y-validacion-produccion-hgs-crm-2026-12-18.md). Su ejecución local con dobles no los aprueba en producción.
+
 **Preparado:** 14 de diciembre de 2026. **Estado al 15 de diciembre:** ejecución local parcial, sin aprobación de seguridad. Los casos ejecutados, hallazgos y pendientes están en [resultados-ciberseguridad-local-hgs-crm-2026-12-15.md](resultados-ciberseguridad-local-hgs-crm-2026-12-15.md). Producción tendrá una ventana y un plan propios.
 
 ## Objetivo, alcance y reglas

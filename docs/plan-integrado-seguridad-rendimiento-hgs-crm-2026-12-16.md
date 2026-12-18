@@ -1,5 +1,7 @@
 # HGS CRM: plan integrado de seguridad y rendimiento
 
+> **Actualización del 18 de diciembre:** la puerta de capacidad local de este documento es histórica y fue sustituida por el [plan de cierre local y validación productiva](plan-cierre-local-y-validacion-produccion-hgs-crm-2026-12-18.md). Se conservan los resultados como evidencia diagnóstica; la capacidad y la configuración reales se aceptarán en producción.
+
 **Fecha:** 16 de diciembre de 2026. **Decisión de QA:** la entrega se acepta solo cuando **ambas áreas pasan sobre el mismo commit, los mismos digest de imágenes y la misma configuración**. Un resultado parcial no aprueba la entrega. Se mantiene el alcance local sintético; producción requiere su propia validación.
 
 ## Qué muestran los datos actuales

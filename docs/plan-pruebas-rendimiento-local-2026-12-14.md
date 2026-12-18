@@ -1,5 +1,7 @@
 # HGS CRM: análisis y plan de pruebas de rendimiento local
 
+> **Actualización del 18 de diciembre:** este protocolo local queda como diagnóstico reproducible, sin puerta de aceptación de capacidad. La decisión vigente y el procedimiento para medir OCI están en el [plan de cierre local y validación productiva](plan-cierre-local-y-validacion-produccion-hgs-crm-2026-12-18.md).
+
 **Fecha:** 2026-12-14
 **Estado al 14 de diciembre:** ensayos locales en curso. El protocolo y los resultados parciales están en [resultados-pruebas-rendimiento-local-2026-12-14.md](resultados-pruebas-rendimiento-local-2026-12-14.md). **Actualización del 15 de diciembre:** [cierre local](cierre-rendimiento-local-2026-12-15.md) con dos repeticiones aprobadas a 35 solicitudes/s y 100 dealers sintéticos, reservando el host para la pila de rendimiento.
 

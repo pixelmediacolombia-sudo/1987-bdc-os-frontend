@@ -1,5 +1,7 @@
 # Backlog de pruebas de ciberseguridad local - 16 de diciembre de 2026
 
+> **Actualización del 18 de diciembre:** conservar esta lista como historial de hallazgos; varios controles ya se ejecutaron y el estado vigente de cada frontera está en el [plan de cierre local y validación productiva](plan-cierre-local-y-validacion-produccion-hgs-crm-2026-12-18.md). SEC-03, inventario exhaustivo de rutas y roles, sigue pendiente en local; los digest nuevos de backend/frontend tuvieron 0 alertas críticas/altas en Docker Scout con ese filtro.
+
 **Decisión:** pendiente. Pasaron las pruebas locales ejecutadas de aislamiento, RLS, HTTP, sesiones y barrera multimedia, pero no se ha completado el 100% de los casos aplicables ni cerrado todas las alertas críticas/altas. Este backlog se refiere solo a datos sintéticos y a la pila local. El [plan integrado](plan-integrado-seguridad-rendimiento-hgs-crm-2026-12-16.md) exige también aprobar rendimiento sobre la misma versión.
 
 | ID | Prioridad | Problema y evidencia | Recomendación verificable | Cierre |
