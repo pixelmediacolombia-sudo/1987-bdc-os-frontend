@@ -78,6 +78,7 @@ test('dealer saves availability and schedules a linked appointment through Docke
   await page.goto('/')
   await page.getByRole('button', { name: 'Calendario', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Calendario' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Disponibilidad' })).toBeEnabled()
   await page.getByRole('button', { name: 'Disponibilidad' }).click()
   const availability = page.getByRole('dialog', { name: 'Disponibilidad semanal' })
   await expect(availability).toBeVisible()
@@ -85,12 +86,14 @@ test('dealer saves availability and schedules a linked appointment through Docke
   if (!await monday.isChecked()) await monday.check()
   const firstSave = page.waitForResponse((response) => response.url().includes('/backend/auth/calendar/availability') && response.request().method() === 'PUT')
   await availability.getByRole('button', { name: 'Guardar disponibilidad' }).click()
-  expect((await firstSave).status()).toBe(200)
+  const firstSaveResponse = await firstSave
+  expect(firstSaveResponse.status(), await firstSaveResponse.text()).toBe(200)
   await expect(availability).toHaveCount(0)
   await page.getByRole('button', { name: 'Disponibilidad' }).click()
   const secondSave = page.waitForResponse((response) => response.url().includes('/backend/auth/calendar/availability') && response.request().method() === 'PUT')
   await availability.getByRole('button', { name: 'Guardar disponibilidad' }).click()
-  expect((await secondSave).status()).toBe(200)
+  const secondSaveResponse = await secondSave
+  expect(secondSaveResponse.status(), await secondSaveResponse.text()).toBe(200)
   await expect(availability).toHaveCount(0)
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())

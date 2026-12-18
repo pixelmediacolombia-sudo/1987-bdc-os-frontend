@@ -126,7 +126,7 @@ test('manager invites four advisors by email; each accepts and signs in with adv
       await expect(advisorPage.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
       await expect(advisorPage.getByRole('button', { name: 'Configuración', exact: true })).toHaveCount(0)
       await expect(advisorPage.getByRole('button', { name: 'Automatizaciones', exact: true })).toHaveCount(0)
-      await expect(advisorPage.getByRole('button', { name: 'Asistentes', exact: true })).toHaveCount(0)
+      await expect(advisorPage.getByRole('button', { name: 'SofIA', exact: true })).toHaveCount(0)
     } finally { await advisorContext.close() }
     expect(psql(`SELECT role FROM public.user_tenant_memberships m JOIN public.app_users u ON u.id=m.user_id WHERE u.email='${advisorEmails[index]}' AND m.tenant_id='${dealerId}'`)).toContain('advisor')
     await page.reload()

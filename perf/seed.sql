@@ -39,10 +39,11 @@ SELECT public.perf_uuid('hgs-perf-user-' || n),
 FROM generate_series(:first, :last) AS n
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.user_tenant_memberships (user_id, tenant_id)
-SELECT public.perf_uuid('hgs-perf-user-' || n), public.perf_uuid('hgs-perf-dealer-' || n)
+-- Synthetic performance users exercise manager-only tokens, settings and workflows.
+INSERT INTO public.user_tenant_memberships (user_id, tenant_id, role)
+SELECT public.perf_uuid('hgs-perf-user-' || n), public.perf_uuid('hgs-perf-dealer-' || n), 'manager'
 FROM generate_series(:first, :last) AS n
-ON CONFLICT DO NOTHING;
+ON CONFLICT (user_id, tenant_id) DO UPDATE SET role = EXCLUDED.role;
 
 INSERT INTO public.app_sessions (user_id, token_hash, expires_at)
 SELECT public.perf_uuid('hgs-perf-user-' || n),

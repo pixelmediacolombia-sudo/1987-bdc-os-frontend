@@ -225,7 +225,7 @@ function App() {
             : active === 'Tareas' ? <TasksView search={search} />
               : active === 'Calendario' ? <CalendarView search={search} />
                 : active === 'Automatizaciones' ? <AutomationWorkflowsView search={search} />
-                  : active === 'Asistentes' ? <ConversationAgentsView />
+                  : active === 'SofIA' ? <ConversationAgentsView language={language} />
                     : active === 'Reportes' ? <ReportsView />
                       : active === 'Configuración' ? <DealerSettingsView language={language} onLanguageChange={changeLanguage} section={['preferences', 'meta', 'policies', 'tokens'].includes(configurationSection) ? configurationSection as 'preferences' | 'meta' | 'policies' | 'tokens' : 'profile'} />
                         : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">HGS CRM · PRIMERA ENTREGA</p><h1>{sectionTitles[active]}</h1><p>Esta sección se construirá por etapas, según los requerimientos de cada flujo y su contrato con el backend.</p><button className="secondary" onClick={() => navigate('Inicio')}>Volver al inicio</button></section>}

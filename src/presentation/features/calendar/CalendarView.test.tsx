@@ -11,12 +11,15 @@ const contact: ContactSummary = {
   phone: '+1 555 0140', email: null, preferredLanguage: 'es', consentState: 'unknown', createdAt: '2026-11-26T12:00:00.000Z', updatedAt: '2026-11-26T12:00:00.000Z', conversationCount: 0, lastActivity: null, channels: [],
 }
 
-function localCalendarApi() {
+function localCalendarApi(dealerGate?: Promise<void>) {
   let appointments: Appointment[] = []
   let availability = Array.from({ length: 7 }, (_, weekday) => ({ weekday, isAvailable: weekday > 0 && weekday < 6, opensAt: weekday > 0 && weekday < 6 ? '09:00:00' : null, closesAt: weekday > 0 && weekday < 6 ? '18:00:00' : null }))
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
-    if (url.endsWith('/auth/contacts/dealers')) return jsonResponse({ dealers: [{ id: 'dealer-crm04', name: 'Dealer CRM04' }] })
+    if (url.endsWith('/auth/contacts/dealers')) {
+      await dealerGate
+      return jsonResponse({ dealers: [{ id: 'dealer-crm04', name: 'Dealer CRM04' }] })
+    }
     if (url.includes('/auth/calendar/availability?') && init?.method === 'PUT') {
       const submitted = JSON.parse(String(init.body)).availability as typeof availability
       if (submitted.some((entry) => (entry.opensAt && !/^\d{2}:\d{2}$/.test(entry.opensAt)) || (entry.closesAt && !/^\d{2}:\d{2}$/.test(entry.closesAt)))) {
@@ -69,11 +72,16 @@ describe('Calendario CRM-04', () => {
 
   it('guarda horario de disponibilidad por día del dealer', async () => {
     const user = userEvent.setup()
-    const api = localCalendarApi()
+    let releaseDealers!: () => void
+    const api = localCalendarApi(new Promise<void>((resolve) => { releaseDealers = resolve }))
     vi.stubGlobal('fetch', api.fetchMock)
     render(<CalendarView search="" />)
     await screen.findByRole('heading', { name: 'Calendario' })
-    await user.click(await screen.findByRole('button', { name: 'Disponibilidad' }))
+    const availabilityButton = screen.getByRole('button', { name: 'Disponibilidad' }) as HTMLButtonElement
+    expect(availabilityButton.disabled).toBe(true)
+    releaseDealers()
+    await waitFor(() => expect(availabilityButton.disabled).toBe(false))
+    await user.click(availabilityButton)
     const dialog = screen.getByRole('dialog', { name: 'Disponibilidad semanal' })
     await user.click(within(dialog).getByLabelText('Domingo'))
     await user.click(within(dialog).getByRole('button', { name: 'Guardar disponibilidad' }))

@@ -20,8 +20,10 @@ foreach ($path in $Summaries) {
   $summary = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
   $metrics = $summary.metrics
   if (!$metrics) { $failed += "${path}: missing k6 metrics"; continue }
-  if (!$metrics -or !$metrics.http_reqs -or $metrics.http_reqs.count -ne 6401) {
-    $failed += "${path}: expected 6401 requests for the fixed workload"
+  # k6 can schedule 6300 or 6301 timed iterations at the 180 s boundary;
+  # setup adds 100 requests. Dropped iterations and route checks remain strict.
+  if (!$metrics -or !$metrics.http_reqs -or $metrics.http_reqs.count -lt 6400 -or $metrics.http_reqs.count -gt 6401) {
+    $failed += "${path}: expected 6400-6401 requests for the fixed workload"
   }
   foreach ($name in $requiredMetrics) {
     $metric = $metrics.PSObject.Properties[$name].Value

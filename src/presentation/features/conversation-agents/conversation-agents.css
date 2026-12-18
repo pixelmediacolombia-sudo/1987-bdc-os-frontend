@@ -4,6 +4,11 @@
 .conversation-agents-heading p { margin:0; color:var(--muted,#718096); }
 .conversation-agents-heading label { display:grid; gap:6px; min-width:230px; color:#697586; font-size:12px; font-weight:700; }
 .conversation-agents-heading select,.conversation-agent-editor input,.conversation-agent-editor textarea,.conversation-agent-editor select { width:100%; border:1px solid #d9e0e8; border-radius:8px; background:#fff; color:#27303b; padding:11px 12px; font:inherit; }
+.conversation-agents-tabs { display:flex; gap:4px; margin:0 0 18px; border-bottom:1px solid #deded9; }
+.conversation-agents-tabs button { border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; color:#686e72; padding:11px 16px; font:inherit; font-weight:700; cursor:pointer; }
+.conversation-agents-tabs button[aria-selected="true"] { border-bottom-color:#171717; color:#171717; }
+.conversation-agents-tabs button:focus-visible { outline:2px solid #171717; outline-offset:2px; }
+.conversation-agents-policy > p { margin:0 0 18px; max-width:850px; color:#667489; line-height:1.55; }
 .conversation-agents-privacy { display:flex; align-items:flex-start; gap:12px; margin-bottom:20px; border:1px solid #dbe5f2; border-left:3px solid #7188aa; border-radius:10px; padding:14px 16px; background:#f7f9fc; color:#667489; }
 .conversation-agents-privacy svg { flex:none; color:#4b6688; margin-top:1px; }
 .conversation-agents-privacy p { margin:0; line-height:1.55; }
@@ -37,4 +42,4 @@
 .conversation-agents-warning { color:#765e21; background:#fff9e8; border:1px solid #eedda9; }
 .conversation-agents-notice { color:#276746; background:#f0faf4; border:1px solid #b8dfc8; }
 @media (max-width:1000px) { .conversation-agents-layout { grid-template-columns:1fr; } }
-@media (max-width:650px) { .conversation-agents-heading { align-items:stretch; flex-direction:column; } .conversation-agents-heading h1 { font-size:28px; } .conversation-agents-heading label { min-width:0; } .conversation-agent-list,.conversation-agent-editor { padding:14px; } }
+@media (max-width:650px) { .conversation-agents-heading { align-items:stretch; flex-direction:column; } .conversation-agents-heading h1 { font-size:28px; } .conversation-agents-heading label { min-width:0; } .conversation-agent-list,.conversation-agent-editor { padding:14px; } .conversation-agents-tabs { overflow-x:auto; } .conversation-agents-tabs button { white-space:nowrap; } }

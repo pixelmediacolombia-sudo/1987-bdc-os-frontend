@@ -7,7 +7,7 @@ const sectionLabels: Record<Language, Partial<Record<Section, string>>> = {
   en: {
     Resumen: 'Overview', Dealers: 'Dealers', Usuarios: 'Users', Actividad: 'Activity', Salud: 'Health', Controles: 'Controls',
     Inicio: 'Home', Bandeja: 'Inbox', Contactos: 'Contacts', Oportunidades: 'Opportunities', Tareas: 'Tasks',
-    Automatizaciones: 'Automations', Asistentes: 'Assistants', Calendario: 'Calendar', Reportes: 'Reports', Configuración: 'Settings',
+    Automatizaciones: 'Automations', SofIA: 'SofIA', Calendario: 'Calendar', Reportes: 'Reports', Configuración: 'Settings',
   },
 }
 

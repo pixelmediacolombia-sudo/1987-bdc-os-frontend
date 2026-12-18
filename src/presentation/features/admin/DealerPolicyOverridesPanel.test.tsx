@@ -48,7 +48,7 @@ describe('DealerPolicyOverridesPanel', () => {
     render(<DealerPolicyOverridesPanel dealerId="dealer-1" />)
 
     await screen.findByText('Valores del dealer')
-    expect(screen.getByText(/el objetivo es la meta que Sofía usa para esa categoría, no un tope/i)).toBeTruthy()
+    expect(screen.getByText(/el objetivo es la meta que SofIA usa para esa categoría, no un tope/i)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Guardar versión' })).toBeNull()
     fireEvent.change(screen.getByLabelText('Mínimo Sedán'), { target: { value: '2500' } })
     fireEvent.change(screen.getByLabelText('Nombre Otro 1'), { target: { value: 'Camión' } })

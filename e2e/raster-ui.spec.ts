@@ -17,6 +17,11 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
   const json = (body: object) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('**/backend/auth/tasks?**', (route) => route.fulfill(json({ tasks: [] })))
   await page.route('**/backend/auth/conversation-agents/models?**', (route) => route.fulfill(json({ models: [], providerConfigured: false })))
+  await page.route('**/backend/auth/dealer/policies/**', (route) => route.fulfill(json({
+    basePolicyVersion: 'shared_dealer_v1', currentVersion: 0, currentOverrides: {}, canEdit: true, history: [],
+    baseline: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } },
+    effective: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } },
+  })))
   await page.route('**/backend/auth/calendar/availability?**', (route) => route.fulfill(json({ availability: [], timeZone: 'America/Bogota' })))
   await page.route('**/backend/auth/appointments?**', (route) => route.fulfill(json({ appointments: [], timeZone: 'America/Bogota' })))
   await page.route('**/backend/auth/reports/contacts?**', (route) => route.fulfill(json({
@@ -31,7 +36,7 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
     metaConnected: false, metaConnectionStatus: 'disabled',
   } })))
   await page.goto('/')
-  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Oportunidades', 'Tareas', 'Automatizaciones', 'Asistentes', 'Calendario', 'Reportes', 'Configuración']) {
+  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Oportunidades', 'Tareas', 'Automatizaciones', 'SofIA', 'Calendario', 'Reportes', 'Configuración']) {
     await page.locator('.sidebar .nav-item').filter({ hasText: section }).click()
     await expect(page.locator('.breadcrumb strong')).toHaveText(section)
     await expect(page.locator('.main-column > .content')).toBeVisible()
@@ -44,8 +49,18 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       const backgrounds = await page.locator('.reports-summary article').evaluateAll((cards) => cards.map((card) => getComputedStyle(card).backgroundColor))
       expect(new Set(backgrounds).size).toBe(1)
     }
-    if (section === 'Asistentes') {
-      await expect(page.getByRole('combobox', { name: 'Dealer de asistentes' })).toHaveCount(0)
+    if (section === 'SofIA') {
+      await expect(page.getByRole('combobox', { name: 'Dealer de SofIA' })).toHaveCount(0)
+      await page.getByRole('tab', { name: 'Política de SofIA' }).click()
+      await expect(page.getByText('Valores del dealer')).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+      await page.screenshot({ path: testInfo.outputPath('raster-sofia-policy.png') })
+      const deadlineInput = page.getByRole('spinbutton', { name: 'Vencimiento de respuesta en minutos' })
+      await deadlineInput.scrollIntoViewIfNeeded()
+      const deadlineBox = await deadlineInput.boundingBox()
+      expect(deadlineBox?.width).toBeGreaterThanOrEqual(250)
+      await page.screenshot({ path: testInfo.outputPath('raster-sofia-deadline.png') })
+      await page.getByRole('tab', { name: 'Agentes de borrador' }).click()
     }
     if (section === 'Automatizaciones') {
       const aiButton = page.getByRole('button', { name: 'Crear con IA' })

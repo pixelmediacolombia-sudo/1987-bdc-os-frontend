@@ -50,7 +50,7 @@ test('contact report matches PostgreSQL around Bogotá midnight and across filte
   const report = async (params: Record<string, string> = {}) => {
     const query = new URLSearchParams({ dealerId, from: today, to: today, ...params })
     const response = await fetch(`${backendUrl}/auth/reports/contacts?${query}`, {
-      headers: { cookie: `bdc_os_session=${session}` },
+      headers: { cookie: `bdc_os_session=${session}`, connection: 'close' },
     })
     expect(response.status).toBe(200)
     return response.json() as Promise<{

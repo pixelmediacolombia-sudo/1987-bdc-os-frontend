@@ -51,7 +51,7 @@ test('calendar returns 60 ordered appointments and Chrome navigates weeks withou
   const from = new Date(mondayAtNine.getTime() - 86_400_000).toISOString()
   const to = new Date(mondayAtNine.getTime() + 12 * 7 * 86_400_000).toISOString()
   const response = await fetch(`${backendUrl}/auth/appointments?${new URLSearchParams({ dealerId, from, to })}`, {
-    headers: { cookie: `bdc_os_session=${session}` },
+    headers: { cookie: `bdc_os_session=${session}`, connection: 'close' },
   })
   expect(response.status).toBe(200)
   const body = await response.json() as { appointments: Array<{ title: string; startsAt: string }>; timeZone: string }

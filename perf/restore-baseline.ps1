@@ -28,6 +28,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not drop the isolated performance databa
 if ($LASTEXITCODE -ne 0) { throw 'Could not create the isolated performance database.' }
 & docker @compose exec -T postgres pg_restore -U bdc_local --no-owner --no-acl -d bdc_os_perf /tmp/hgs-crm-baseline.dump
 if ($LASTEXITCODE -ne 0) { throw 'Synthetic baseline restore failed; application services remain stopped.' }
+# The frozen dump predates manager/advisor roles. Normalize only the 100 synthetic
+# load users so authorization matrices and load scenarios remain comparable.
+& docker @compose exec -T postgres psql -U bdc_local -d bdc_os_perf -v ON_ERROR_STOP=1 -c "ALTER TABLE public.user_tenant_memberships ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'advisor' CHECK (role IN ('manager', 'advisor'))"
+if ($LASTEXITCODE -ne 0) { throw 'Could not migrate synthetic performance roles; application services remain stopped.' }
+& docker @compose exec -T postgres psql -U bdc_local -d bdc_os_perf -v ON_ERROR_STOP=1 -c "UPDATE public.user_tenant_memberships AS m SET role='manager' FROM public.app_users AS u WHERE u.id=m.user_id AND u.email LIKE 'perf-user-%@example.test'"
+if ($LASTEXITCODE -ne 0) { throw 'Could not normalize synthetic performance roles; application services remain stopped.' }
+$managerCount = (& docker @compose exec -T postgres psql -U bdc_local -d bdc_os_perf -Atc "SELECT count(*) FROM public.user_tenant_memberships m JOIN public.app_users u ON u.id=m.user_id WHERE u.email LIKE 'perf-user-%@example.test' AND m.role='manager'").Trim()
+if ($LASTEXITCODE -ne 0 -or $managerCount -ne '100') { throw "Expected 100 synthetic managers after restore, found $managerCount" }
 & docker @compose exec -T postgres psql -U bdc_local -d bdc_os_perf -v ON_ERROR_STOP=1 -c 'VACUUM (ANALYZE)'
 if ($LASTEXITCODE -ne 0) { throw 'Synthetic baseline vacuum/analyze failed; application services remain stopped.' }
 & docker @compose exec -T postgres psql -U bdc_local -d bdc_os_perf -v ON_ERROR_STOP=1 -c 'CHECKPOINT'

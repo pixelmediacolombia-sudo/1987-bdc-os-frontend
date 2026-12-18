@@ -62,7 +62,12 @@ test('global admin creates and deletes a dealer, then sees both events in the Do
   await page.getByRole('button', { name: 'Actividad', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Actividad administrativa' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Buscar', exact: true }).fill(dealerName)
+  const auditSearchResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url())
+    return url.pathname.endsWith('/auth/admin/audit') && url.searchParams.get('search') === dealerName
+  })
   await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  expect((await auditSearchResponse).status()).toBe(200)
   const auditRows = page.getByRole('row').filter({ hasText: dealerName })
   await expect(auditRows).toHaveCount(2)
   await expect(auditRows.first()).toContainText('Dealer eliminado')

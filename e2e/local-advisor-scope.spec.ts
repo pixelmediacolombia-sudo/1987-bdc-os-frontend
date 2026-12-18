@@ -29,7 +29,7 @@ test('advisor sees only assigned local conversations and manager retains workflo
   expect(advisorLoginPayload.user, JSON.stringify(advisorLoginPayload)).toBeTruthy()
   await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toContainText('Asesor')
-  for (const section of ['Automatizaciones', 'Asistentes', 'Configuración']) {
+  for (const section of ['Automatizaciones', 'SofIA', 'Configuración']) {
     await expect(page.getByRole('button', { name: section, exact: true })).toHaveCount(0)
   }
   const advisorCookie = (await page.context().cookies()).find((cookie) => cookie.name === 'bdc_os_session')?.value
