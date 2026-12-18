@@ -203,6 +203,7 @@ function actionPreview(node: Exclude<WorkflowNode, { type: 'trigger.event' | 'co
     case 'contact.update_field': return `El contacto sintético cambiaría ${node.config.field === 'displayName' ? 'su nombre' : 'su idioma preferido'} a “${node.config.value}”. No se guarda.`
     case 'task.create': return `Se crearía la tarea “${node.config.title}”${node.config.assignedUserId ? ` para ${input.userNames[node.config.assignedUserId] ?? 'el asesor configurado'}` : ''}. No se persiste.`
     case 'conversation.assign': return `La conversación sintética ${node.config.assignedUserId ? `se asignaría a ${input.userNames[node.config.assignedUserId] ?? 'el asesor configurado'}` : 'quedaría sin asesor'}. No se guarda.`
+    case 'conversation.assign_round_robin': return `La conversación sintética se asignaría en ronda entre ${node.config.advisorIds.map((id) => input.userNames[id] ?? 'asesor configurado').join(' → ')}. La vista previa no avanza el turno.`
     case 'conversation.update_read_status': return `La conversación sintética quedaría ${node.config.isRead ? 'leída' : 'sin leer'}. No se guarda.`
     case 'notification.create': return `Se prepararía el aviso “${node.config.title}” para el destinatario configurado. No se crea ni se envía.`
     case 'message.send': return `Se prepararía el mensaje “${node.config.body}” para el canal ${input.messageChannel}. No se envía a Meta ni a otro proveedor.`

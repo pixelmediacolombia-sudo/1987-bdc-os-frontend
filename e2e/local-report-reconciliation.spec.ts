@@ -33,7 +33,7 @@ test.beforeAll(() => {
     INSERT INTO public.tenants (dealer_id,dealer_name,timezone,policy_version,status,sofia_enabled,qualification_flow_enabled,qualification_signal_enabled) VALUES ('${dealerId}','QA Reporte ${stamp}','America/Bogota','qa-report','active',false,false,false);
     INSERT INTO public.dealer_profile_settings (tenant_id) VALUES ('${dealerId}');
     INSERT INTO public.app_users (id,email,display_name,account_type,status) VALUES ('${userId}','qa-report-${stamp}@example.test','QA Reportero','user','active');
-    INSERT INTO public.user_tenant_memberships (user_id,tenant_id) VALUES ('${userId}','${dealerId}');
+    INSERT INTO public.user_tenant_memberships (user_id,tenant_id,role) VALUES ('${userId}','${dealerId}','manager');
     ${rows.join('; ')};
     INSERT INTO public.conversations (tenant_id,contact_id,provider_conversation_id,channel,state,last_activity,assigned_user_id) VALUES ('${dealerId}','${contactIds[1]}','qa:${contactIds[1]}','messenger','open',now(),'${userId}');
     INSERT INTO public.conversations (tenant_id,contact_id,provider_conversation_id,channel,state,last_activity) VALUES ('${dealerId}','${contactIds[2]}','qa:${contactIds[2]}','instagram','open',now());

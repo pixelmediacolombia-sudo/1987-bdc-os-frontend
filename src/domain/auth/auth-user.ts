@@ -5,6 +5,7 @@ export type AuthUser = {
   email: string
   displayName: string
   accountType: AccountType
+  dealerRole?: 'manager' | 'advisor'
 }
 
 export interface AuthRepository {

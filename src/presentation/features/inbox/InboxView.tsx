@@ -8,7 +8,7 @@ import type { ConversationAgent } from '../../../domain/conversation-agent/conve
 
 const channels: Record<string, string> = { messenger: 'Messenger', facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', ig: 'Instagram', whatsapp: 'WhatsApp' }
 type AgentAvailability = 'loading' | 'active' | 'inactive' | 'unavailable'
-const agentAvailabilityLabels: Record<AgentAvailability, string> = { loading: 'Consultando…', active: 'Activado', inactive: 'Desactivado', unavailable: 'No disponible' }
+const agentAvailabilityLabels: Record<AgentAvailability, string> = { loading: 'Consultando…', active: 'Solo borradores', inactive: 'Desactivado', unavailable: 'No disponible' }
 function dateLabel(value: string) {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
@@ -19,7 +19,10 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
   const [dealerId, setDealerId] = useState('')
   const [channel, setChannel] = useState('')
   const [unreadOnly, setUnreadOnly] = useState(false)
+  const [offset, setOffset] = useState(0)
+  const [total, setTotal] = useState(0)
   const [assignees, setAssignees] = useState<InboxAssignee[]>([])
+  const [canAssign, setCanAssign] = useState(false)
   const [items, setItems] = useState<InboxConversation[]>([])
   const [selectedId, setSelectedId] = useState('')
   const [selectedConversation, setSelectedConversation] = useState<ContactConversation | null>(null)
@@ -36,6 +39,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
   const [agentDraftLoading, setAgentDraftLoading] = useState(false)
   const [agentDraftError, setAgentDraftError] = useState('')
   const replyRequestId = useRef<string | null>(null)
+  const draftContext = useRef('')
   const [loading, setLoading] = useState(true)
   const [detailLoading, setDetailLoading] = useState(false)
   const [error, setError] = useState('')
@@ -44,8 +48,22 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
   const [updating, setUpdating] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
   const selected = useMemo(() => items.find((item) => item.id === selectedId) ?? null, [items, selectedId])
-  const visibleItems = items.filter((item) => !unreadOnly || !item.isRead)
+  draftContext.current = `${dealerId}:${selectedId}`
   const activeDealer = dealers.find((dealer) => dealer.id === dealerId)
+
+  useEffect(() => { setOffset(0); setItems([]); setTotal(0); setSelectedId('') }, [dealerId, search, channel, unreadOnly])
+  useEffect(() => { setShowAgentDraft(false); setConfirmAgentProcessing(false) }, [dealerId, selectedId])
+
+  useEffect(() => {
+    let active = true
+    setCanAssign(false)
+    if (dealerId) appServices.dealerPolicy.get(dealerId, 'dealer').then((policy) => {
+      if (active) setCanAssign(policy.canEdit === true)
+    }).catch(() => { if (active) setCanAssign(false) })
+    return () => { active = false }
+  }, [dealerId])
+
+  const closeAgentDraft = () => { setShowAgentDraft(false); setConfirmAgentProcessing(false) }
 
   useEffect(() => {
     let active = true
@@ -65,17 +83,18 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
     setLoading(true)
     setError('')
     const timer = window.setTimeout(() => {
-      Promise.all([appServices.contacts.listConversations(dealerId, { search, channel }), appServices.contacts.listConversationAssignees(dealerId)]).then(([result, people]) => {
+      Promise.all([appServices.contacts.listConversations(dealerId, { search, channel, unreadOnly, offset }), appServices.contacts.listConversationAssignees(dealerId)]).then(([result, people]) => {
         if (!active) return
-        setItems(result.conversations)
+        setItems((current) => offset === 0 ? result.conversations : [...current, ...result.conversations])
+        setTotal(result.total)
         setAssignees(people)
-        setSelectedId((current) => result.conversations.some((item) => item.id === current) ? current : '')
+        if (offset === 0) setSelectedId((current) => result.conversations.some((item) => item.id === current) ? current : '')
       }).catch((cause: unknown) => {
-        if (active) { setItems([]); setError(cause instanceof Error ? cause.message : 'No pudimos cargar las conversaciones.') }
+        if (active) { if (offset === 0) setItems([]); setError(cause instanceof Error ? cause.message : 'No pudimos cargar las conversaciones.') }
       }).finally(() => { if (active) setLoading(false) })
     }, search.trim() ? 180 : 0)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [dealerId, search, channel, retryCount])
+  }, [dealerId, search, channel, unreadOnly, offset, retryCount])
 
   useEffect(() => {
     if (!dealerId) { setConversationAgents([]); setAgentAvailability('unavailable'); return }
@@ -96,17 +115,18 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
 
   const generateAgentDraft = async () => {
     if (!selected || !dealerId || !selectedAgentId || !confirmAgentProcessing || agentDraftLoading) return
+    const requestedContext = draftContext.current
     setAgentDraftLoading(true)
     setAgentDraftError('')
     try {
       const result = await appServices.conversationAgents.draft(dealerId, selectedAgentId, selected.id)
+      if (draftContext.current !== requestedContext) return
       const agent = conversationAgents.find((item) => item.id === selectedAgentId)
       setReplyDraft(result.draft)
       setReplyNotice(`${agent?.name ?? 'El asistente'} preparó un borrador. Revísalo antes de enviarlo.`)
-      setShowAgentDraft(false)
-      setConfirmAgentProcessing(false)
+      closeAgentDraft()
     } catch (cause) {
-      setAgentDraftError(cause instanceof Error ? cause.message : 'No pudimos generar el borrador.')
+      if (draftContext.current === requestedContext) setAgentDraftError(cause instanceof Error ? cause.message : 'No pudimos generar el borrador.')
     } finally { setAgentDraftLoading(false) }
   }
 
@@ -121,6 +141,12 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
         ...(Object.hasOwn(input, 'assignedUserId') ? { assignedUserId: input.assignedUserId ?? null, assignedUserName: assignees.find((person) => person.id === input.assignedUserId)?.displayName ?? null } : {}),
         ...(Object.hasOwn(input, 'isRead') ? { isRead: input.isRead ?? item.isRead } : {}),
       }))
+      if (unreadOnly && input.isRead === true) {
+        setItems((current) => current.filter((item) => item.id !== selected.id))
+        setTotal((current) => Math.max(0, current - 1))
+        setSelectedId('')
+        setRetryCount((current) => current + 1)
+      }
     } catch (cause) { setActionError(cause instanceof Error ? cause.message : 'No pudimos actualizar la conversación.') }
     finally { setUpdating(false) }
   }
@@ -187,15 +213,15 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
 
   return <section className="inbox-view" aria-labelledby="inbox-title">
       <header className="inbox-heading"><div><span className="eyebrow">CONVERSACIONES DEL DEALER</span><h1 id="inbox-title">Bandeja</h1><p>Revisa y busca conversaciones por nombre, teléfono, mensaje o canal.</p></div></header>
-    <div className="inbox-toolbar"><div className="inbox-dealer-scope"><small>ACCESO DEL DEALER</small><strong>{activeDealer?.name || (loading ? 'Cargando dealer…' : 'Dealer no disponible')}</strong></div><div className={`inbox-ai-agent-status is-${agentAvailability}`} role="status" aria-label={`Agente de IA ${agentAvailabilityLabels[agentAvailability].toLowerCase()}`}><span className="inbox-ai-agent-status-dot" aria-hidden="true"/><span>Agente IA</span><strong>{agentAvailabilityLabels[agentAvailability]}</strong></div><label className="inbox-channel-filter"><span>Canal</span><select aria-label="Filtrar por canal" value={channel} onChange={(event) => setChannel(event.target.value)}><option value="">Todos los canales</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option></select></label><button className={`secondary inbox-unread-filter ${unreadOnly ? 'active' : ''}`} aria-pressed={unreadOnly} onClick={() => setUnreadOnly((value) => !value)}>No leídas</button><span className="inbox-count">{items.filter((item) => !item.isRead).length} sin leer · {items.length} conversaciones</span></div>
+    <div className="inbox-toolbar"><div className="inbox-dealer-scope"><small>ACCESO DEL DEALER</small><strong>{activeDealer?.name || (loading ? 'Cargando dealer…' : 'Dealer no disponible')}</strong></div><div className={`inbox-ai-agent-status is-${agentAvailability}`} role="status" aria-label={`Copiloto ${agentAvailabilityLabels[agentAvailability].toLowerCase()}`}><span className="inbox-ai-agent-status-dot" aria-hidden="true"/><span>Copiloto</span><strong>{agentAvailabilityLabels[agentAvailability]}</strong></div><label className="inbox-channel-filter"><span>Canal</span><select aria-label="Filtrar por canal" value={channel} onChange={(event) => setChannel(event.target.value)}><option value="">Todos los canales</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option></select></label><button className={`secondary inbox-unread-filter ${unreadOnly ? 'active' : ''}`} aria-pressed={unreadOnly} onClick={() => setUnreadOnly((value) => !value)}>No leídas</button><span className="inbox-count">{items.length} mostradas · {total} {unreadOnly ? 'sin leer' : 'conversaciones'}</span></div>
     {error ? <div className="inbox-error" role="alert"><p>{error}</p><button className="secondary" onClick={() => setRetryCount((value) => value + 1)}>Reintentar</button></div> : <div className="inbox-workspace">
       <aside className="inbox-list-panel" aria-label="Lista de conversaciones"><div className="inbox-list-heading"><strong>Recientes</strong><span>{loading ? 'Cargando…' : items.length}</span></div>
-        {loading ? <p className="inbox-empty">Cargando conversaciones…</p> : visibleItems.length ? <ul className="inbox-conversation-list">{visibleItems.map((item) => <li key={item.id}><button className={`inbox-conversation-card ${item.id === selectedId ? 'selected' : ''} ${item.isRead ? '' : 'unread'}`} aria-current={item.id === selectedId ? 'true' : undefined} onClick={() => setSelectedId(item.id)}><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: item.contactName, phone: item.phone, email: null }))}</span><span className="inbox-card-main"><span className="inbox-card-top"><strong>{contactLabel({ displayName: item.contactName, phone: item.phone, email: null })}</strong><time>{dateLabel(item.lastActivity)}</time></span><span className="inbox-card-preview">{item.lastMessage || 'Sin mensajes registrados'}</span><span className="inbox-card-meta"><span>{channels[item.channel.toLowerCase()] || item.channel}</span><span>{item.assignedUserName ? `Asignada a ${item.assignedUserName}` : 'Sin asignar'}</span><span>{item.isRead ? 'Leída' : 'No leída'}</span></span></span></button></li>)}</ul> : <div className="inbox-empty"><Icon name="inbox" size={19} /><strong>{search.trim() ? 'No encontramos conversaciones' : unreadOnly ? 'No hay conversaciones sin leer' : 'No hay conversaciones'}</strong><span>{search.trim() ? 'Prueba con otro nombre, teléfono o mensaje.' : 'Cuando lleguen mensajes al dealer, aparecerán aquí.'}</span>{search.trim() && <button className="secondary" onClick={() => onSearch('')}>Limpiar búsqueda</button>}</div>}
+        {loading && offset === 0 ? <p className="inbox-empty">Cargando conversaciones…</p> : items.length ? <><ul className="inbox-conversation-list">{items.map((item) => <li key={item.id}><button className={`inbox-conversation-card ${item.id === selectedId ? 'selected' : ''} ${item.isRead ? '' : 'unread'}`} aria-current={item.id === selectedId ? 'true' : undefined} onClick={() => setSelectedId(item.id)}><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: item.contactName, phone: item.phone, email: null }))}</span><span className="inbox-card-main"><span className="inbox-card-top"><strong>{contactLabel({ displayName: item.contactName, phone: item.phone, email: null })}</strong><time>{dateLabel(item.lastActivity)}</time></span><span className="inbox-card-preview">{item.lastMessage || 'Sin mensajes registrados'}</span><span className="inbox-card-meta"><span>{channels[item.channel.toLowerCase()] || item.channel}</span><span>{item.assignedUserName ? `Asignada a ${item.assignedUserName}` : 'Sin asignar'}</span><span>{item.isRead ? 'Leída' : 'No leída'}</span></span></span></button></li>)}</ul>{items.length < total && <button className="secondary inbox-load-more" disabled={loading} onClick={() => setOffset(items.length)}>{loading ? 'Cargando…' : 'Cargar más conversaciones'}</button>}</> : <div className="inbox-empty"><Icon name="inbox" size={19} /><strong>{search.trim() ? 'No encontramos conversaciones' : unreadOnly ? 'No hay conversaciones sin leer' : 'No hay conversaciones'}</strong><span>{search.trim() ? 'Prueba con otro nombre, teléfono o mensaje.' : 'Cuando lleguen mensajes al dealer, aparecerán aquí.'}</span>{search.trim() && <button className="secondary" onClick={() => onSearch('')}>Limpiar búsqueda</button>}</div>}
       </aside>
       <section className="inbox-thread-panel" aria-label="Detalle de conversación">
         {selected ? <>
           <header className="inbox-thread-heading"><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null }))}</span><div><h2>{contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null })}</h2><p>{channels[selected.channel.toLowerCase()] || selected.channel} · {selected.phone || 'Sin teléfono'}</p></div><span className="inbox-thread-state">{selected.state === 'open' ? 'Abierta' : selected.state}</span></header>
-          <div className="inbox-assignment-controls"><label>Asignada a<select aria-label="Asignar conversación" value={selected.assignedUserId ?? ''} disabled={updating} onChange={(event) => void updateSelected({ assignedUserId: event.target.value || null })}><option value="">Sin asignar</option>{assignees.map((person) => <option key={person.id} value={person.id}>{person.displayName}</option>)}</select></label><button className="secondary" disabled={updating} onClick={() => void updateSelected({ isRead: !selected.isRead })}>{selected.isRead ? 'Marcar no leída' : 'Marcar leída'}</button></div>
+          <div className="inbox-assignment-controls"><label>Asignada a<select aria-label="Asignar conversación" value={selected.assignedUserId ?? ''} disabled={updating || !canAssign} onChange={(event) => void updateSelected({ assignedUserId: event.target.value || null })}><option value="">Sin asignar</option>{assignees.map((person) => <option key={person.id} value={person.id}>{person.displayName}</option>)}</select></label><button className="secondary" disabled={updating} onClick={() => void updateSelected({ isRead: !selected.isRead })}>{selected.isRead ? 'Marcar no leída' : 'Marcar leída'}</button></div>
           {actionError && <p className="inbox-action-error" role="alert">{actionError}</p>}
           <div className="inbox-thread-messages">
             {detailLoading ? <p className="inbox-thread-message-state">Cargando mensajes…</p> : detailError ? <p className="inbox-thread-message-state error">{detailError}</p> : threadMessages.length ? threadMessages.map((message) => <article className={`inbox-message ${message.direction === 'outbound' ? 'outbound' : ''} ${message.status === 'failed' ? 'delivery-failed' : ''} ${message.status === 'uncertain' ? 'delivery-uncertain' : ''}`} key={message.id}><p>{message.content}</p><small>{message.direction === 'outbound' ? message.senderName || 'Equipo' : 'Contacto'} · {dateLabel(message.createdAt)}{message.status === 'sent' ? ' · Enviado' : message.status === 'pending' ? ' · Enviando' : message.status === 'failed' ? ' · No enviado' : message.status === 'uncertain' ? ' · Entrega sin confirmar' : ''}</small></article>) : <p className="inbox-thread-message-state">Esta conversación todavía no tiene mensajes.</p>}
@@ -204,7 +230,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
             {replyNotice && <p className="inbox-reply-success" role="status">{replyNotice}</p>}
             {replyError && <p className="inbox-reply-error" role="alert">{replyError}</p>}
             <form className="inbox-reply-form" onSubmit={sendReply}>
-              <div className="inbox-reply-label-row"><label htmlFor="inbox-reply-draft">Responder</label>{conversationAgents.length > 0 && <button type="button" className="secondary inbox-agent-draft-button" onClick={() => { setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setShowAgentDraft(true) }} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="brain" size={14} />Crear borrador con IA</button>}</div>
+              <div className="inbox-reply-label-row"><label htmlFor="inbox-reply-draft">Responder</label>{conversationAgents.length > 0 && <button type="button" className="secondary inbox-agent-draft-button" onClick={() => { setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setConfirmAgentProcessing(false); setShowAgentDraft(true) }} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="brain" size={14} />Crear borrador con IA</button>}</div>
               <textarea id="inbox-reply-draft" aria-label="Escribe tu mensaje" rows={3} maxLength={2000} value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder="Escribe un mensaje…" disabled={replySaving || deliveryBlocked} />
               <footer><span>{replyDraft.length}/2000</span><button className="primary" type="submit" disabled={!replyDraft.trim() || replySaving || detailLoading || deliveryBlocked}>{replySaving ? 'Enviando…' : deliveryBlocked ? 'Entrega en revisión' : replyError ? 'Reintentar envío' : 'Enviar mensaje'}</button></footer>
             </form>
@@ -212,6 +238,6 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
         </> : <div className="inbox-thread-empty"><span><Icon name="inbox" size={20} /></span><strong>Selecciona una conversación</strong><p>Verás aquí el historial persistido de mensajes.</p></div>}
       </section>
     </div>}
-    {showAgentDraft && selected && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !agentDraftLoading) setShowAgentDraft(false) }}><section className="dialog inbox-agent-draft-dialog" role="dialog" aria-modal="true" aria-labelledby="inbox-agent-draft-title"><header><span className="dialog-icon"><Icon name="brain" size={17} /></span><button className="icon-button" aria-label="Cerrar" onClick={() => setShowAgentDraft(false)} disabled={agentDraftLoading}><Icon name="close" /></button></header><h2 id="inbox-agent-draft-title">Crear borrador con IA</h2><p>Se enviarán a OpenAI los últimos mensajes, los hechos activos, la configuración de Sofia para este dealer y las instrucciones y base aprobada del agente. La política y clasificación A/B/C de Sofia se mantienen como base. No se enviará ningún mensaje automáticamente.</p><label>Asistente<select value={selectedAgentId} onChange={(event) => setSelectedAgentId(event.target.value)}>{conversationAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name} · {agent.model}</option>)}</select></label><label className="inbox-agent-consent"><input type="checkbox" checked={confirmAgentProcessing} onChange={(event) => setConfirmAgentProcessing(event.target.checked)} /><span>Confirmo que quiero enviar este contexto a OpenAI para preparar un borrador.</span></label>{agentDraftError && <p className="conversation-agents-error" role="alert">{agentDraftError}</p>}<footer><button type="button" className="secondary" onClick={() => setShowAgentDraft(false)} disabled={agentDraftLoading}>Cancelar</button><button type="button" className="primary" onClick={() => void generateAgentDraft()} disabled={!confirmAgentProcessing || !selectedAgentId || agentDraftLoading}>{agentDraftLoading ? 'Generando…' : 'Generar borrador'}</button></footer></section></div>}
+    {showAgentDraft && selected && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !agentDraftLoading) closeAgentDraft() }}><section className="dialog inbox-agent-draft-dialog" role="dialog" aria-modal="true" aria-labelledby="inbox-agent-draft-title"><header><span className="dialog-icon"><Icon name="brain" size={17} /></span><button className="icon-button" aria-label="Cerrar" onClick={closeAgentDraft} disabled={agentDraftLoading}><Icon name="close" /></button></header><h2 id="inbox-agent-draft-title">Crear borrador con IA</h2><p>Se enviarán a OpenAI los últimos mensajes, los hechos activos, la configuración de Sofia para este dealer y las instrucciones y base aprobada del agente. La política y clasificación A/B/C de Sofia se mantienen como base. No se enviará ningún mensaje automáticamente.</p><label>Asistente<select value={selectedAgentId} onChange={(event) => setSelectedAgentId(event.target.value)}>{conversationAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name} · {agent.model}</option>)}</select></label><label className="inbox-agent-consent"><input type="checkbox" checked={confirmAgentProcessing} onChange={(event) => setConfirmAgentProcessing(event.target.checked)} /><span>Confirmo que quiero enviar este contexto a OpenAI para preparar un borrador.</span></label>{agentDraftError && <p className="conversation-agents-error" role="alert">{agentDraftError}</p>}<footer><button type="button" className="secondary" onClick={closeAgentDraft} disabled={agentDraftLoading}>Cancelar</button><button type="button" className="primary" onClick={() => void generateAgentDraft()} disabled={!confirmAgentProcessing || !selectedAgentId || agentDraftLoading}>{agentDraftLoading ? 'Generando…' : 'Generar borrador'}</button></footer></section></div>}
   </section>
 }

@@ -162,20 +162,45 @@ for (const [name, method, path, body] of extendedMutations) {
 const adminRoutes = [
   ['admin-dealers', 'GET', '/auth/admin/dealers'],
   ['admin-dealer-config', 'GET', `/auth/admin/dealers/${dealerA}/configuration`],
+  ['admin-dealer-meta-connect', 'GET', `/auth/admin/dealers/${dealerA}/meta/connect`],
   ['admin-dealer-meta-state', 'PUT', `/auth/admin/dealers/${dealerA}/meta/state`],
+  ['admin-dealer-create', 'POST', '/auth/admin/dealers'],
+  ['admin-dealer-delete', 'DELETE', `/auth/admin/dealers/${dealerA}`],
+  ['admin-dealer-name', 'PATCH', `/auth/admin/dealers/${dealerA}/name`],
+  ['admin-dealer-invitation', 'POST', `/auth/admin/dealers/${dealerA}/invitations`],
   ['admin-dealer-policy', 'GET', `/auth/admin/dealers/${dealerA}/policy`],
+  ['admin-dealer-policy-preview', 'POST', `/auth/admin/dealers/${dealerA}/policy/preview`],
+  ['admin-dealer-policy-save', 'PUT', `/auth/admin/dealers/${dealerA}/policy`],
   ['admin-users', 'GET', '/auth/admin/users'],
   ['admin-audit', 'GET', '/auth/admin/audit'],
   ['admin-system-health', 'GET', '/auth/admin/system/health'],
   ['admin-platform-controls', 'GET', '/auth/admin/platform/controls'],
+  ['admin-platform-preview', 'POST', '/auth/admin/platform/controls/preview'],
+  ['admin-platform-save', 'PUT', '/auth/admin/platform/controls/rules'],
+  ['admin-platform-rollback', 'POST', '/auth/admin/platform/controls/rollback'],
   ['admin-meta-simulator', 'GET', '/auth/admin/configuration/meta-simulator'],
+  ['admin-meta-simulator-save', 'PUT', '/auth/admin/configuration/meta-simulator'],
+  ['admin-meta-simulator-test', 'POST', '/auth/admin/configuration/meta-simulator/test'],
 ];
 
+const adminPositiveReads = new Set([
+  'admin-dealers', 'admin-dealer-config', 'admin-dealer-policy', 'admin-users',
+  'admin-audit', 'admin-system-health', 'admin-platform-controls', 'admin-meta-simulator',
+]);
+const adminBodies = {
+  'admin-dealer-create': { dealerName: 'Security probe', ownerName: 'QA', ownerEmail: `security-${randomUUID()}@example.test` },
+  'admin-dealer-name': { name: 'Security probe' },
+  'admin-dealer-invitation': { email: `security-${randomUUID()}@example.test`, displayName: 'QA' },
+};
+
 for (const [name, method, path] of adminRoutes) {
-  const denied = await request(path, { session: sessionA, method, body: method === 'PUT' ? {} : undefined });
+  const denied = await request(path, {
+    session: sessionA, method,
+    body: method === 'GET' || method === 'DELETE' ? undefined : (adminBodies[name] ?? {}),
+  });
   record(name, denied, '403');
   assert.equal(denied.status, 403, `${name} allowed non-admin: ${denied.status}`);
-  if (method === 'GET') {
+  if (adminPositiveReads.has(name)) {
     const allowed = await request(path, { session: sessionAdmin, method });
     record(`${name}:admin-allowed`, allowed, '200');
     assert.equal(allowed.status, 200, `${name} denied real admin: ${allowed.status}`);

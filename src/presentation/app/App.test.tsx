@@ -366,7 +366,7 @@ describe('HGS CRM first screen', () => {
     expect(within(drawer).getByDisplayValue(/member-token/)).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledWith('/backend/auth/admin/dealers/dealer-andino/invitations', expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ displayName: 'Ana Pérez', email: 'miembro@example.com' }),
+      body: JSON.stringify({ displayName: 'Ana Pérez', email: 'miembro@example.com', role: 'manager' }),
     }))
   })
 

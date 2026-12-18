@@ -502,7 +502,7 @@ test('dealer inbox persists replies through the server with delivery and retry s
   const messagePosts: Array<{ clientMessageId: string; content: string }> = []
   let isRead = false
   let assignedUserId: string | null = null
-  await page.setViewportSize({ width: 1536, height: 900 })
+  await page.setViewportSize({ width: 1907, height: 840 })
   await page.route('**/backend/auth/session', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -513,6 +513,9 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await page.route('**/backend/auth/conversation-agents?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ agents: [] }) }))
   await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ dealers: [{ id: dealerId, name: 'Dealer San Rafael' }] }),
+  }))
+  await page.route('**/backend/auth/dealer/policies/**', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ canEdit: true }),
   }))
   await page.route('**/backend/auth/conversations**', async (route) => {
     const request = route.request()
@@ -543,7 +546,8 @@ test('dealer inbox persists replies through the server with delivery and retry s
       const query = url.searchParams.get('search') ?? ''
       conversationQueries.push(query)
       const searchableText = `Ana Torres +1 555 0100 ${messages.at(-1)?.content ?? ''}`.toLocaleLowerCase('es')
-      const matchesSearch = !query || searchableText.includes(query.toLocaleLowerCase('es'))
+      const matchesSearch = (!query || searchableText.includes(query.toLocaleLowerCase('es')))
+        && (url.searchParams.get('unreadOnly') !== 'true' || !isRead)
       return route.fulfill({
       status: 200, contentType: 'application/json', body: JSON.stringify({ conversations: matchesSearch ? [{
         id: conversationId, dealerId, contactId, contactName: 'Ana Torres', phone: '+1 555 0100', channel: 'messenger',
@@ -582,6 +586,22 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await expect(page.getByRole('region', { name: 'Detalle de conversación' }).getByText('Claro, ¿qué tipo de vehículo buscas?', { exact: true })).toBeVisible()
   const inboxControlBottoms = await page.locator('.inbox-channel-filter select, .inbox-unread-filter').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().bottom))
   expect(Math.max(...inboxControlBottoms) - Math.min(...inboxControlBottoms)).toBeLessThanOrEqual(2)
+  const chatLayout = await page.evaluate(() => {
+    const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+    return {
+      toolbarHeight: rect('.inbox-toolbar').height,
+      messageAreaHeight: rect('.inbox-thread-messages').height,
+      messageHeight: rect('.inbox-message').height,
+      editorBottom: rect('.inbox-reply-area').bottom,
+      contentOverflow: document.querySelector('.content')!.scrollHeight - document.querySelector('.content')!.clientHeight,
+      viewportHeight: window.innerHeight,
+    }
+  })
+  expect(chatLayout.toolbarHeight).toBeLessThan(86)
+  expect(chatLayout.messageAreaHeight).toBeGreaterThanOrEqual(110)
+  expect(chatLayout.messageHeight).toBeGreaterThan(40)
+  expect(chatLayout.editorBottom).toBeLessThanOrEqual(chatLayout.viewportHeight)
+  expect(chatLayout.contentOverflow).toBe(0)
   expect(await page.locator('.inbox-card-top strong').first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(13)
   await page.screenshot({ path: testInfo.outputPath('inbox-readable.png') })
   await expect(page.getByLabel('Escribe tu mensaje')).toBeVisible()
@@ -594,6 +614,8 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await page.getByRole('button', { name: 'No leídas' }).click()
   await expect(page.getByText('No hay conversaciones sin leer')).toBeVisible()
   await page.getByRole('button', { name: 'No leídas' }).click()
+  await expect(page.locator('.inbox-conversation-card')).toHaveCount(1)
+  await page.locator('.inbox-conversation-card').click()
   await page.getByLabel('Escribe tu mensaje').fill('Respuesta desde la bandeja.')
   await page.getByRole('button', { name: 'Enviar mensaje' }).click()
   await expect(page.getByRole('alert')).toContainText('No se pudo enviar el mensaje')

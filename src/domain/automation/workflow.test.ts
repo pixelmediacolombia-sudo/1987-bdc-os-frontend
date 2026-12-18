@@ -22,6 +22,29 @@ function completeWorkflow(): WorkflowDefinition {
 }
 
 describe('automation workflow graph validation', () => {
+  it('accepts an ordered round robin for inbound messages and rejects duplicate advisors', () => {
+    const advisors = [1, 2, 3, 4].map((number) => `30000000-0000-4000-8000-${String(number).padStart(12, '0')}`)
+    const graph: WorkflowDefinition = { schemaVersion: 1, name: 'Ronda de asesores', nodes: [
+      { id: ids.trigger, type: 'trigger.event', position: { x: 0, y: 0 }, config: { eventType: 'message.received' } },
+      { id: ids.condition, type: 'conversation.assign_round_robin', position: { x: 300, y: 0 }, config: { advisorIds: advisors } },
+      { id: ids.yes, type: 'flow.end', position: { x: 600, y: 0 }, config: { outcome: 'complete' } },
+    ], edges: [
+      { id: edgeIds.start, source: ids.trigger, sourcePort: 'next', target: ids.condition, targetPort: 'in' },
+      { id: edgeIds.yes, source: ids.condition, sourcePort: 'next', target: ids.yes, targetPort: 'in' },
+    ] }
+    expect(validateWorkflow(graph)).toEqual([])
+    if (graph.nodes[1]?.type !== 'conversation.assign_round_robin') throw new Error('Round robin fixture missing')
+    graph.nodes[1].config.advisorIds = [advisors[0]!]
+    expect(validateWorkflow(graph)).toEqual([])
+    graph.nodes[1].config.advisorIds = []
+    expect(validateWorkflow(graph).some((issue) => issue.nodeId === ids.condition)).toBe(true)
+    graph.nodes[1].config.advisorIds = [advisors[0]!, advisors[0]!]
+    expect(validateWorkflow(graph).some((issue) => issue.nodeId === ids.condition)).toBe(true)
+    graph.nodes[1].config.advisorIds = advisors
+    if (graph.nodes[0]?.type !== 'trigger.event') throw new Error('Trigger fixture missing')
+    graph.nodes[0].config.eventType = 'message.sent'
+    expect(validateWorkflow(graph).some((issue) => issue.nodeId === ids.condition)).toBe(true)
+  })
   it('accepts an event trigger with complete true and false branches', () => {
     expect(validateWorkflow(completeWorkflow())).toEqual([])
   })

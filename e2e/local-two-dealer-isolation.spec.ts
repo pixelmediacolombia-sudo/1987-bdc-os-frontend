@@ -50,7 +50,7 @@ test.beforeAll(() => {
     `INSERT INTO public.tenants (dealer_id,dealer_name,timezone,policy_version,status,sofia_enabled,qualification_flow_enabled,qualification_signal_enabled) VALUES ('${dealer.id}','${dealer.name}','America/Bogota','qa-isolation','active',false,false,false)`,
     `INSERT INTO public.dealer_profile_settings (tenant_id) VALUES ('${dealer.id}')`,
     `INSERT INTO public.app_users (id,email,display_name,account_type,status) VALUES ('${dealer.userId}','qa-isolation-${dealer.label.toLowerCase()}-${stamp}@example.test','QA Asesor ${dealer.label}','user','active')`,
-    `INSERT INTO public.user_tenant_memberships (user_id,tenant_id) VALUES ('${dealer.userId}','${dealer.id}')`,
+    `INSERT INTO public.user_tenant_memberships (user_id,tenant_id,role) VALUES ('${dealer.userId}','${dealer.id}','manager')`,
     `INSERT INTO public.contacts (id,tenant_id,provider_contact_id,display_name,phone,preferred_language,consent_state) VALUES ('${dealer.contactId}','${dealer.id}','qa:${dealer.contactId}','${dealer.contactName}','+1555${String(stamp).slice(-7)}${dealer.label === 'A' ? '1' : '2'}','es','unknown')`,
     `INSERT INTO public.conversations (id,tenant_id,contact_id,provider_conversation_id,channel,state,last_activity) VALUES ('${dealer.conversationId}','${dealer.id}','${dealer.contactId}','qa:${dealer.conversationId}','messenger','open',now())`,
     `INSERT INTO public.crm_tasks (id,tenant_id,contact_id,source_entity_type,source_entity_id,title,status) VALUES ('${dealer.taskId}','${dealer.id}','${dealer.contactId}','contact','${dealer.contactId}','${dealer.taskTitle}','open')`,

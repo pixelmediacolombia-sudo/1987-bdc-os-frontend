@@ -7,6 +7,7 @@ export type DealerPolicyOverrides = {
     other?: Array<{ name: string; min?: number; target?: number | null }>
   }
   quietHours?: { enabled?: boolean; start?: string | null; end?: string | null }
+  responseSlaMinutes?: number
 }
 
 export type VehiclePaymentRange = { min: number | null; target: number | null }
@@ -20,6 +21,7 @@ export type DealerPolicySummary = {
     other: Array<{ name: string } & VehiclePaymentRange>
   }
   quietHours: { enabled: boolean; start: string | null; end: string | null }
+  responseSlaMinutes?: number | null
 }
 
 export type DealerPolicyHistoryEntry = {
@@ -31,6 +33,7 @@ export type DealerPolicyHistoryEntry = {
 }
 
 export type DealerPolicySettings = {
+  canEdit?: boolean
   basePolicyVersion: string
   currentVersion: number
   currentOverrides: DealerPolicyOverrides

@@ -1,5 +1,7 @@
 # Rendimiento local de HGS CRM
 
+> **Puerta de repetibilidad:** antes de aceptar una variante a 35 req/s durante 180 s, restaurar el mismo dump y ejecutar dos corridas independientes. `./perf/check-repeatability.ps1 -Summaries @('perf/results/corrida-1.json','perf/results/corrida-2.json')` exige las 6.401 solicitudes esperadas, todas las rutas y umbrales, cero errores, checks fallidos e iteraciones descartadas. Revisar las colas después de cada corrida. La comparación del 18 de diciembre falló incluso con Redis anterior; la aceptación local permanece suspendida.
+
 Los comandos se ejecutan desde `1987-bdc-os-frontend` en PowerShell. La pila `hgs-crm-perf` tiene red, volumen y puertos propios. `perf/results/` guarda datos crudos y está ignorado por Git. El protocolo y la aceptación están en `docs/plan-pruebas-rendimiento-local-2026-12-14.md`; los resultados están en `docs/resultados-pruebas-rendimiento-local-2026-12-14.md`.
 
 ## Candidata principal endurecida (17 de diciembre)

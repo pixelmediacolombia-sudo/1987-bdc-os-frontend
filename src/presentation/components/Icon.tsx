@@ -34,6 +34,7 @@ const paths: Record<IconName, ReactNode> = {
   'contact-edit': <><circle cx="9" cy="8" r="3" /><path d="M3 20c.5-3.2 2.4-5 6-5 1.5 0 2.8.3 3.8 1" /><path d="m15 18 4-4 2 2-4 4-3 1z" /></>,
   'list-check': <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 9 1.5 1.5L11 8m2 1h4m-10 5 1.5 1.5L11 13m2 1h4" /></>,
   'message-user': <><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8 8 0 0 1-3.5-.8L4 20l1.5-3.8A7.2 7.2 0 0 1 4 11.5 7.5 7.5 0 0 1 12 4" /><circle cx="17" cy="8" r="2.5" /><path d="M13.5 15a3.5 3.5 0 0 1 7 0" /></>,
+  'message-rotate': <><path d="M19 7a8 8 0 0 0-13.5 2M5 5v4h4M5 17a8 8 0 0 0 13.5-2M19 19v-4h-4" /><circle cx="12" cy="12" r="2" /></>,
   'mail-check': <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6m-13 7 2 2 4-4" /></>,
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4" /></>,
   'message-send': <><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8 8 0 0 1-3.5-.8L4 20l1.5-3.8A7.2 7.2 0 0 1 4 11.5 7.5 7.5 0 0 1 12 4" /><path d="m13 8 7-3-3 7m-4-4 4-3" /></>,

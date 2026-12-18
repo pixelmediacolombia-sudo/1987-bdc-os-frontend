@@ -53,8 +53,11 @@ try {
   assert.ok(rotated.secret);
   tokenId = rotated.token.id;
   assert.equal((await fetch(`${base}/backend/api/v1/contacts`, { headers: { Authorization: `Bearer ${token.secret}` } })).status, 401);
+  const revokedStatuses = await Promise.all(Array.from({ length: 20 }, async () =>
+    (await fetch(`${base}/backend/api/v1/contacts`, { headers: { Authorization: `Bearer ${token.secret}` } })).status));
+  assert.ok(revokedStatuses.every((status) => status === 401), `Rotated token remained usable under concurrent reads: ${revokedStatuses.join(',')}`);
   assert.equal((await fetch(`${base}/backend/api/v1/contacts`, { headers: { Authorization: `Bearer ${rotated.secret}` } })).status, 200);
-  console.log(JSON.stringify({ result: 'passed', concurrentRequests: 150, allowed, rateLimited: limited, revokedOnRotation: true }));
+  console.log(JSON.stringify({ result: 'passed', concurrentRequests: 150, allowed, rateLimited: limited, revokedOnRotation: true, revokedConcurrent: revokedStatuses.length }));
 } finally {
   if (tokenId && dealerId) {
     const revoked = await fetch(`${base}/auth/api-tokens/${tokenId}?dealerId=${dealerId}`, {

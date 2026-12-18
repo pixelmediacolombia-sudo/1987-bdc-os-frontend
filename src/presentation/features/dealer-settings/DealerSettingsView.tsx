@@ -6,6 +6,7 @@ import type { Language } from '../../i18n/strings'
 import Icon from '../../components/Icon'
 import { DealerPolicyOverridesPanel } from '../admin/DealerPolicyOverridesPanel'
 import ApiTokensPanel from './ApiTokensPanel'
+import { DealerAdvisorInvitePanel } from './DealerAdvisorInvitePanel'
 import './dealer-settings.css'
 
 type Props = { language: Language; onLanguageChange: (language: Language) => void; section?: SettingsSection }
@@ -147,6 +148,7 @@ export default function DealerSettingsView({ language, onLanguageChange, section
             <div className="dealer-settings-actions"><button type="submit" className="primary" disabled={saving}>{saving ? t.saving : t.save}</button></div>
           </section>
         </form>}
+        {section === 'profile' && <DealerAdvisorInvitePanel dealerId={dealerId} language={language} />}
         {section === 'preferences' && <form className="dealer-settings-form" onSubmit={(event) => void save(event)}>
           <section className="dealer-settings-card" aria-labelledby="dealer-preferences-title">
             <div className="dealer-settings-section-heading"><div><h2 id="dealer-preferences-title">{t.preferences}</h2><p>{t.currencyHint}</p></div><Icon name="clock" size={18} /></div>

@@ -690,20 +690,20 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 .inbox-toolbar {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 210px) auto auto;
-  align-items: end;
+  align-items: center;
   column-gap: 12px;
-  padding: 14px 18px;
+  padding: 10px 16px;
 }
 .inbox-toolbar > * { transform: none; }
 .inbox-toolbar .inbox-dealer-scope { min-width: 0; padding: 0; }
 .inbox-dealer-scope small { font-size: 10px; }
 .inbox-dealer-scope strong { font-size: 12px; }
-.inbox-toolbar .inbox-channel-filter { display: grid; gap: 5px; align-self: stretch; }
-.inbox-channel-filter span { position: static; font-size: 11px; }
-.inbox-toolbar select { width: 100%; height: 42px; min-width: 0; font-size: 13px; }
-.inbox-ai-agent-status { min-height: 42px; padding-inline: 12px; font-size: 11px; }
+.inbox-toolbar .inbox-channel-filter { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.inbox-channel-filter span { position: static; flex: 0 0 auto; font-size: 11px; }
+.inbox-toolbar select { width: 100%; height: 40px; min-width: 0; font-size: 13px; }
+.inbox-ai-agent-status { min-height: 40px; padding-inline: 12px; font-size: 11px; }
 .inbox-ai-agent-status strong { font-size: 11px; }
-.inbox-unread-filter { min-height: 42px; padding-inline: 14px; font-size: 13px !important; }
+.inbox-unread-filter { min-height: 40px; padding-inline: 14px; font-size: 13px !important; }
 .inbox-count { align-self: center; justify-self: end; margin: 0; font-size: 11px; white-space: nowrap; }
 .inbox-list-heading { font-size: 14px; }
 .inbox-list-heading span { font-size: 11px; }
@@ -719,6 +719,13 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 .inbox-message small { font-size: 10px; }
 .inbox-assignment-controls label, .inbox-assignment-controls select,
 .inbox-assignment-controls .secondary { font-size: 11px; }
+@media (min-width: 851px) {
+  .inbox-view .inbox-heading { margin-bottom: 14px; padding-bottom: 12px; }
+  .inbox-view .inbox-heading h1 { font-size: 34px !important; }
+  .inbox-view .inbox-toolbar { margin-bottom: 8px; padding-block: 10px; }
+  .inbox-message { flex-shrink: 0; }
+  .inbox-reply-form textarea { height: 64px; min-height: 64px; }
+}
 @media (min-width: 901px) {
   .inbox-workspace { grid-template-columns: minmax(350px, 42%) minmax(0, 1fr); }
 }

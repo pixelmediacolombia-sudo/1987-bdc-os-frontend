@@ -113,19 +113,19 @@ export default function ReportsView() {
             {report.daily.map((day) => <div className="reports-chart-day" key={day.date} title={`${shortDate(day.date)}: ${number(day.contacts)}`}><span className="reports-chart-value">{day.contacts > 0 ? number(day.contacts) : ''}</span><i className={`reports-chart-bar${day.contacts === 0 ? ' is-empty' : ''}`} style={{ height: `${Math.max(day.contacts ? 9 : 3, day.contacts / maxDaily * 100)}%` }} /><small>{chartDay(day.date)}</small></div>)}
           </div> : <p className="reports-subtle-empty">No hay contactos nuevos en este período.</p>}
         </article>
-        <article className="reports-panel"><header><div><h2>Origen de contactos</h2><p>Según el registro del contacto</p></div></header>
-          <Breakdown rows={report.sources.map((item) => ({ label: item.source === 'manual' ? 'Registro manual' : 'Meta', value: item.contacts }))} total={report.summary.newContacts} />
+        <article className="reports-panel"><header><div><h2>Método de registro</h2><p>Meta no confirma publicidad pagada ni campaña</p></div></header>
+          <Breakdown rows={report.sources.map((item) => ({ label: item.source === 'manual' ? 'Registro manual' : 'Registro por Meta', value: item.contacts }))} total={report.summary.newContacts} />
         </article>
         <article className="reports-panel"><header><div><h2>Consentimiento</h2><p>Estado registrado en el CRM</p></div></header>
           <Breakdown rows={report.consent.map((item) => ({ label: item.state === 'granted' ? 'Otorgado' : item.state === 'denied' ? 'Denegado' : 'Sin confirmar', value: item.contacts }))} total={report.summary.newContacts} />
         </article>
-        <article className="reports-panel"><header><div><h2>Conversaciones por canal</h2><p>Un contacto puede aparecer en más de un canal</p></div></header>
+        <article className="reports-panel"><header><div><h2>Contactos con conversación por canal</h2><p>Contacto único por canal; puede aparecer en varios canales</p></div></header>
           {report.channels.length ? <Breakdown rows={report.channels.map((item) => ({ label: channelNames[item.channel] ?? item.channel, value: item.contacts }))} total={Math.max(1, ...report.channels.map((item) => item.contacts))} /> : <p className="reports-subtle-empty">Sin conversaciones en la selección actual.</p>}
         </article>
       </section>
 
       <section className="reports-panel reports-recent"><header><div><h2>Contactos recientes</h2><p>Registros más recientes del período seleccionado</p></div><span>{number(report.summary.newContacts)} contactos</span></header>
-        {report.recentContacts.length ? <div className="reports-recent-list">{report.recentContacts.map((contact) => <article key={contact.id}><span className="reports-avatar">{contact.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span><div><strong>{contact.name}</strong><small>{contact.source === 'manual' ? 'Registro manual' : 'Meta'} · {contact.channels.map((item) => channelNames[item] ?? item).join(', ') || 'Sin conversación'}</small></div><time dateTime={contact.createdAt}>{new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: report.period.timeZone }).format(new Date(contact.createdAt))}</time></article>)}</div> : <p className="reports-subtle-empty">No hay contactos nuevos en este período.</p>}
+        {report.recentContacts.length ? <div className="reports-recent-list">{report.recentContacts.map((contact) => <article key={contact.id}><span className="reports-avatar">{contact.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span><div><strong>{contact.name}</strong><small>{contact.source === 'manual' ? 'Registro manual' : 'Registro por Meta'} · {contact.channels.map((item) => channelNames[item] ?? item).join(', ') || 'Sin conversación'}</small></div><time dateTime={contact.createdAt}>{new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: report.period.timeZone }).format(new Date(contact.createdAt))}</time></article>)}</div> : <p className="reports-subtle-empty">No hay contactos nuevos en este período.</p>}
       </section>
     </>}
   </main>

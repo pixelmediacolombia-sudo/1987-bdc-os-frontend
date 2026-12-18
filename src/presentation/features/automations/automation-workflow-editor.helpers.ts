@@ -59,6 +59,7 @@ export const NODE_PALETTE: Array<{ type: WorkflowNodeType; title: string; descri
   { type: 'contact.update_field', title: 'Actualizar campo', description: 'Nombre o idioma preferido', icon: 'contact-edit', tone: 'contact' },
   { type: 'task.create', title: 'Crear tarea', description: 'Crear seguimiento para el contacto del evento', icon: 'list-check', tone: 'task' },
   { type: 'conversation.assign', title: 'Asignar conversación', description: 'Elegir un asesor activo del dealer', icon: 'message-user', tone: 'conversation' },
+  { type: 'conversation.assign_round_robin', title: 'Asignar en ronda', description: 'Rotar entre asesores con cada mensaje entrante', icon: 'message-rotate', tone: 'conversation' },
   { type: 'conversation.update_read_status', title: 'Actualizar estado de lectura', description: 'Marcar la conversación leída o no leída', icon: 'mail-check', tone: 'conversation' },
   { type: 'notification.create', title: 'Aviso interno', description: 'Notificar a un usuario activo de este dealer', icon: 'bell', tone: 'communication' },
   { type: 'message.send', title: 'Enviar mensaje', description: 'Enviar al contacto por el canal Meta conectado', icon: 'message-send', tone: 'communication' },
@@ -100,6 +101,7 @@ export function createWorkflowNode(type: WorkflowNodeType, index: number): Workf
     case 'contact.update_field': return { id, type, position: position(), config: { field: 'preferredLanguage', value: 'es' } }
     case 'task.create': return { id, type, position: position(), config: { title: '', description: '', assignedUserId: null, dueInHours: 24 } }
     case 'conversation.assign': return { id, type, position: position(), config: { assignedUserId: null } }
+    case 'conversation.assign_round_robin': return { id, type, position: position(), config: { advisorIds: [] } }
     case 'conversation.update_read_status': return { id, type, position: position(), config: { isRead: true } }
     case 'notification.create': return { id, type, position: position(), config: { recipientUserId: '', title: '', body: '' } }
     case 'message.send': return { id, type, position: position(), config: { body: '' } }
@@ -121,6 +123,7 @@ export function nodeTitle(node: WorkflowNode): string {
   if (node.type === 'contact.update_field') return 'Actualizar campo del contacto'
   if (node.type === 'task.create') return 'Crear tarea de seguimiento'
   if (node.type === 'conversation.assign') return 'Asignar conversación'
+  if (node.type === 'conversation.assign_round_robin') return 'Asignar en ronda'
   if (node.type === 'conversation.update_read_status') return node.config.isRead ? 'Marcar conversación leída' : 'Marcar conversación no leída'
   if (node.type === 'notification.create') return 'Enviar aviso interno'
   if (node.type === 'message.send') return 'Enviar mensaje'

@@ -43,7 +43,7 @@ function activeSectionFor(user: AuthUser): Section {
   const fallback = defaultSectionFor(user)
   try {
     const saved = window.sessionStorage.getItem(`${ACTIVE_SECTION_KEY}${user.id}`)
-    if (saved && navigationFor(user.accountType).some((item) => item.name === saved)) return saved as Section
+    if (saved && navigationFor(user.accountType, user.dealerRole).some((item) => item.name === saved)) return saved as Section
   } catch { /* Keep the default section when browser storage is unavailable. */ }
   return fallback
 }
@@ -122,7 +122,7 @@ function App() {
   }, [])
   useEffect(() => {
     if (!authUser) return
-    const allowed = navigationFor(authUser.accountType).some((item) => item.name === active)
+    const allowed = navigationFor(authUser.accountType, authUser.dealerRole).some((item) => item.name === active)
     if (!allowed) { setActive(defaultSectionFor(authUser)); return }
     try { window.sessionStorage.setItem(`${ACTIVE_SECTION_KEY}${authUser.id}`, active) } catch { /* Navigation still works without browser storage. */ }
   }, [authUser, active])
@@ -198,7 +198,7 @@ function App() {
   if (authStatus === 'checking') return <main className="auth-loading" aria-live="polite"><img className="auth-logo" src="/hgs-crm.png" alt="HGS CRM" /><span>Verificando tu acceso…</span></main>
   if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} onSubmit={signIn} />
   const isAdmin = authUser.accountType === 'admin'
-  const nav = navigationFor(authUser.accountType)
+  const nav = navigationFor(authUser.accountType, authUser.dealerRole)
   function navigate(section: Section) {
     if (section === 'Configuración' && active !== 'Configuración') {
       setReturnSection(active)

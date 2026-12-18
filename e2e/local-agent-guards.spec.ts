@@ -23,7 +23,7 @@ test.beforeAll(() => {
   const inserts = dealerIds.flatMap((dealerId, index) => [
     `INSERT INTO public.tenants (dealer_id,dealer_name,timezone,policy_version,status,sofia_enabled,qualification_flow_enabled,qualification_signal_enabled) VALUES ('${dealerId}','QA Agente Guard ${index + 1} ${stamp}','America/Bogota','qa-agent','active',false,false,false)`,
     `INSERT INTO public.app_users (id,email,display_name,account_type,status) VALUES ('${userIds[index]}','qa-agent-guard-${index + 1}-${stamp}@example.test','QA Agente Guard ${index + 1}','user','active')`,
-    `INSERT INTO public.user_tenant_memberships (user_id,tenant_id) VALUES ('${userIds[index]}','${dealerId}')`,
+    `INSERT INTO public.user_tenant_memberships (user_id,tenant_id,role) VALUES ('${userIds[index]}','${dealerId}','manager')`,
     `INSERT INTO public.app_sessions (user_id,token_hash,expires_at) VALUES ('${userIds[index]}','${hashes[index]}',now()+interval '30 minutes')`,
   ])
   inserts.push(`INSERT INTO public.conversation_agents (id,tenant_id,name,instructions,model,knowledge_base,enabled,created_by_user_id,updated_by_user_id) VALUES ('${agentId}','${dealerIds[0]}','QA Guard ${stamp}','Responde con brevedad.','gpt-6-luna','',false,'${userIds[0]}','${userIds[0]}')`)

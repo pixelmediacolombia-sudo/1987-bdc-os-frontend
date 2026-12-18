@@ -42,6 +42,7 @@ export type OpportunityActivity = { id: string; action: string; summary: string;
 export type HomeDashboardData = {
   metrics: {
     unreadConversations: number
+    pendingResponses?: number
     newContacts: number
     activeOpportunities: number
     pipelineValueCents?: string
@@ -53,6 +54,10 @@ export type HomeDashboardData = {
     name: string
     channel: string
     lastActivity: string
+    waitingSince?: string
+    dueAt?: string | null
+    assignedUserName?: string | null
+    consentState?: string
     summary: string | null
   }>
   activities: Array<{

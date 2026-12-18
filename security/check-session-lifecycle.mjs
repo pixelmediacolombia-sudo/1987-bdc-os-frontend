@@ -12,6 +12,11 @@ const psql = (sql) => execFileSync('docker', [
 const check = async (token) => (await fetch(`${base}/auth/contacts/dealers`, {
   headers: { Cookie: `bdc_os_session=${token}` },
 })).status;
+const checkConcurrent = async (token, expected, label) => {
+  const statuses = await Promise.all(Array.from({ length: 20 }, () => check(token)));
+  assert.ok(statuses.every((status) => status === expected), `${label}: ${statuses.join(',')}`);
+  return statuses.length;
+};
 
 try {
   for (const hash of hashes) {
@@ -23,10 +28,12 @@ try {
 
   psql(`UPDATE public.app_sessions SET expires_at=now()-interval '1 second' WHERE token_hash='${hashes[0]}'`);
   assert.equal(await check(tokens[0]), 401, 'Expired session remained active');
+  const expiredConcurrent = await checkConcurrent(tokens[0], 401, 'Expired session under concurrent reads');
 
   psql(`DELETE FROM public.app_sessions WHERE token_hash='${hashes[1]}'`);
   assert.equal(await check(tokens[1]), 401, 'Revoked session remained active');
-  console.log(JSON.stringify({ result: 'passed', expiredSessionStatus: 401, revokedSessionStatus: 401 }));
+  const revokedConcurrent = await checkConcurrent(tokens[1], 401, 'Revoked session under concurrent reads');
+  console.log(JSON.stringify({ result: 'passed', expiredSessionStatus: 401, revokedSessionStatus: 401, expiredConcurrent, revokedConcurrent }));
 } finally {
   psql(`DELETE FROM public.app_sessions WHERE token_hash IN ('${hashes[0]}','${hashes[1]}')`);
 }

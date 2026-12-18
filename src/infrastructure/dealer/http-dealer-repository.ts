@@ -57,6 +57,16 @@ export class HttpDealerRepository implements DealerRepository {
     const result = await this.http.post<InvitationResponse>(`/auth/admin/dealers/${encodeURIComponent(input.dealerId)}/invitations`, {
       displayName: input.displayName,
       email: input.email,
+      role: 'manager',
+    })
+    return mapInvitation(result.invitation, input.email)
+  }
+
+  async inviteAdvisor(input: InviteDealerMemberInput): Promise<DealerInvitation> {
+    const result = await this.http.post<InvitationResponse>(`/auth/dealer/${encodeURIComponent(input.dealerId)}/advisors/invitations`, {
+      displayName: input.displayName,
+      email: input.email,
+      role: 'advisor',
     })
     return mapInvitation(result.invitation, input.email)
   }

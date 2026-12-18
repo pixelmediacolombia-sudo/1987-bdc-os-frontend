@@ -3,7 +3,7 @@ import type { AccountType } from '../../domain/auth/auth-user'
 export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Salud' | 'Controles' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Tareas' | 'Automatizaciones' | 'Asistentes' | 'Calendario' | 'Reportes' | 'Configuración'
 export type ConfigurationSection = 'meta' | 'dealers' | 'profile' | 'preferences' | 'policies' | 'tokens'
 
-export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'heart-pulse' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark' | 'checklist' | 'zap' | 'git-branch' | 'route' | 'message-search' | 'brain' | 'trending-up' | 'user-round' | 'calendar-check' | 'tags' | 'contact-edit' | 'list-check' | 'message-user' | 'mail-check' | 'bell' | 'message-send' | 'stop-circle' | 'folder'
+export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'heart-pulse' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark' | 'checklist' | 'zap' | 'git-branch' | 'route' | 'message-search' | 'brain' | 'trending-up' | 'user-round' | 'calendar-check' | 'tags' | 'contact-edit' | 'list-check' | 'message-user' | 'message-rotate' | 'mail-check' | 'bell' | 'message-send' | 'stop-circle' | 'folder'
 
 export type NavigationItem = { name: Section; icon: IconName; group: string }
 
@@ -49,6 +49,8 @@ export const sectionTitles: Record<Section, string> = {
   Configuración: 'Configuración',
 }
 
-export function navigationFor(accountType: AccountType): NavigationItem[] {
-  return accountType === 'admin' ? adminNavigation : dealerNavigation
+export function navigationFor(accountType: AccountType, dealerRole?: 'manager' | 'advisor'): NavigationItem[] {
+  return accountType === 'admin' ? adminNavigation : dealerRole === 'advisor'
+    ? dealerNavigation.filter((item) => !['Automatizaciones', 'Asistentes', 'Configuración'].includes(item.name))
+    : dealerNavigation
 }

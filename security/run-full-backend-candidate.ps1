@@ -42,7 +42,7 @@ try {
     $arguments += @('-v', "${testFile}:/app/dist/modules/automations/presentation/http/automation-workflows.local.e2e.test.js:ro")
   }
   $arguments += @(
-    '-e', "DATABASE_URL=$adminUrl", '-e', "RUNTIME_DATABASE_URL=$runtimeUrl",
+    '-e', "DATABASE_URL=$adminUrl", '-e', "DATABASE_MIGRATION_URL=$adminUrl", '-e', "RUNTIME_DATABASE_URL=$runtimeUrl",
     '-e', "SECURITY_TEST_DATABASE_URL=$adminUrl", '-e', 'SECURITY_TEST_ROLE=bdc',
     '-e', "SECURITY_TEST_TENANT_A=$tenantA", '-e', "SECURITY_TEST_TENANT_B=$tenantB",
     '-e', "LOCAL_WHATSAPP_DATABASE_URL=$adminUrl", '-e', 'RUN_REDIS_INTEGRATION_TESTS=true',
@@ -51,6 +51,7 @@ try {
     '-e', 'AUTOMATION_ENGINE_E2E=1', '-e', 'AUTOMATION_WORKFLOWS_E2E=1',
     '-e', 'CRM_INBOUND_WEBHOOK_E2E=1', '-e', 'META_OAUTH_LOCAL_E2E=1',
     '-e', 'META_LOCAL_E2E=true', '-e', 'CAPI_LOCAL_E2E=1',
+    '-e', 'DASHBOARD_PENDING_E2E=1', '-e', 'REPORTS_E2E=1',
     'backend'
   )
   if (!$ImageNodeEntrypoint) { $arguments += 'node' }

@@ -19,11 +19,11 @@ const shellStrings = {
   es: { work: 'Trabajo', management: 'Gestión', administration: 'Administración', platform: 'Plataforma',
     workspace: 'Espacio de trabajo', search: 'Buscar en el CRM', globalSearch: 'Buscar dealer o ID',
     conversationsSearch: 'Buscar conversaciones', contactsSearch: 'Buscar contactos', signOut: 'Salir',
-    globalAdmin: 'Administrador global', dealerUser: 'Usuario de dealer' },
+    globalAdmin: 'Administrador global', dealerUser: 'Usuario de dealer', dealerManager: 'Gestor del dealer', dealerAdvisor: 'Asesor' },
   en: { work: 'Work', management: 'Management', administration: 'Administration', platform: 'Platform',
     workspace: 'Workspace', search: 'Search CRM', globalSearch: 'Search dealers or ID',
     conversationsSearch: 'Search conversations', contactsSearch: 'Search contacts', signOut: 'Sign out',
-    globalAdmin: 'Global administrator', dealerUser: 'Dealer user' },
+    globalAdmin: 'Global administrator', dealerUser: 'Dealer user', dealerManager: 'Dealer manager', dealerAdvisor: 'Advisor' },
 } as const
 
 export function shellText(language: Language) {

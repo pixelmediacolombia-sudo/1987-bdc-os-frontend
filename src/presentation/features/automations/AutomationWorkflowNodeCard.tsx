@@ -49,7 +49,7 @@ function nodeCategory(node: WorkflowNode) {
   if (node.type === 'trigger.event') return 'TRIGGER'
   if (node.type === 'conversation.classify_intent' || node.type === 'conversation.evaluate_messages') return 'CONTEXTO'
   if (node.type === 'condition.if' || node.type === 'condition.switch') return 'CONDICIÓN'
-  if (node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.update_read_status' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send') return 'ACCIÓN CRM'
+  if (node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.assign_round_robin' || node.type === 'conversation.update_read_status' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send') return 'ACCIÓN CRM'
   return 'CONTROL'
 }
 
@@ -67,6 +67,7 @@ function NodeSummary({ node, assignees }: Pick<Props, 'node' | 'assignees'>) {
   if (node.type === 'appointment.update_status') return <><span>Etapa objetivo</span><b>{APPOINTMENT_STATUS_OPTIONS.find((status) => status.value === node.config.status)?.label}</b></>
   if (node.type === 'conversation.update_read_status') return <><span>Estado de lectura</span><b>{node.config.isRead ? 'Leída' : 'No leída'}</b></>
   if (node.type === 'opportunity.assign' || node.type === 'conversation.assign') return <><span>Responsable</span><b>{assignees.find((assignee) => assignee.id === node.config.assignedUserId)?.displayName ?? 'Sin asignar'}</b></>
+  if (node.type === 'conversation.assign_round_robin') return <><span>Ronda</span><b>{node.config.advisorIds.map((id) => assignees.find((assignee) => assignee.id === id)?.displayName ?? id).join(' → ') || 'Elige asesores'}</b></>
   if (node.type === 'contact.manage_tag') return <><span>{node.config.action === 'add' ? 'Añadir etiqueta' : 'Quitar etiqueta'}</span><b>{node.config.tag || 'Sin configurar'}</b></>
   if (node.type === 'contact.update_field') return <><span>{contactFieldTitle(node.config.field)}</span><b>{node.config.value}</b></>
   if (node.type === 'task.create') return <><span>Crear seguimiento</span><b>{node.config.title || 'Sin título configurado'}</b></>
@@ -94,7 +95,7 @@ function NodeOutputPorts({ node, connectFrom, onOutputClick }: Pick<Props, 'node
 }
 
 function hasNextOutput(node: WorkflowNode) {
-  return node.type === 'trigger.event' || node.type === 'flow.wait' || node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.update_read_status' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send'
+  return node.type === 'trigger.event' || node.type === 'flow.wait' || node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.assign_round_robin' || node.type === 'conversation.update_read_status' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send'
 }
 
 function hasBranchOutputs(node: WorkflowNode) {

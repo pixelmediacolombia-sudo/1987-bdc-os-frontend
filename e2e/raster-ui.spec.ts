@@ -109,7 +109,7 @@ test('Raster details keep the dashboard, pipeline and settings readable', async 
   } })))
   let policyCalls = 0
   await page.route(/\/auth\/dealer\/policies\/[^/?]+/, (route) => { policyCalls += 1; return route.fulfill(json({
-    basePolicyVersion: 'shared_v1', currentVersion: 0, currentOverrides: {}, history: [],
+    basePolicyVersion: 'shared_v1', currentVersion: 0, currentOverrides: {}, history: [], canEdit: true,
     baseline: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } },
     effective: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } },
   })) })
