@@ -907,10 +907,10 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 .inbox-workspace.is-detail .inbox-thread-panel { width: 100%; flex: 1; min-height: 0; }
 .inbox-workspace.is-detail .inbox-thread-heading { padding: 18px 24px; }
 .inbox-workspace.is-detail .inbox-thread-heading h2 { font-size: 20px; }
-.inbox-workspace.is-detail .inbox-thread-messages { padding: 24px; gap: 14px; min-height: 180px; }
+.inbox-workspace.is-detail .inbox-thread-messages { padding-block: 24px; padding-inline: max(24px, calc(50% - 480px)); gap: 14px; min-height: 180px; }
 .inbox-workspace.is-detail .inbox-message { max-width: min(68%, 720px); padding: 13px 16px; }
-.inbox-workspace.is-detail .inbox-reply-area { padding: 14px 24px; }
-.inbox-workspace.is-detail .inbox-commercial-launch { padding: 12px 24px; }
+.inbox-workspace.is-detail .inbox-reply-area { padding-block: 14px; padding-inline: max(24px, calc(50% - 480px)); }
+.inbox-workspace.is-detail .inbox-commercial-launch { padding-block: 12px; padding-inline: max(24px, calc(50% - 480px)); }
 .inbox-back-button { flex: 0 0 auto; border-radius: 0; font-size: 12px; }
 .inbox-commercial-launch .secondary { flex: 0 0 auto; white-space: nowrap; }
 @media (max-width: 900px) {
