@@ -1,4 +1,7 @@
 /* Fit the dealer start dashboard in a standard desktop viewport. */
+.home-dashboard .lead-meta { display: block; line-height: 1.5; }
+.home-dashboard .lead-meta i { display: inline-block; margin-inline: 6px; vertical-align: middle; }
+
 @media (min-width: 851px) {
   .app-shell {
     height: 100dvh;

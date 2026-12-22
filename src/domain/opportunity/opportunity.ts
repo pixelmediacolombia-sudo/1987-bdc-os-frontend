@@ -55,6 +55,7 @@ export type HomeDashboardData = {
     channel: string
     lastActivity: string
     waitingSince?: string
+    lastInboundAt?: string
     dueAt?: string | null
     assignedUserName?: string | null
     consentState?: string

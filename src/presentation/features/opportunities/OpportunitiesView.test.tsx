@@ -129,10 +129,11 @@ describe('flujo FE-04 de oportunidades con datos persistidos', () => {
   })
 
   it('refleja en Inicio métricas y actividad que devuelve el dealer autenticado', async () => {
+    const now = Date.now()
     const dashboardApi = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
       if (url.endsWith('/auth/contacts/dealers')) return jsonResponse({ dealers: [dealer] })
-      if (url.includes('/auth/dashboard?')) return jsonResponse({ metrics: { unreadConversations: 2, newContacts: 1, activeOpportunities: 1, pipelineValueCents: '2500000000' }, attention: [], activities: [{ id: 'activity-fe04', category: 'opportunities', action: 'opportunity.stage_changed', summary: 'La oportunidad DEMO LOCAL SUV FE04 cambió a working.', createdAt: new Date().toISOString() }] })
+      if (url.includes('/auth/dashboard?')) return jsonResponse({ metrics: { unreadConversations: 2, newContacts: 1, activeOpportunities: 1, pipelineValueCents: '2500000000' }, attention: [{ id: 'pending-fe04', contactId: contact.id, name: 'Comprador QA', channel: 'whatsapp', lastActivity: new Date(now - 10 * 60_000).toISOString(), waitingSince: new Date(now - 50 * 60_000).toISOString(), lastInboundAt: new Date(now - 10 * 60_000).toISOString(), dueAt: new Date(now - 5 * 60_000).toISOString(), summary: 'Sigo interesado', assignedUserName: 'Asesor QA' }], activities: [{ id: 'activity-fe04', category: 'opportunities', action: 'opportunity.stage_changed', summary: 'La oportunidad DEMO LOCAL SUV FE04 cambió a working.', createdAt: new Date().toISOString() }] })
       return jsonResponse({ error: 'Ruta local sin mock' }, 404)
     })
     vi.stubGlobal('fetch', dashboardApi)
@@ -140,6 +141,10 @@ describe('flujo FE-04 de oportunidades con datos persistidos', () => {
     expect(await screen.findByText('Oportunidades abiertas')).toBeTruthy()
     expect(screen.getByText(/25\.000\.000/)).toBeTruthy()
     expect(await screen.findByText('La oportunidad DEMO LOCAL SUV FE04 cambió a working.')).toBeTruthy()
+    expect(await screen.findByText('Comprador QA')).toBeTruthy()
+    expect(document.querySelector('.lead-meta')?.textContent).toContain('Sin respuesta desde hace 50 min')
+    expect(document.querySelector('.lead-meta')?.textContent).toContain('Último entrante hace 10 min')
+    expect(document.querySelector('.lead-meta')?.textContent).toContain('Venció hace 5 min')
     expect(dashboardApi).toHaveBeenCalledWith('/backend/auth/dashboard?dealerId=dealer-fe04', expect.any(Object))
   })
 })
