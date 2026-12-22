@@ -1,0 +1,44 @@
+import { expect, test } from './fixtures'
+
+test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox', async ({ page }, testInfo) => {
+  const json = (body: object) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  const dealerId = '11111111-1111-4111-8111-111111111111'
+  const conversationId = '22222222-2222-4222-8222-222222222222'
+  const contactId = '33333333-3333-4333-8333-333333333333'
+  const sourceId = '44444444-4444-4444-8444-444444444444'
+  const user = { id: '55555555-5555-4555-8555-555555555555', email: 'ana@qa.local', displayName: 'Ana QA', accountType: 'user', dealerRole: 'advisor' }
+  let qualification: Record<string, unknown> | null = null
+  let saved: Record<string, unknown> | null = null
+  await page.route('**/backend/auth/**', (route) => route.fulfill(json({})))
+  await page.route('**/backend/auth/session', (route) => route.fulfill(json({ authenticated: true, user })))
+  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA' }] })))
+  await page.route('**/backend/auth/conversations/assignees?**', (route) => route.fulfill(json({ assignees: [{ id: user.id, displayName: 'Ana QA' }] })))
+  await page.route('**/backend/auth/conversations?**', (route) => route.fulfill(json({ conversations: [{ id: conversationId, dealerId, contactId, contactName: 'Comprador QA', phone: '+1 555 0134', channel: 'whatsapp', owner: null, state: 'open', lastActivity: '2026-12-22T14:40:00Z', lastMessage: 'Insisto a las 10:40', lastDirection: 'inbound', assignedUserId: user.id, assignedUserName: 'Ana QA', isRead: true }], total: 1, limit: 100, offset: 0 })))
+  await page.route(`**/backend/auth/contacts/${contactId}?**`, (route) => route.fulfill(json({ contact: { id: contactId, dealerId, displayName: 'Comprador QA', phone: '+1 555 0134', email: null, conversations: [{ id: conversationId, channel: 'whatsapp', owner: null, state: 'open', lastActivity: '2026-12-22T14:40:00Z', messages: [{ id: sourceId, direction: 'inbound', senderType: 'client', content: 'Insisto a las 10:40', status: 'received', createdAt: '2026-12-22T14:40:00Z' }] }], activities: [] } })))
+  await page.route(`**/backend/auth/conversations/${conversationId}/commercial-qualification?**`, (route) => {
+    if (route.request().method() === 'PATCH') {
+      saved = route.request().postDataJSON() as Record<string, unknown>
+      qualification = { ...saved, status: 'high_potential', reasonCode: 'awaiting_bdc_review', ruleVersion: 'commercial_qualification_v1', policyVersion: 'shared_dealer_v1', contactReachable: true, bdcReviewedBy: null, revision: 1, updatedAt: '2026-12-22T14:42:00Z' }
+      return route.fulfill(json({ qualification, replayed: false }))
+    }
+    return route.fulfill(json({ qualification, policy: { version: 'shared_dealer_v1', requireBdcReview: true }, contactReachable: true, history: [] }))
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.locator('.sidebar .nav-item').filter({ hasText: 'Bandeja' }).click()
+  await page.getByRole('button', { name: /Comprador QA/ }).click()
+  await expect(page.getByText('Aún sin clasificar')).toBeVisible()
+  await page.getByRole('button', { name: 'Revisar caso' }).click()
+  const panel = page.getByRole('dialog', { name: 'Calificación comercial' })
+  await panel.getByLabel('Petición concreta').fill('Busca Mazda CX-5')
+  await panel.getByLabel('Plazo de compra').selectOption('this_month')
+  await panel.getByLabel('Intención de compra confirmada').check()
+  await panel.getByRole('button', { name: 'Guardar calificación' }).click()
+  await expect(panel.getByText('Alto potencial')).toBeVisible()
+  expect(saved).toMatchObject({ sourceMessageId: sourceId, specificRequest: 'Busca Mazda CX-5', purchaseWindow: 'this_month', intentConfirmed: true, bdcReviewed: false })
+  await page.screenshot({ path: testInfo.outputPath('commercial-qualification-desktop.png'), fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(panel).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: testInfo.outputPath('commercial-qualification-mobile.png'), fullPage: true })
+})

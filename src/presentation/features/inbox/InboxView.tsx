@@ -4,6 +4,7 @@ import type { ContactConversation, ContactDealer, ContactMessage, InboxAssignee,
 import { contactInitials, contactLabel } from '../../../domain/contact/contact'
 import { HttpError } from '../../../infrastructure/http/http-client'
 import Icon from '../../components/Icon'
+import CommercialQualificationPanel from './CommercialQualificationPanel'
 import type { ConversationAgent } from '../../../domain/conversation-agent/conversation-agent'
 
 const channels: Record<string, string> = { messenger: 'Messenger', facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', ig: 'Instagram', whatsapp: 'WhatsApp' }
@@ -226,6 +227,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
           <div className="inbox-thread-messages">
             {detailLoading ? <p className="inbox-thread-message-state">Cargando mensajes…</p> : detailError ? <p className="inbox-thread-message-state error">{detailError}</p> : threadMessages.length ? threadMessages.map((message) => <article className={`inbox-message ${message.direction === 'outbound' ? 'outbound' : ''} ${message.status === 'failed' ? 'delivery-failed' : ''} ${message.status === 'uncertain' ? 'delivery-uncertain' : ''}`} key={message.id}><p>{message.content}</p><small>{message.direction === 'outbound' ? message.senderName || 'Equipo' : 'Contacto'} · {dateLabel(message.createdAt)}{message.status === 'sent' ? ' · Enviado' : message.status === 'pending' ? ' · Enviando' : message.status === 'failed' ? ' · No enviado' : message.status === 'uncertain' ? ' · Entrega sin confirmar' : ''}</small></article>) : <p className="inbox-thread-message-state">Esta conversación todavía no tiene mensajes.</p>}
           </div>
+          {selectedConversation && !detailError && <CommercialQualificationPanel dealerId={dealerId} conversationId={selected.id} messages={threadMessages} />}
           {selectedConversation && !detailError ? <div className="inbox-reply-area">
             {replyNotice && <p className="inbox-reply-success" role="status">{replyNotice}</p>}
             {replyError && <p className="inbox-reply-error" role="alert">{replyError}</p>}

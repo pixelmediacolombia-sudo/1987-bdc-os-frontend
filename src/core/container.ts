@@ -107,6 +107,8 @@ export const appServices = {
     listConversationAssignees: (dealerId: string) => contactRepository.listConversationAssignees(dealerId),
     updateConversation: (dealerId: string, conversationId: string, input: { assignedUserId?: string | null; isRead?: boolean }) => contactRepository.updateConversation(dealerId, conversationId, input),
     sendConversationMessage: (dealerId: string, conversationId: string, input: { clientMessageId: string; content: string }) => contactRepository.sendConversationMessage(dealerId, conversationId, input),
+    getCommercialQualification: (dealerId: string, conversationId: string) => contactRepository.getCommercialQualification(dealerId, conversationId),
+    updateCommercialQualification: (dealerId: string, conversationId: string, input: import('../domain/contact/contact').CommercialQualificationInput) => contactRepository.updateCommercialQualification(dealerId, conversationId, input),
     create: (input: import('../domain/contact/contact').ContactInput) => contactRepository.create(input),
     update: (dealerId: string, contactId: string, input: Omit<import('../domain/contact/contact').ContactInput, 'dealerId'>) => contactRepository.update(dealerId, contactId, input),
   },

@@ -29,6 +29,31 @@ export type ContactMessage = {
   createdAt: string
 }
 
+export type CommercialQualification = {
+  status: 'unclassified' | 'high_potential' | 'ready_to_advance' | 'not_potential'
+  reasonCode: string
+  ruleVersion: string
+  policyVersion: string
+  sourceMessageId: string
+  specificRequest: string
+  purchaseWindow: 'this_week' | 'this_month' | 'later' | 'unknown'
+  intentConfirmed: boolean
+  contactReachable: boolean
+  bdcReviewedBy: string | null
+  rejectionReason: 'buyer_declined' | 'not_in_market' | 'invalid_request' | null
+  revision: number
+  updatedAt: string
+}
+
+export type CommercialQualificationInput = Pick<CommercialQualification, 'sourceMessageId' | 'specificRequest' | 'purchaseWindow' | 'intentConfirmed' | 'rejectionReason'> & { bdcReviewed: boolean }
+
+export type CommercialQualificationDetail = {
+  qualification: CommercialQualification | null
+  policy: { version: string; requireBdcReview: boolean }
+  contactReachable: boolean
+  history: Array<Pick<CommercialQualification, 'revision' | 'status' | 'reasonCode' | 'ruleVersion' | 'policyVersion' | 'sourceMessageId'> & { actorName: string | null; createdAt: string }>
+}
+
 export type ContactConversation = {
   id: string
   channel: string

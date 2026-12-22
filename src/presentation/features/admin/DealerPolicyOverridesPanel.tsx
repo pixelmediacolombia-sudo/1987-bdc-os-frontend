@@ -23,6 +23,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
   const [quietStart, setQuietStart] = useState('')
   const [quietEnd, setQuietEnd] = useState('')
   const [responseSlaMinutes, setResponseSlaMinutes] = useState('')
+  const [commercialReview, setCommercialReview] = useState<QuietToggle>('inherit')
   const [preview, setPreview] = useState<DealerPolicyPreview | null>(null)
   const [loading, setLoading] = useState(true)
   const [working, setWorking] = useState(false)
@@ -48,6 +49,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
       setQuietStart(response.currentOverrides.quietHours?.start ?? '')
       setQuietEnd(response.currentOverrides.quietHours?.end ?? '')
       setResponseSlaMinutes(valueOf(response.currentOverrides.responseSlaMinutes))
+      setCommercialReview(response.currentOverrides.commercialQualification?.requireBdcReview === undefined ? 'inherit' : response.currentOverrides.commercialQualification.requireBdcReview ? 'enabled' : 'disabled')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar las políticas del dealer.') }
     finally { setLoading(false) }
   }
@@ -78,6 +80,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
       ...(Object.keys(vehicleDownPayments).length ? { vehicleDownPayments } : {}),
       ...(Object.keys(quietHours).length ? { quietHours } : {}),
       ...(responseSlaMinutes.trim() ? { responseSlaMinutes: Number(responseSlaMinutes) } : {}),
+      ...(commercialReview === 'inherit' ? {} : { commercialQualification: { requireBdcReview: commercialReview === 'enabled' } }),
     }
   }
 
@@ -113,6 +116,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
     setQuietToggle(qh?.enabled === undefined ? 'inherit' : qh.enabled ? 'enabled' : 'disabled')
     setQuietStart(qh?.start ?? ''); setQuietEnd(qh?.end ?? '')
     setResponseSlaMinutes(valueOf(entry.overrides.responseSlaMinutes))
+    setCommercialReview(entry.overrides.commercialQualification?.requireBdcReview === undefined ? 'inherit' : entry.overrides.commercialQualification.requireBdcReview ? 'enabled' : 'disabled')
     setPreview(null); setNotice(language === 'en' ? `Version ${entry.version} loaded. Review it and create a preview to restore it.` : `Versión ${entry.version} cargada. Revísala y genera una vista previa para restaurarla.`); setError('')
   }
 
@@ -121,6 +125,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
     setOthers([emptyOther(1)]); setNextOtherId(2)
     setQuietToggle('inherit'); setQuietStart(''); setQuietEnd(''); setPreview(null)
     setResponseSlaMinutes('')
+    setCommercialReview('inherit')
     setNotice(language === 'en' ? 'Shared values are proposed. Create a preview to confirm.' : 'Se propone volver a los valores compartidos. Genera la vista previa para confirmar.')
   }
 
@@ -145,6 +150,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
         </section>
         <fieldset><legend>{language === 'en' ? 'Quiet hours' : 'Horario silencioso'}</legend><p className="dealer-policy-help">{language === 'en' ? 'Outside these hours, the engine may send automatic replies.' : 'Fuera de este horario, el motor puede enviar respuestas automáticas.'}</p><label className="dealer-policy-select-label">{language === 'en' ? 'Apply to this dealer' : 'Aplicación para este dealer'}<select value={quietToggle} onChange={(event) => { setQuietToggle(event.target.value as QuietToggle); setPreview(null) }}><option value="inherit">{language === 'en' ? 'Inherit policy' : 'Heredar política'} · {settings.baseline.quietHours.enabled ? `(${language === 'en' ? 'Active' : 'Activo'} ${settings.baseline.quietHours.start}–${settings.baseline.quietHours.end})` : language === 'en' ? 'Inactive' : 'Inactivo'}</option><option value="enabled">{language === 'en' ? 'Enable for this dealer' : 'Activar para este dealer'}</option><option value="disabled">{language === 'en' ? 'Disable for this dealer' : 'Desactivar para este dealer'}</option></select></label><div className="dealer-policy-fields"><label>{language === 'en' ? 'From' : 'Desde'}<input type="time" value={quietStart} onChange={(event) => { setQuietStart(event.target.value); setPreview(null) }} /></label><label>{language === 'en' ? 'Until' : 'Hasta'}<input type="time" value={quietEnd} onChange={(event) => { setQuietEnd(event.target.value); setPreview(null) }} /></label></div><small className="admin-config-footnote">{language === 'en' ? 'Shared hours: ' : 'Horario compartido: '}{settings.baseline.quietHours.start ?? (language === 'en' ? 'no start' : 'sin inicio')}–{settings.baseline.quietHours.end ?? (language === 'en' ? 'no end' : 'sin fin')}.</small></fieldset>
         <fieldset><legend>{language === 'en' ? 'Response deadline' : 'Vencimiento de respuesta'}</legend><p className="dealer-policy-help">{language === 'en' ? 'Minutes from the first unanswered customer message until a human response is due. Later messages do not restart the timer. Leave blank to show waiting time without a deadline.' : 'Minutos desde el primer mensaje del cliente sin respuesta humana hasta el vencimiento. Los mensajes posteriores no reinician el reloj. Deja vacío para mostrar la espera sin vencimiento.'}</p><label className="dealer-policy-sla-label">{language === 'en' ? 'Minutes to respond' : 'Minutos para responder'}<input aria-label={language === 'en' ? 'Response deadline in minutes' : 'Vencimiento de respuesta en minutos'} type="number" min="1" max="1440" step="1" value={responseSlaMinutes} onChange={(event) => { setResponseSlaMinutes(event.target.value); setPreview(null) }} placeholder={language === 'en' ? 'No deadline configured' : 'Sin vencimiento configurado'} /></label></fieldset>
+        <fieldset><legend>{language === 'en' ? 'Commercial qualification' : 'Calificación comercial'}</legend><p className="dealer-policy-help">{language === 'en' ? 'Choose whether a human BDC review is required before a contact can be ready to advance.' : 'Define si BDC debe revisar el caso antes de marcarlo listo para avanzar.'}</p><label className="dealer-policy-select-label">{language === 'en' ? 'BDC review' : 'Revisión BDC'}<select aria-label={language === 'en' ? 'BDC review requirement' : 'Requisito de revisión BDC'} value={commercialReview} onChange={(event) => { setCommercialReview(event.target.value as QuietToggle); setPreview(null) }}><option value="inherit">{language === 'en' ? 'Inherit shared policy' : 'Heredar política compartida'}</option><option value="enabled">{language === 'en' ? 'Required' : 'Obligatoria'}</option><option value="disabled">{language === 'en' ? 'Optional' : 'Opcional'}</option></select></label></fieldset>
         <div className="dealer-policy-actions"><button className="secondary" type="submit" disabled={working}>{working ? language === 'en' ? 'Preparing…' : 'Preparando…' : language === 'en' ? 'Review changes' : 'Revisar cambios'}</button>{preview && <button className="primary" type="button" onClick={() => void save()} disabled={working}>{working ? language === 'en' ? 'Saving…' : 'Guardando…' : language === 'en' ? 'Save version' : 'Guardar versión'}</button>}</div>
       </form>}
       {preview && <div className="dealer-policy-preview" role="region" aria-label={language === 'en' ? 'Policy preview' : 'Vista previa de la política'}><div className="dealer-policy-preview-heading"><div><span className="dealer-policy-kicker">{language === 'en' ? 'PREVIEW' : 'VISTA PREVIA'}</span><strong>{language === 'en' ? 'How SofIA will respond' : 'Así responderá SofIA'}</strong></div><span>Base · {settings.basePolicyVersion}</span></div><div className="dealer-policy-range-preview">{VEHICLES.map(({ key, label }) => <PolicyValue key={key} label={label} value={rangeLabel(preview.proposed.vehicleDownPayments[key], language)} inherited={sameRange(preview.proposed.vehicleDownPayments[key], preview.baseline.vehicleDownPayments[key])} language={language} />)}{preview.proposed.vehicleDownPayments.other.map((entry) => <PolicyValue key={entry.name} label={entry.name} value={rangeLabel(entry, language)} inherited={false} language={language} />)}<PolicyValue label={language === 'en' ? 'Quiet hours' : 'Horario silencioso'} value={preview.proposed.quietHours.enabled ? `${preview.proposed.quietHours.start}–${preview.proposed.quietHours.end}` : language === 'en' ? 'Inactive' : 'Inactivo'} inherited={preview.proposed.quietHours.enabled === preview.baseline.quietHours.enabled && preview.proposed.quietHours.start === preview.baseline.quietHours.start && preview.proposed.quietHours.end === preview.baseline.quietHours.end} language={language} /><PolicyValue label={language === 'en' ? 'Response deadline' : 'Vencimiento de respuesta'} value={preview.proposed.responseSlaMinutes ? `${preview.proposed.responseSlaMinutes} min` : language === 'en' ? 'Not configured' : 'Sin configurar'} inherited={!preview.overrides.responseSlaMinutes} language={language} /></div><small>{language === 'en' ? 'The preview expires in 10 minutes and becomes invalid if someone else saves changes.' : 'La vista previa vence en 10 minutos y se invalida si otra persona guarda cambios.'}</small></div>}

@@ -8,6 +8,7 @@ export type DealerPolicyOverrides = {
   }
   quietHours?: { enabled?: boolean; start?: string | null; end?: string | null }
   responseSlaMinutes?: number
+  commercialQualification?: { requireBdcReview: boolean }
 }
 
 export type VehiclePaymentRange = { min: number | null; target: number | null }
@@ -22,6 +23,7 @@ export type DealerPolicySummary = {
   }
   quietHours: { enabled: boolean; start: string | null; end: string | null }
   responseSlaMinutes?: number | null
+  commercialQualification?: { requireBdcReview: boolean }
 }
 
 export type DealerPolicyHistoryEntry = {
