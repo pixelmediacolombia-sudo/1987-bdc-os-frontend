@@ -581,35 +581,38 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await expect(page.getByText('No encontramos conversaciones')).toBeVisible()
   await page.getByRole('button', { name: 'Limpiar búsqueda' }).click()
   await expect(page.locator('.inbox-conversation-card')).toHaveCount(1)
+  const inboxControlBottoms = await page.locator('.inbox-channel-filter select, .inbox-unread-filter').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().bottom))
+  expect(Math.max(...inboxControlBottoms) - Math.min(...inboxControlBottoms)).toBeLessThanOrEqual(2)
+  expect(await page.locator('.inbox-card-top strong').first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(13)
   await page.getByRole('button', { name: /Ana Torres/ }).click()
   await expect(page.getByText('Hola, quiero conocer el inventario.', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Detalle de conversación' }).getByText('Claro, ¿qué tipo de vehículo buscas?', { exact: true })).toBeVisible()
-  const inboxControlBottoms = await page.locator('.inbox-channel-filter select, .inbox-unread-filter').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().bottom))
-  expect(Math.max(...inboxControlBottoms) - Math.min(...inboxControlBottoms)).toBeLessThanOrEqual(2)
+  await expect(page.locator('.inbox-list-panel')).toHaveCount(0)
   const chatLayout = await page.evaluate(() => {
     const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
     return {
-      toolbarHeight: rect('.inbox-toolbar').height,
       messageAreaHeight: rect('.inbox-thread-messages').height,
       messageHeight: rect('.inbox-message').height,
       editorBottom: rect('.inbox-reply-area').bottom,
+      threadWidth: rect('.inbox-thread-panel').width,
+      workspaceWidth: rect('.inbox-workspace').width,
       contentOverflow: document.querySelector('.content')!.scrollHeight - document.querySelector('.content')!.clientHeight,
       viewportHeight: window.innerHeight,
     }
   })
-  expect(chatLayout.toolbarHeight).toBeLessThan(86)
   expect(chatLayout.messageAreaHeight).toBeGreaterThanOrEqual(110)
   expect(chatLayout.messageHeight).toBeGreaterThan(40)
   expect(chatLayout.editorBottom).toBeLessThanOrEqual(chatLayout.viewportHeight)
+  expect(chatLayout.workspaceWidth - chatLayout.threadWidth).toBeLessThan(4)
   expect(chatLayout.contentOverflow).toBe(0)
-  expect(await page.locator('.inbox-card-top strong').first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(13)
   await page.screenshot({ path: testInfo.outputPath('inbox-readable.png') })
   await expect(page.getByLabel('Escribe tu mensaje')).toBeVisible()
-  await expect(page.getByText('No leída', { exact: true })).toBeVisible()
   await page.getByLabel('Asignar conversación').selectOption(assigneeId)
-  await expect(page.getByText('Asignada a Asesora Comercial', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Asignar conversación')).toHaveValue(assigneeId)
   await page.getByRole('button', { name: 'Marcar leída' }).click()
   await expect(page.getByRole('button', { name: 'Marcar no leída' })).toBeVisible()
+  await page.getByRole('button', { name: 'Regresar a la bandeja' }).click()
+  await expect(page.getByText('Asignada a Asesora Comercial', { exact: true })).toBeVisible()
   await expect(page.getByText('No leída', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'No leídas' }).click()
   await expect(page.getByText('No hay conversaciones sin leer')).toBeVisible()
@@ -628,6 +631,8 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await expect.poll(() => messagePosts.length).toBe(2)
   expect(messagePosts[1]?.clientMessageId).toBe(messagePosts[0]?.clientMessageId)
   expect(messagePosts[1]?.content).toBe(messagePosts[0]?.content)
+  await page.getByRole('button', { name: 'Regresar a la bandeja' }).click()
+  await expect(page.locator('.inbox-conversation-card')).toContainText('Respuesta desde la bandeja.')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Bandeja' })).toBeVisible()
   await expect(page.getByText('Respuesta desde la bandeja.', { exact: true })).toBeVisible()
@@ -635,6 +640,7 @@ test('dealer inbox persists replies through the server with delivery and retry s
   await page.locator('.inbox-conversation-card').click()
   await expect(page.getByRole('region', { name: 'Detalle de conversación' }).getByText('Claro, ¿qué tipo de vehículo buscas?', { exact: true })).toBeVisible()
   await expect(page.locator('.inbox-message.outbound').getByText('Respuesta desde la bandeja.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Regresar a la bandeja' }).click()
   await expect(page.locator('.inbox-conversation-card')).toContainText('Respuesta desde la bandeja.')
   await page.screenshot({ path: testInfo.outputPath('crm02-inbox.png'), fullPage: true })
 })
