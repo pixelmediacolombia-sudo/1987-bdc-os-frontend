@@ -66,6 +66,11 @@ export const appServices = {
     getDealer: new GetDealerConfiguration(configurationRepository),
     setMetaConnectionState: (dealerId: string, state: 'simulated' | 'disabled') => configurationRepository.setMetaConnectionState(dealerId, state),
   },
+  attributionReviews: {
+    list: (dealerId: string) => http.get<{ reviews: import('../domain/dealer/attribution-review').AttributionReview[] }>(`/auth/dealers/${encodeURIComponent(dealerId)}/attribution/reviews`),
+    resolve: (dealerId: string, eventId: string, decision: import('../domain/dealer/attribution-review').AttributionReviewDecision) =>
+      http.post<{ status: string }>(`/auth/dealers/${encodeURIComponent(dealerId)}/attribution/reviews/${encodeURIComponent(eventId)}`, decision),
+  },
   dealerProfile: {
     get: (dealerId: string) => dealerProfileRepository.get(dealerId),
     save: (dealerId: string, profile: import('../domain/dealer/dealer-profile').DealerProfileUpdate) => dealerProfileRepository.save(dealerId, profile),

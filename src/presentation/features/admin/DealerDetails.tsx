@@ -4,6 +4,7 @@ import type { Dealer, DealerInvitation } from '../../../domain/dealer/dealer'
 import { DealerStatusBadge } from './AdminStates'
 import { DealerConfigurationPanel } from './DealerConfigurationPanel'
 import { DealerPolicyOverridesPanel } from './DealerPolicyOverridesPanel'
+import { AttributionReviewPanel } from './AttributionReviewPanel'
 import { MemberInviteForm } from './MemberInviteForm'
 
 export function DealerDetails({ dealer, onClose, onInviteMember, onInvited, onRename, onDelete }: {
@@ -45,6 +46,7 @@ export function DealerDetails({ dealer, onClose, onInviteMember, onInvited, onRe
       <div className="dealer-detail-facts"><div><small>Miembros activos</small><strong>{dealer.users}</strong></div><div><small>Invitaciones pendientes</small><strong>{dealer.pendingInvitations}</strong></div></div>
       <div className="dealer-detail-note">Los miembros se cuentan después de aceptar la invitación y crear su contraseña. El estado se actualizará a Activo al completar ese proceso.</div>
       <DealerConfigurationPanel dealerId={dealer.id} />
+      <AttributionReviewPanel dealerId={dealer.id} />
       <DealerPolicyOverridesPanel dealerId={dealer.id} />
       <MemberInviteForm onInvite={onInviteMember} onInvited={onInvited} />
       <button className="secondary dealer-detail-close" onClick={onClose}>Cerrar ficha</button><button className="dealer-delete-trigger" onClick={() => setConfirmDelete(true)}>Eliminar dealer</button>

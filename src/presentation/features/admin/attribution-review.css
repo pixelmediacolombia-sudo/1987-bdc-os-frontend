@@ -1,0 +1,21 @@
+.attribution-review-panel { display: grid; gap: 12px; min-width: 0; margin: 20px 0; padding-top: 16px; border-top: 2px solid #252521; color: #292926; }
+.attribution-review-heading { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
+.attribution-review-kicker { margin: 0 0 4px; color: #85857e; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.attribution-review-heading h3 { margin: 0 0 5px; font-size: 17px; line-height: 1.15; }
+.attribution-review-heading p:last-child { max-width: 58ch; margin: 0; color: #77776f; font-size: 12px; line-height: 1.5; }
+.attribution-review-heading > strong { min-width: 36px; font-size: 26px; font-variant-numeric: tabular-nums; text-align: right; }
+.attribution-review-state, .attribution-review-error, .attribution-review-notice { margin: 0; padding: 10px 0; border-top: 1px solid #d7d7d1; font-size: 12px; line-height: 1.5; }
+.attribution-review-error { color: #9b3829; }
+.attribution-review-notice { color: #27603b; }
+.attribution-review-item { display: grid; gap: 10px; min-width: 0; padding: 14px 0; border-top: 1px solid #d7d7d1; }
+.attribution-review-item-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.attribution-review-item-heading strong { font-size: 14px; }
+.attribution-review-item-heading span { color: #9b3829; font-size: 11px; font-weight: 700; }
+.attribution-review-id { margin: 0; color: #77776f; font-size: 10px; overflow-wrap: anywhere; }
+.attribution-review-item label { display: grid; gap: 5px; min-width: 0; font-size: 12px; font-weight: 700; }
+.attribution-review-item select, .attribution-review-item textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px; border: 1px solid #8a8a82; border-radius: 0; background: #fff; color: #292926; font-family: inherit; font-size: 12px; line-height: 1.4; }
+.attribution-review-item select:focus, .attribution-review-item textarea:focus { outline: 2px solid #252521; outline-offset: 2px; }
+.attribution-review-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.attribution-review-actions small { color: #77776f; font-size: 11px; }
+.attribution-review-actions .primary { min-height: 38px; padding: 0 12px; border-radius: 0; font-size: 12px; }
+@media (max-width: 560px) { .attribution-review-heading h3 { font-size: 16px; } .attribution-review-actions .primary { width: 100%; } }
