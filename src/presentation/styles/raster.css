@@ -112,6 +112,7 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 .topbar .search kbd { border: 1px solid var(--raster-row); }
 .topbar .product-tag { font-size: 12px; font-weight: 700; }
 .topbar .product-tag i { background: #b07a39; }
+.top-avatar--static { cursor: default; }
 .main-column { background: var(--page); }
 .content {
   max-width: none;

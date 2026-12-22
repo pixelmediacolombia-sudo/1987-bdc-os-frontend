@@ -200,6 +200,7 @@ function App() {
   const isAdmin = authUser.accountType === 'admin'
   const nav = navigationFor(authUser.accountType, authUser.dealerRole)
   function navigate(section: Section) {
+    if (!nav.some((item) => item.name === section)) return
     if (section === 'Configuración' && active !== 'Configuración') {
       setReturnSection(active)
       setConfigurationSection(isAdmin ? 'meta' : 'profile')
