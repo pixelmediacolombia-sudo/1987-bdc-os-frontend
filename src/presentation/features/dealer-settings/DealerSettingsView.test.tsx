@@ -14,6 +14,7 @@ const defaults: DealerProfile = {
 
 function persistentProfileApi(initial: Partial<DealerProfile> = {}) {
   let profile = { ...defaults, ...initial }
+  let preparedRoute: { channel: string; eventName: string; selectedEmitter: string; deliveryEnabled: false; version: number; changedAt: string } | null = null
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     if (url.endsWith('/auth/contacts/dealers')) return response({ dealers: [dealer] })
@@ -21,9 +22,24 @@ function persistentProfileApi(initial: Partial<DealerProfile> = {}) {
       if (init?.method === 'PUT') profile = { ...profile, ...(JSON.parse(String(init.body)) as DealerProfileUpdate) }
       return response({ profile })
     }
+    if (url.includes('/auth/commercial-signal-routes')) {
+      if (init?.method === 'POST') {
+        const choice = JSON.parse(String(init.body)) as { emitter: string }
+        return response({ currentVersion: preparedRoute?.version ?? 0, currentEmitter: preparedRoute?.selectedEmitter ?? null,
+          requestedEmitter: choice.emitter, comparedSignals: 0, unresolvedLegacy: 0, sentLegacy: 0, blockers: [], deliveryEnabled: false,
+          contractStatus: 'D-04 pendiente', requiresApproval: true })
+      }
+      if (init?.method === 'PUT') {
+        const choice = JSON.parse(String(init.body)) as { channel: string; emitter: string }
+        preparedRoute = { channel: choice.channel, eventName: 'LeadSubmitted', selectedEmitter: choice.emitter,
+          deliveryEnabled: false, version: (preparedRoute?.version ?? 0) + 1, changedAt: new Date().toISOString() }
+        return response({ route: preparedRoute, replayed: false })
+      }
+      return response({ routes: preparedRoute ? [preparedRoute] : [], deliveryEnabled: false })
+    }
     return response({ error: `Unexpected local request: ${url}` }, 404)
   })
-  return { fetchMock, getProfile: () => profile }
+  return { fetchMock, getProfile: () => profile, getRoute: () => preparedRoute }
 }
 
 const response = (payload: unknown, status = 200) => ({ ok: status < 400, status, json: async () => payload })
@@ -37,6 +53,18 @@ function Harness({ section = 'profile' }: { section?: 'profile' | 'preferences' 
 import React from 'react'
 
 describe('configuración regional del dealer', () => {
+  it('previews and stages one commercial emitter without enabling delivery', async () => {
+    const user = userEvent.setup()
+    const api = persistentProfileApi()
+    vi.stubGlobal('fetch', api.fetchMock)
+    render(<Harness section="meta" />)
+    expect(await screen.findByRole('heading', { name: 'Emisor de señal comercial' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Vista previa del cambio' }))
+    expect(await screen.findByText('Contrato del proveedor pendiente. Sin entrega a Meta ni GHL.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Preparar selección' }))
+    expect(await screen.findByText('Selección preparada. Los envíos siguen desactivados.')).toBeTruthy()
+    expect(api.getRoute()).toMatchObject({ selectedEmitter: 'ghl', channel: 'whatsapp', deliveryEnabled: false, version: 1 })
+  })
   it('guarda perfil, moneda, zona horaria e idioma y los recupera al volver a cargar', async () => {
     const user = userEvent.setup()
     const api = persistentProfileApi()

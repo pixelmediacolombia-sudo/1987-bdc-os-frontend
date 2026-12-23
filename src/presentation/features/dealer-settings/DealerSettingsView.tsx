@@ -8,6 +8,7 @@ import { DealerPolicyOverridesPanel } from '../admin/DealerPolicyOverridesPanel'
 import { AttributionReviewPanel } from '../admin/AttributionReviewPanel'
 import ApiTokensPanel from './ApiTokensPanel'
 import { DealerAdvisorInvitePanel } from './DealerAdvisorInvitePanel'
+import { CommercialSignalRoutesPanel } from './CommercialSignalRoutesPanel'
 import './dealer-settings.css'
 
 type Props = { language: Language; onLanguageChange: (language: Language) => void; section?: SettingsSection }
@@ -172,7 +173,7 @@ export default function DealerSettingsView({ language, onLanguageChange, section
         {section === 'meta' && <><section className="dealer-settings-card dealer-settings-meta" aria-labelledby="dealer-meta-title">
           <div className="dealer-settings-section-heading"><div><h2 id="dealer-meta-title">{t.meta}</h2><p>{t.metaHint}</p></div><Icon name="settings" size={18} /></div>
           <div className={`dealer-settings-meta-status is-${metaStatus.key}`} role="status" aria-label={`${t.meta}: ${metaStatus.label}`}><i /><div><strong>{metaStatus.label}</strong><span>{metaStatus.hint}</span></div></div>
-        </section><AttributionReviewPanel dealerId={dealerId} language={language} /></>}
+        </section><CommercialSignalRoutesPanel dealerId={dealerId} language={language} /><AttributionReviewPanel dealerId={dealerId} language={language} /></>}
         {section === 'policies' && <DealerPolicyOverridesPanel dealerId={dealerId} access="dealer" language={language} />}
         {section === 'tokens' && <ApiTokensPanel dealerId={dealerId} language={language} />}
       </div>}

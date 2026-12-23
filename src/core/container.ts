@@ -71,6 +71,11 @@ export const appServices = {
     resolve: (dealerId: string, eventId: string, decision: import('../domain/dealer/attribution-review').AttributionReviewDecision) =>
       http.post<{ status: string }>(`/auth/dealers/${encodeURIComponent(dealerId)}/attribution/reviews/${encodeURIComponent(eventId)}`, decision),
   },
+  commercialSignalRoutes: {
+    list: (dealerId: string) => http.get<{ routes: import('../domain/dealer/commercial-signal-route').CommercialSignalRoute[]; deliveryEnabled: boolean }>(`/auth/commercial-signal-routes?dealerId=${encodeURIComponent(dealerId)}`),
+    preview: (choice: import('../domain/dealer/commercial-signal-route').CommercialSignalRouteChoice) => http.post<import('../domain/dealer/commercial-signal-route').CommercialSignalRoutePreview>('/auth/commercial-signal-routes/preview', choice),
+    stage: (choice: import('../domain/dealer/commercial-signal-route').CommercialSignalRouteChoice) => http.put<{ route: import('../domain/dealer/commercial-signal-route').CommercialSignalRoute; replayed: boolean }>('/auth/commercial-signal-routes', choice),
+  },
   dealerProfile: {
     get: (dealerId: string) => dealerProfileRepository.get(dealerId),
     save: (dealerId: string, profile: import('../domain/dealer/dealer-profile').DealerProfileUpdate) => dealerProfileRepository.save(dealerId, profile),

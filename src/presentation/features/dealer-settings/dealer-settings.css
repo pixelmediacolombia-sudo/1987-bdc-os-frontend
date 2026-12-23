@@ -29,6 +29,8 @@
 .dealer-settings-meta-status.is-simulated{border-color:#eadfc5;background:#fffaf0;color:#785c28}
 .dealer-settings-meta-status.is-disabled{color:#62625c}
 .dealer-settings-meta-status.is-disabled i{background:#898982}
+.commercial-routes-card{display:grid;gap:13px}.commercial-routes-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.commercial-routes-current{margin:0;padding:11px 12px;border:1px solid #e7e7e2;border-radius:7px;background:#fafaf8;color:#55554f;font-size:12px}.commercial-routes-actions{display:flex;justify-content:flex-end}.commercial-routes-preview{display:grid;gap:8px;padding:13px;border:1px solid #e8dec7;border-radius:8px;background:#fffaf0;color:#524934;font-size:12px}.commercial-routes-preview button{justify-self:end;margin-top:4px}
+@media(max-width:560px){.commercial-routes-grid{grid-template-columns:1fr}.commercial-routes-actions button,.commercial-routes-preview button{width:100%}}
 .dealer-settings-message,.dealer-settings-loading{padding:11px 13px;border:1px solid #e5e5df;border-radius:8px;background:#fff;font-size:12px}
 .dealer-settings-message.is-error{border-color:#efcfca;background:#fff7f5;color:#9a4638}
 .dealer-settings-message.is-success{border-color:#cfe5d5;background:#f4fbf6;color:#276d3b}
