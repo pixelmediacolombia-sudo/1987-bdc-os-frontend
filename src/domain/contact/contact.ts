@@ -54,18 +54,24 @@ export type CommercialQualificationDetail = {
   history: Array<Pick<CommercialQualification, 'revision' | 'status' | 'reasonCode' | 'ruleVersion' | 'policyVersion' | 'sourceMessageId'> & { actorName: string | null; createdAt: string }>
 }
 
+export type CommercialSignal = {
+  id: string
+  opportunityId: string
+  status: 'excluded' | 'pending' | 'compared' | 'sent' | 'confirmed' | 'failed'
+  reasonCode: string
+  ruleVersion: string
+  sourceMessageId: string | null
+  touchpointId: string | null
+  qualificationRevision: number | null
+  comparedAt: string
+  emitter: 'hgs_direct' | 'ghl' | null
+  routeVersion: number | null
+  deliveryError: string | null
+  providerAckId: string | null
+}
+
 export type CommercialSignalComparison = {
-  signal: {
-    id: string
-    opportunityId: string
-    status: 'excluded' | 'pending' | 'compared' | 'sent' | 'confirmed' | 'failed'
-    reasonCode: string
-    ruleVersion: string
-    sourceMessageId: string | null
-    touchpointId: string | null
-    qualificationRevision: number | null
-    comparedAt: string
-  }
+  signal: CommercialSignal
   replayed: boolean
   deliveryEnabled: false
 }

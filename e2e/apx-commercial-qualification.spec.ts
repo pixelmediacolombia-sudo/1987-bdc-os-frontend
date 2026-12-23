@@ -16,6 +16,7 @@ test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox',
   await page.route('**/backend/auth/conversation-agents?**', (route) => route.fulfill(json({ agents: [{ id: '66666666-6666-4666-8666-666666666666', dealerId, name: 'Asistente QA', instructions: 'Preparar borradores', model: 'gpt-6-luna', knowledgeBase: '', enabled: true, createdAt: '2026-12-22T12:00:00Z', updatedAt: '2026-12-22T12:00:00Z' }] })))
   await page.route('**/backend/auth/conversations?**', (route) => route.fulfill(json({ conversations: [{ id: conversationId, dealerId, contactId, contactName: 'Comprador QA', phone: '+1 555 0134', channel: 'whatsapp', owner: null, state: 'open', lastActivity: '2026-12-22T14:40:00Z', lastMessage: 'Insisto a las 10:40', lastDirection: 'inbound', assignedUserId: user.id, assignedUserName: 'Ana QA', isRead: true }], total: 1, limit: 100, offset: 0 })))
   await page.route('**/backend/auth/opportunities?**', (route) => route.fulfill(json({ opportunities: [{ id: '77777777-7777-4777-8777-777777777777', dealerId, contactId, title: 'Mazda CX-5 QA', archivedAt: null }] })))
+  await page.route(`**/backend/auth/conversations/${conversationId}/commercial-signals?**`, (route) => route.fulfill(json({ signals: [] })))
   await page.route(`**/backend/auth/conversations/${conversationId}/commercial-signals/compare?**`, (route) => route.fulfill(json({ signal: { id: '88888888-8888-4888-8888-888888888888', opportunityId: '77777777-7777-4777-8777-777777777777', status: 'pending', reasonCode: 'consent_unconfirmed', ruleVersion: 'commercial_signal_v1', sourceMessageId: sourceId, touchpointId: null, qualificationRevision: 1, comparedAt: '2026-12-22T14:43:00Z' }, replayed: false, deliveryEnabled: false })))
   await page.route(`**/backend/auth/contacts/${contactId}?**`, (route) => route.fulfill(json({ contact: { id: contactId, dealerId, displayName: 'Comprador QA', phone: '+1 555 0134', email: null, conversations: [{ id: conversationId, channel: 'whatsapp', owner: null, state: 'open', lastActivity: '2026-12-22T14:40:00Z', messages: [{ id: sourceId, direction: 'inbound', senderType: 'client', content: 'Insisto a las 10:40', status: 'received', createdAt: '2026-12-22T14:40:00Z' }] }], activities: [] } })))
   await page.route(`**/backend/auth/conversations/${conversationId}/commercial-qualification?**`, (route) => {
@@ -101,4 +102,17 @@ test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox',
   await expect(page.getByRole('complementary', { name: 'Lista de conversaciones' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Detalle de conversación' })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('inbox-full-list-mobile.png') })
+  await page.route(`**/backend/auth/conversations/${conversationId}/commercial-signals?**`, (route) => route.fulfill(json({ signals: [{
+    id: '88888888-8888-4888-8888-888888888888', opportunityId: '77777777-7777-4777-8777-777777777777',
+    status: 'sent', reasonCode: 'eligible_for_comparison', ruleVersion: 'commercial_signal_v1',
+    sourceMessageId: sourceId, touchpointId: null, qualificationRevision: 1, comparedAt: '2026-12-22T14:43:00Z',
+    emitter: 'hgs_direct', routeVersion: 1, deliveryError: null, providerAckId: 'qa-meta-ack',
+  }] })))
+  await page.getByRole('button', { name: /Comprador QA/ }).click()
+  await page.getByRole('button', { name: 'Revisar caso' }).click()
+  const reopened = page.getByRole('dialog', { name: 'Calificación comercial' })
+  await reopened.getByText('Revisar señal comercial por oportunidad').click()
+  await expect(reopened.getByText('Acuse técnico de Meta · Condiciones verificadas para comparación')).toBeVisible()
+  await expect(reopened.getByText('Acuse técnico recibido · ID qa-meta-ack')).toBeVisible()
+  await expect(reopened.getByText('Emisor: HGS directo · v1')).toBeVisible()
 })

@@ -115,6 +115,7 @@ export const appServices = {
     getCommercialQualification: (dealerId: string, conversationId: string) => contactRepository.getCommercialQualification(dealerId, conversationId),
     updateCommercialQualification: (dealerId: string, conversationId: string, input: import('../domain/contact/contact').CommercialQualificationInput) => contactRepository.updateCommercialQualification(dealerId, conversationId, input),
     compareCommercialSignal: (dealerId: string, conversationId: string, opportunityId: string) => contactRepository.compareCommercialSignal(dealerId, conversationId, opportunityId),
+    listCommercialSignals: (dealerId: string, conversationId: string) => contactRepository.listCommercialSignals(dealerId, conversationId),
     create: (input: import('../domain/contact/contact').ContactInput) => contactRepository.create(input),
     update: (dealerId: string, contactId: string, input: Omit<import('../domain/contact/contact').ContactInput, 'dealerId'>) => contactRepository.update(dealerId, contactId, input),
   },

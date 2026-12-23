@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
-import type { CommercialQualificationDetail, CommercialQualificationInput, CommercialSignalComparison, ContactMessage } from '../../../domain/contact/contact'
+import type { CommercialQualificationDetail, CommercialQualificationInput, CommercialSignal, ContactMessage } from '../../../domain/contact/contact'
 import type { Opportunity } from '../../../domain/opportunity/opportunity'
 
 const STATUS: Record<string, string> = {
@@ -27,6 +27,16 @@ const SIGNAL_REASON: Record<string, string> = {
   meta_permission_missing: 'Faltan permisos o configuración Meta del dealer',
   eligible_for_comparison: 'Condiciones verificadas para comparación',
 }
+const SIGNAL_STATUS: Record<CommercialSignal['status'], string> = {
+  excluded: 'Excluida', pending: 'Pendiente', compared: 'Comparada',
+  sent: 'Acuse técnico de Meta', confirmed: 'Confirmada', failed: 'Falló el envío',
+}
+const DELIVERY_ERROR: Record<string, string> = {
+  meta_http_400: 'Meta rechazó el evento', meta_http_401: 'Meta rechazó la credencial',
+  meta_http_403: 'Meta rechazó los permisos', meta_http_429: 'Meta limitó las solicitudes',
+  meta_http_500: 'Meta no estuvo disponible', meta_http_502: 'Meta no confirmó la recepción',
+  meta_http_503: 'Meta no estuvo disponible', unknown: 'No se pudo completar el envío',
+}
 
 export default function CommercialQualificationPanel({ dealerId, conversationId, contactId, messages }: {
   dealerId: string; conversationId: string; contactId: string; messages: ContactMessage[]
@@ -42,7 +52,7 @@ export default function CommercialQualificationPanel({ dealerId, conversationId,
   const [signalLoading, setSignalLoading] = useState(false)
   const [signalSaving, setSignalSaving] = useState('')
   const [signalError, setSignalError] = useState('')
-  const [signals, setSignals] = useState<Record<string, CommercialSignalComparison>>({})
+  const [signals, setSignals] = useState<Record<string, CommercialSignal>>({})
   const inbound = messages.filter((message) => message.direction === 'inbound')
   const sourceMessageId = draft.sourceMessageId || inbound.at(-1)?.id || ''
 
@@ -83,8 +93,11 @@ export default function CommercialQualificationPanel({ dealerId, conversationId,
     if (opportunities !== null || signalLoading) return
     setSignalLoading(true); setSignalError('')
     try {
-      const items = await appServices.opportunities.list(dealerId)
+      const [items, currentSignals] = await Promise.all([
+        appServices.opportunities.list(dealerId), appServices.contacts.listCommercialSignals(dealerId, conversationId),
+      ])
       setOpportunities(items.filter((item) => item.contactId === contactId && !item.archivedAt))
+      setSignals(Object.fromEntries(currentSignals.map((signal) => [signal.opportunityId, signal])))
     } catch (cause) { setSignalError(cause instanceof Error ? cause.message : 'No pudimos cargar las oportunidades.') }
     finally { setSignalLoading(false) }
   }
@@ -93,7 +106,7 @@ export default function CommercialQualificationPanel({ dealerId, conversationId,
     setSignalSaving(opportunityId); setSignalError('')
     try {
       const result = await appServices.contacts.compareCommercialSignal(dealerId, conversationId, opportunityId)
-      setSignals((current) => ({ ...current, [opportunityId]: result }))
+      setSignals((current) => ({ ...current, [opportunityId]: result.signal }))
     } catch (cause) { setSignalError(cause instanceof Error ? cause.message : 'No pudimos comparar la señal.') }
     finally { setSignalSaving('') }
   }
@@ -118,11 +131,11 @@ export default function CommercialQualificationPanel({ dealerId, conversationId,
         <footer><small>{detail.policy.requireBdcReview ? 'Para marcar listo se requiere revisión BDC y respuesta humana enviada.' : 'Este dealer no exige revisión BDC para marcar listo.'} {detail.contactReachable ? '' : 'Falta una forma de contacto.'}</small><button className="primary" type="submit" disabled={saving || !sourceMessageId}>{saving ? 'Guardando…' : 'Guardar calificación'}</button></footer>
       </form>}
       {detail && detail.history.length > 0 && <details><summary>Historial de calificación ({detail.history.length})</summary><ol>{detail.history.map((entry) => <li key={entry.revision}>v{entry.revision} · {STATUS[entry.status] ?? entry.status} · {REASON[entry.reasonCode] ?? entry.reasonCode} · {entry.actorName ?? 'Equipo'} · {new Date(entry.createdAt).toLocaleString('es-CO')}</li>)}</ol></details>}
-      {detail && <details className="inbox-commercial-signals" onToggle={(event) => { if (event.currentTarget.open) void loadOpportunities() }}><summary>Revisar señal comercial por oportunidad</summary><p>Comparación local: no envía eventos a Meta.</p>
+      {detail && <details className="inbox-commercial-signals" onToggle={(event) => { if (event.currentTarget.open) void loadOpportunities() }}><summary>Revisar señal comercial por oportunidad</summary><p>Esta revisión no envía eventos. La entrega, si se habilita, ocurre por separado.</p>
         {signalLoading && <p>Cargando oportunidades…</p>}
         {signalError && <p role="alert" className="inbox-action-error">{signalError}</p>}
         {opportunities?.length === 0 && <p>Este contacto no tiene oportunidades vinculadas.</p>}
-        {opportunities?.map((opportunity) => <div className="inbox-commercial-signal-row" key={opportunity.id}><div><strong>{opportunity.title}</strong><small>{signals[opportunity.id] ? `${signals[opportunity.id].signal.status === 'compared' ? 'Comparada' : signals[opportunity.id].signal.status === 'pending' ? 'Pendiente' : 'Excluida'} · ${SIGNAL_REASON[signals[opportunity.id].signal.reasonCode] ?? signals[opportunity.id].signal.reasonCode}` : 'Sin comparar'}</small></div><button type="button" className="secondary" disabled={Boolean(signalSaving)} onClick={() => void compare(opportunity.id)}>{signalSaving === opportunity.id ? 'Comparando…' : 'Comparar'}</button></div>)}
+        {opportunities?.map((opportunity) => { const signal = signals[opportunity.id]; return <div className="inbox-commercial-signal-row" key={opportunity.id}><div><strong>{opportunity.title}</strong><small>{signal ? `${SIGNAL_STATUS[signal.status]} · ${SIGNAL_REASON[signal.reasonCode] ?? signal.reasonCode}` : 'Sin comparar'}</small>{signal?.deliveryError && <small>{DELIVERY_ERROR[signal.deliveryError] ?? signal.deliveryError}</small>}{signal?.providerAckId && <small>Acuse técnico recibido · ID {signal.providerAckId}</small>}{signal?.emitter && <small>Emisor: {signal.emitter === 'hgs_direct' ? 'HGS directo' : 'GHL'} · v{signal.routeVersion ?? '—'}</small>}</div><button type="button" className="secondary" disabled={Boolean(signalSaving)} onClick={() => void compare(opportunity.id)}>{signalSaving === opportunity.id ? 'Comparando…' : 'Comparar'}</button></div> })}
       </details>}
     </>}
     </section></div>}
