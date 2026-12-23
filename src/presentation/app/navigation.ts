@@ -1,6 +1,6 @@
 import type { AccountType } from '../../domain/auth/auth-user'
 
-export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Salud' | 'Controles' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Tareas' | 'Automatizaciones' | 'SofIA' | 'Calendario' | 'Reportes' | 'Configuración'
+export type Section = 'Resumen' | 'Dealers' | 'Usuarios' | 'Actividad' | 'Salud' | 'Controles' | 'Inicio' | 'Bandeja' | 'Contactos' | 'Oportunidades' | 'Inventario' | 'Tareas' | 'Automatizaciones' | 'SofIA' | 'Calendario' | 'Reportes' | 'Configuración'
 export type ConfigurationSection = 'meta' | 'dealers' | 'profile' | 'preferences' | 'policies' | 'tokens'
 
 export type IconName = 'home' | 'inbox' | 'users' | 'pipeline' | 'target' | 'workflow' | 'calendar' | 'chart' | 'heart-pulse' | 'settings' | 'search' | 'plus' | 'arrow' | 'arrow-left' | 'clock' | 'phone' | 'mail' | 'dots' | 'chevron' | 'close' | 'menu' | 'spark' | 'checklist' | 'zap' | 'git-branch' | 'route' | 'message-search' | 'brain' | 'trending-up' | 'user-round' | 'calendar-check' | 'tags' | 'contact-edit' | 'list-check' | 'message-user' | 'message-rotate' | 'mail-check' | 'bell' | 'message-send' | 'stop-circle' | 'folder'
@@ -12,6 +12,7 @@ const dealerNavigation: NavigationItem[] = [
   { name: 'Bandeja', icon: 'inbox', group: 'Trabajo' },
   { name: 'Contactos', icon: 'users', group: 'Trabajo' },
   { name: 'Oportunidades', icon: 'target', group: 'Gestión' },
+  { name: 'Inventario', icon: 'folder', group: 'Gestión' },
   { name: 'Tareas', icon: 'checklist', group: 'Gestión' },
   { name: 'Automatizaciones', icon: 'workflow', group: 'Gestión' },
   { name: 'SofIA', icon: 'brain', group: 'Gestión' },
@@ -41,6 +42,7 @@ export const sectionTitles: Record<Section, string> = {
   Bandeja: 'Bandeja',
   Contactos: 'Contactos',
   Oportunidades: 'Oportunidades',
+  Inventario: 'Inventario',
   Tareas: 'Tareas',
   Automatizaciones: 'Automatizaciones',
   SofIA: 'SofIA',

@@ -21,6 +21,7 @@ import '../styles/viewport-shell.css'
 import '../styles/home-dashboard.css'
 import HomeDashboard from '../features/home/HomeDashboard'
 import OpportunitiesView from '../features/opportunities/OpportunitiesView'
+import InventoryView from '../features/inventory/InventoryView'
 import CalendarView from '../features/calendar/CalendarView'
 import AutomationWorkflowsView from '../features/automations/AutomationWorkflowsView'
 import TasksView from '../features/tasks/TasksView'
@@ -223,6 +224,7 @@ function App() {
       : active === 'Bandeja' ? <InboxView search={search} onSearch={setSearch} />
         : active === 'Contactos' ? <ContactsView search={search} />
           : active === 'Oportunidades' ? <OpportunitiesView search={search} />
+            : active === 'Inventario' ? <InventoryView search={search} canManage={authUser.dealerRole === 'manager'} />
             : active === 'Tareas' ? <TasksView search={search} />
               : active === 'Calendario' ? <CalendarView search={search} />
                 : active === 'Automatizaciones' ? <AutomationWorkflowsView search={search} />

@@ -76,6 +76,15 @@ export const appServices = {
     preview: (choice: import('../domain/dealer/commercial-signal-route').CommercialSignalRouteChoice) => http.post<import('../domain/dealer/commercial-signal-route').CommercialSignalRoutePreview>('/auth/commercial-signal-routes/preview', choice),
     stage: (choice: import('../domain/dealer/commercial-signal-route').CommercialSignalRouteChoice) => http.put<{ route: import('../domain/dealer/commercial-signal-route').CommercialSignalRoute; replayed: boolean }>('/auth/commercial-signal-routes', choice),
   },
+  inventory: {
+    available: (dealerId: string) => http.get<import('../domain/inventory/inventory').AvailableInventoryResponse>(`/auth/inventory/available?dealerId=${encodeURIComponent(dealerId)}`),
+    revalidate: (dealerId: string, proof: import('../domain/inventory/inventory').InventoryOfferProof) =>
+      http.post<{ check: { valid: boolean; reasonCode: string } }>(`/auth/inventory/revalidate?dealerId=${encodeURIComponent(dealerId)}`, proof),
+    importFile: (dealerId: string, feed: unknown) =>
+      http.post<{ result: import('../domain/inventory/inventory').InventoryImportResult }>(`/auth/inventory/import?dealerId=${encodeURIComponent(dealerId)}`, feed),
+    interruptSource: (dealerId: string, sourceId: string) =>
+      http.post<{ result: import('../domain/inventory/inventory').InventoryImportResult }>(`/auth/inventory/sources/${encodeURIComponent(sourceId)}/interrupt?dealerId=${encodeURIComponent(dealerId)}`, {}),
+  },
   dealerProfile: {
     get: (dealerId: string) => dealerProfileRepository.get(dealerId),
     save: (dealerId: string, profile: import('../domain/dealer/dealer-profile').DealerProfileUpdate) => dealerProfileRepository.save(dealerId, profile),
