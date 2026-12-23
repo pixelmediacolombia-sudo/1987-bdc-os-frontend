@@ -1,6 +1,6 @@
 # Arranque HGS Apex: contraste con la guía de IA por dealer
 
-**Fecha:** 22 de diciembre de 2026. **Estado:** inventario inicial y cierres locales PO-B01/PO-M01. No acredita migración de dealers, conexión GHL, envío Meta ni pruebas productivas.
+**Fecha:** 22 de diciembre de 2026. **Estado de este corte:** inventario inicial y cierres locales PO-B01/PO-M01. El cierre actualizado de la jornada y el plan del 23 están en [la bitácora diaria](bitacora-hgs-crm-2026-12-22-y-plan-2026-12-23.md). No acredita migración de dealers, conexión GHL, envío Meta ni pruebas productivas.
 
 ## Alcance de cada fuente
 
@@ -29,7 +29,7 @@ El backlog integral `HGS-APEX-backlog-integral-y-transicion-GHL-2026-12-19.pdf` 
 
 Estos horarios son referencias del documento, **no** configuración verificada de llamadas. Tampoco prueban cuál dealer será el piloto. Deben cotejarse con la ubicación y el equipo antes de aplicarlos en HGS.
 
-## APX-00: inventario local comprobado
+## APX-00: inventario local comprobado al iniciar
 
 | Función actual | Destino del backlog | Evidencia local y límite |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Estos horarios son referencias del documento, **no** configuración verificada d
 | Reportes | Resultados | `ReportsView` existe. Gasto, anuncio, visitas y ventas requieren fuentes y denominadores nuevos. |
 | SofIA y Automatizaciones | Borrador en BDC y herramientas de gestor | Vistas actuales de configuración/agentes y Flow Builder existen. El asesor no debe abrir esa configuración; se corrigió el atajo del avatar en esta primera entrega. |
 | Configuración/Meta y Admin | Configuración autorizada y panel global | Existen navegación y vistas. La UI por rol no sustituye autorización API ni RLS. |
-| Inventario | Crear | No hay vista ni fuente DMS autorizada en el frontend actual. No mostrar unidades o fotos de ejemplo como stock. |
+| Inventario | Crear | Al iniciar no había vista ni fuente DMS autorizada. La vista y el importador local se añadieron después en PO-I01/I02; aún no hay fuente real. No mostrar unidades o fotos de ejemplo como stock. |
 | Marca/navegación | Apex | Shell y login aún muestran HGS CRM. El logo/tokens Apex, mapeo de rutas y flag reversible siguen pendientes. |
 
 El backend activo está en el repositorio hermano `C:\dev\1987-bdc-os-backend`, fuera de este checkout. Su código local se inspeccionó, pero esta lectura no acredita la versión desplegada. La carpeta `1987-bdc-os-backend` dentro del frontend y `tmp/backend-33f8a2e-20261218` son copias temporales, no la fuente de edición. El inventario efectivo de GHL, sus cuentas, workflows, números, formularios, credenciales, tráfico y respaldos sigue sin verificar.
@@ -62,6 +62,6 @@ El caso B-01 se reprodujo después en una base PostgreSQL QA aislada: la segunda
 
 Se cerró en el frontend el acceso de un asesor a Configuración a través del avatar. La navegación de `App.tsx` ahora acepta solo secciones presentes en su menú autorizado, y el avatar del asesor deja de ser un botón. Se añadió una prueba de asesor con sección restaurada indebidamente y otra de gestor que conserva el acceso. Es una corrección de interfaz; las pruebas de permisos API/RLS de PO-A01 siguen pendientes.
 
-El siguiente tramo es PO-M02: separar el estado comercial de la clasificación A/B/C de SofIA y de la atribución, con regla versionada, motivo y validación BDC según política del dealer. Antes de cambiar agentes o cortar GHL, completar APX-G01 con inventario verificable del dealer piloto y revisar los contratos locales de horario, acciones, cierre y datos con sus responsables. El selector CAPI GHL/HGS directo permanece apagado durante esta fase; faltan los contratos D-04 del backlog comercial y la validación de PO-M04.
+El siguiente tramo de este corte inicial era PO-M02; quedó implementado localmente más tarde el mismo día, junto con PO-M03/M04 e I01/I02. Véase la [bitácora de cierre](bitacora-hgs-crm-2026-12-22-y-plan-2026-12-23.md) para el estado vigente. Antes de cambiar agentes o cortar GHL, completar APX-G01 con inventario verificable del dealer piloto y revisar los contratos locales de horario, acciones, cierre y datos con sus responsables. El selector CAPI GHL/HGS directo permanece apagado; falta el contrato D-04 y la validación productiva de PO-M04.
 
 Decisión D-01 confirmada por el usuario: `LeadSubmitted` se registra una vez por **oportunidad elegible**, con ID estable ante reintentos o cambios de asesor. Dos oportunidades del mismo contacto pueden tener señales distintas. PO-M03 comienza con comparación local y registro durable por dealer, oportunidad y evento; esta fase no envía eventos a Meta. La activación del emisor sigue sujeta a los contratos de proveedor, reconciliación y validación de PO-M04.
