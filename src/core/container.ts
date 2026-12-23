@@ -78,6 +78,11 @@ export const appServices = {
   },
   inventory: {
     available: (dealerId: string) => http.get<import('../domain/inventory/inventory').AvailableInventoryResponse>(`/auth/inventory/available?dealerId=${encodeURIComponent(dealerId)}`),
+    demand: (dealerId: string) => http.get<import('../domain/inventory/inventory').InventoryDemandResponse>(`/auth/inventory/demand?dealerId=${encodeURIComponent(dealerId)}`),
+    recordDemand: (input: import('../domain/inventory/inventory').InventoryDemandInput) =>
+      http.post<{ kind: 'matched' | 'recorded'; id?: string }>('/auth/inventory/demand', input),
+    createDemandTask: (dealerId: string, demandId: string) =>
+      http.post<{ taskId: string }>(`/auth/inventory/demand/${encodeURIComponent(demandId)}/task?dealerId=${encodeURIComponent(dealerId)}`, {}),
     revalidate: (dealerId: string, proof: import('../domain/inventory/inventory').InventoryOfferProof) =>
       http.post<{ check: { valid: boolean; reasonCode: string } }>(`/auth/inventory/revalidate?dealerId=${encodeURIComponent(dealerId)}`, proof),
     importFile: (dealerId: string, feed: unknown) =>

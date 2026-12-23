@@ -17,6 +17,7 @@ test('QA-018 SofIA proposes verified alternatives, advisor reviews and sends wit
   const crv = makeUnit('5FNYF4H91CB041770', 'Honda', 'CR-V', 2150000)
   let stale = false
   const sent: Array<Record<string, unknown>> = []
+  const recordedDemand: Array<Record<string, unknown>> = []
   const messages = [{
     id: '44444444-4444-4444-8444-444444444444', direction: 'inbound', senderType: 'contact',
     content: 'Busco una RAV4. Inicial: 1500. También acepto Mazda CX-5 o Honda CR-V. Mi presupuesto total es de 22,000 USD.',
@@ -51,6 +52,10 @@ test('QA-018 SofIA proposes verified alternatives, advisor reviews and sends wit
     items: [cx5, crv], sources: [{ sourceId: 'qa', status: 'active', lastConfirmedAt: now }], confirmationLimitMinutes: 30,
   })))
   await page.route('**/backend/auth/inventory/revalidate?**', route => route.fulfill(json({ check: { valid: true, reasonCode: 'verified' } })))
+  await page.route('**/backend/auth/inventory/demand', route => {
+    recordedDemand.push(route.request().postDataJSON() as Record<string, unknown>)
+    return route.fulfill(json({ kind: 'recorded', id: 'demand-qa' }))
+  })
   await page.route(`**/backend/auth/conversations/${conversationId}/messages?**`, route => {
     const body = route.request().postDataJSON() as Record<string, unknown>
     sent.push(body)
@@ -72,6 +77,7 @@ test('QA-018 SofIA proposes verified alternatives, advisor reviews and sends wit
   await page.getByRole('button', { name: 'Generar propuesta con SofIA' }).click()
   await expect(page.getByRole('button', { name: 'Preparar respuesta' })).toHaveCount(2)
   await expect(page.getByRole('dialog', { name: 'Opciones para revisar' })).toBeVisible()
+  expect(recordedDemand).toMatchObject([{ dealerId, conversationId, requested: 'RAV4', optionVins: [cx5.vin, crv.vin] }])
   await expect(page.getByText(/Busco una RAV4/)).toBeVisible()
   const optionButtons = page.getByRole('button', { name: 'Preparar respuesta' })
   await optionButtons.first().hover()

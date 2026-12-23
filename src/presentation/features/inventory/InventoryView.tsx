@@ -3,6 +3,7 @@ import { appServices } from '../../../core/container'
 import type { AvailableInventoryResponse, AvailableInventoryUnit, InventorySourceHealth } from '../../../domain/inventory/inventory'
 import type { ContactDealer } from '../../../domain/contact/contact'
 import InventoryProposal from './InventoryProposal'
+import InventoryDemandPanel from './InventoryDemandPanel'
 import './inventory.css'
 
 const currency = (cents: number, code: string) => new Intl.NumberFormat('es-CO', {
@@ -31,6 +32,7 @@ export default function InventoryView({ search, canManage }: { search: string; c
   const [importing, setImporting] = useState(false)
   const [managerNotice, setManagerNotice] = useState('')
   const [managerError, setManagerError] = useState('')
+  const [demandRevision, setDemandRevision] = useState(0)
 
   async function refresh(id = dealerId) {
     if (!id) return
@@ -107,6 +109,7 @@ export default function InventoryView({ search, canManage }: { search: string; c
       setManagerNotice(`Lote ${statusLabel}: ${result.inserted} nuevas, ${result.updated} actualizadas, ${result.unchanged} sin cambios y ${result.rejected} rechazadas.${result.errors.length ? ` Filas: ${result.errors.slice(0, 10).map((error) => `${error.row} (${error.code})`).join(', ')}.` : ''}`)
       setPendingFeed(null); setConfirmComplete(false)
       await refresh()
+      setDemandRevision(value => value + 1)
     } catch (cause) { setManagerError(cause instanceof Error ? cause.message : 'No pudimos importar el archivo.') }
     finally { setImporting(false) }
   }
@@ -117,6 +120,7 @@ export default function InventoryView({ search, canManage }: { search: string; c
       await appServices.inventory.interruptSource(dealerId, sourceId)
       setManagerNotice(`Fuente ${sourceId} interrumpida. Sus unidades ya no se ofrecen.`)
       await refresh()
+      setDemandRevision(value => value + 1)
     } catch (cause) { setManagerError(cause instanceof Error ? cause.message : 'No pudimos interrumpir la fuente.') }
     finally { setImporting(false) }
   }
@@ -124,7 +128,8 @@ export default function InventoryView({ search, canManage }: { search: string; c
   return <main className="inventory-view">
     <header className="inventory-heading"><div><p className="eyebrow">UNIDADES DEL DEALER</p><h1>Inventario</h1><p>Se muestran sólo unidades con disponibilidad y fuente verificadas. Comprueba de nuevo antes de ofrecer una unidad.</p></div><button type="button" className="secondary" onClick={() => void refresh()} disabled={!dealerId}>Actualizar</button></header>
     {dealers.length > 1 && <label className="inventory-dealer-select">Dealer<select value={dealerId} onChange={(event) => { const id = event.target.value; setDealerId(id); setData(null); setPendingFeed(null); setLoading(true); void refresh(id) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}
-    {dealerId && <InventoryProposal key={dealerId} dealerId={dealerId} />}
+    {dealerId && <InventoryProposal key={`${dealerId}:proposal`} dealerId={dealerId} />}
+    {dealerId && <InventoryDemandPanel key={`${dealerId}:demand`} dealerId={dealerId} refreshSignal={demandRevision} />}
     {canManage && <section className="inventory-manager" aria-label="Administrar inventario del dealer"><div><h2>Administrar inventario</h2><p>Carga un archivo JSON autorizado de este dealer. Revisa el lote antes de confirmar su disponibilidad.</p></div><label className="inventory-file">Archivo JSON<span className="inventory-file-control"><span className="inventory-file-button">Seleccionar archivo</span><span>{selectedFileName || 'Ningún archivo seleccionado'}</span></span><input type="file" accept=".json,application/json" onChange={(event) => void selectFile(event.target.files?.[0])} /></label>
       {pendingFeed && <div className="inventory-file-preview"><strong>Fuente {pendingFeed.sourceId} · {pendingFeed.units.length} filas</strong><label><input type="checkbox" checked={confirmComplete} onChange={(event) => setConfirmComplete(event.target.checked)} /> Confirmo que el archivo representa un lote completo y vigente de la fuente</label><small>Sin esta confirmación, las filas se importan pero no se ofrecen como disponibles.</small><button type="button" className="primary" disabled={importing} onClick={() => void importFile()}>{importing ? 'Importando…' : 'Importar archivo'}</button></div>}
       {data?.sources.length ? <div className="inventory-source-list">{data.sources.map((source) => <div key={source.sourceId}><span>Fuente {source.sourceId} · {sourceStatus(source, now) === 'active' ? 'Confirmada' : sourceStatus(source, now) === 'interrupted' ? 'Interrumpida' : 'Sin confirmación vigente'}</span><button type="button" className="secondary" disabled={importing || source.status === 'interrupted'} onClick={() => void interrupt(source.sourceId)}>Interrumpir fuente</button></div>)}</div> : null}

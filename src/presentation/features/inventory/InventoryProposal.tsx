@@ -57,7 +57,7 @@ export default function InventoryProposal({ dealerId, criteria }: { dealerId: st
     finally { setBusy(false) }
   }
 
-  return <section className="inventory-manager" aria-label="Propuesta asistida">
+  return <section className="inventory-manager inventory-standalone-proposal" aria-label="Propuesta asistida">
     <h2>Preparar propuesta</h2>
     <form onChange={clearDraft} onSubmit={event => { event.preventDefault(); void prepare() }}>
       <fieldset disabled={busy}>
@@ -65,7 +65,7 @@ export default function InventoryProposal({ dealerId, criteria }: { dealerId: st
         <label>Modelos alternativos aceptados (separados por comas)<input value={alternatives} onChange={e => setAlternatives(e.target.value)} /></label>
         <label>Presupuesto total en USD (excluye la inicial)<input required type="number" min="0.01" step="0.01" value={budget} onChange={e => setBudget(e.target.value)} /></label>
         <label>Condición<select value={condition} onChange={e => setCondition(e.target.value)}><option value="">Cualquiera</option><option value="used">Usado</option><option value="new">Nuevo</option></select></label>
-        <button>Generar borrador</button>
+        <button className="primary">Generar borrador</button>
       </fieldset>
     </form>
     {draft.map(unit => <label key={unit.vin}><input type="radio" name="proposal-option" disabled={busy} checked={chosen === unit.vin} onChange={() => { setChosen(unit.vin); setNotice('') }} />

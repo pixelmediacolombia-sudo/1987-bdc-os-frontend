@@ -20,6 +20,7 @@ test('PO-I02 shows approved photos only while the source and unit are verified',
     confirmationLimitMinutes: 30,
   })))
   await page.route('**/backend/auth/inventory/revalidate?**', (route) => route.fulfill(json({ check: { valid: !interrupted, reasonCode: interrupted ? 'source_interrupted' : 'verified' } })))
+  await page.route('**/backend/auth/inventory/demand?**', route => route.fulfill(json({ items: [], summary: [] })))
   await page.route('https://example.test/photo.svg', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml',
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#d6d9d4"/><text x="50%" y="50%" text-anchor="middle" fill="#363a35" font-size="30">FOTO QA</text></svg>' }))
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -45,7 +46,7 @@ test('PO-I02 shows approved photos only while the source and unit are verified',
   interrupted = true
   await page.getByRole('button', { name: /simular envío/ }).click()
   await expect(page.getByText(/Oferta bloqueada/)).toBeVisible()
-  await page.getByRole('button', { name: 'Actualizar' }).click()
+  await page.getByRole('button', { name: 'Actualizar', exact: true }).click()
   await expect(page.getByText('Sin unidades verificadas para mostrar')).toBeVisible()
   await expect(page.getByRole('img', { name: '2024 Mazda CX-5' })).toHaveCount(0)
   await expect(page.getByText(/Una fuente perdió su confirmación/)).toBeVisible()
@@ -61,6 +62,7 @@ test('PO-I02 lets the dealer manager review and import a complete file', async (
   await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA' }] })))
   await page.route('**/backend/auth/inventory/available?**', (route) => route.fulfill(json({ items: [],
     sources: imported ? [{ sourceId: 'qa-file', status: interrupted ? 'interrupted' : 'active', lastConfirmedAt: new Date().toISOString() }] : [], confirmationLimitMinutes: 30 })))
+  await page.route('**/backend/auth/inventory/demand?**', route => route.fulfill(json({ items: [], summary: [] })))
   await page.route('**/backend/auth/inventory/import?**', (route) => {
     imported = route.request().postDataJSON() as Record<string, unknown>
     return route.fulfill(json({ result: { batchId: 'qa-batch', totalRows: 1, inserted: 1, updated: 0,

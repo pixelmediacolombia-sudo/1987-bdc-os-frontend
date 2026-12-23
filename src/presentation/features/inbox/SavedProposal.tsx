@@ -27,6 +27,19 @@ export default function SavedProposal({ dealerId, conversationId, agentId, messa
   const [consent, setConsent] = useState(false)
   const [showCriteria, setShowCriteria] = useState(true)
 
+  async function recordDemand(options: Candidate[]) {
+    if (!conversationId) return
+    try {
+      await appServices.inventory.recordDemand({ dealerId, conversationId, requested: requested.trim(),
+        alternatives: alternatives.split(',').map(value => value.trim()).filter(Boolean),
+        budgetUsd: Number(budget), ...(condition ? { condition: condition as 'new' | 'used' } : {}),
+        optionVins: options.map(option => option.unit.vin),
+      })
+    } catch {
+      setNotice(current => `${current} No pudimos registrar esta demanda; avisa al gestor.`.trim())
+    }
+  }
+
   async function prepare() {
     setBusy(true)
     setNotice('')
@@ -41,6 +54,7 @@ export default function SavedProposal({ dealerId, conversationId, agentId, messa
         setCandidates(proposal.options)
         if (proposal.options.length) setShowCriteria(false)
         setNotice(proposal.options.length ? `SofIA seleccionó ${proposal.options.length} unidad(es) verificadas. Revisa la ficha antes de preparar una respuesta.` : 'SofIA no encontró opciones verificadas para estos criterios.')
+        await recordDemand(proposal.options)
         return
       }
       const response = await appServices.inventory.available(dealerId)
@@ -63,6 +77,7 @@ export default function SavedProposal({ dealerId, conversationId, agentId, messa
       setCandidates(matches.slice(0, 3))
       if (matches.length) setShowCriteria(false)
       if (!matches.length) setNotice('No hay unidades verificadas que coincidan. Revisa las preferencias o acuerda otra opción con el comprador.')
+      await recordDemand(matches.slice(0, 3))
     } catch { setNotice('No pudimos generar la propuesta. Revisa el inventario y vuelve a intentarlo.') }
     finally { setBusy(false) }
   }
