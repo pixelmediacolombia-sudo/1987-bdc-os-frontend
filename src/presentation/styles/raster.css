@@ -307,6 +307,13 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 .inbox-commercial-modal footer small { max-width: 40ch; }
 .inbox-commercial-modal details { margin-top: 20px; font-size: 11px; }
 .inbox-commercial-modal ol { padding-left: 20px; }
+.inbox-commercial-signals { border-top: 1px solid var(--raster-rule); padding-top: 14px; }
+.inbox-commercial-signals > p { color: var(--raster-muted); }
+.inbox-commercial-signal-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--raster-row); padding: 10px 0; }
+.inbox-commercial-signal-row > div { display: grid; min-width: 0; gap: 4px; }
+.inbox-commercial-signal-row strong { font-size: 12px; }
+.inbox-commercial-signal-row small { color: var(--raster-muted); line-height: 1.4; }
+.inbox-commercial-signal-row button { flex: 0 0 auto; }
 @media (max-width: 700px) { .inbox-commercial-overlay { padding: 0; } .inbox-commercial-fields { grid-template-columns: 1fr; } .inbox-commercial-modal { width: 100vw; height: 100dvh; max-height: none; padding: 24px; border: 0; } .inbox-commercial-modal footer { align-items: flex-start; flex-direction: column; } }
 .inbox-reply-form textarea { border: 2px solid var(--raster-rule); }
 .opportunity-board { gap: 16px; }

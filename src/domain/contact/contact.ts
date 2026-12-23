@@ -54,6 +54,22 @@ export type CommercialQualificationDetail = {
   history: Array<Pick<CommercialQualification, 'revision' | 'status' | 'reasonCode' | 'ruleVersion' | 'policyVersion' | 'sourceMessageId'> & { actorName: string | null; createdAt: string }>
 }
 
+export type CommercialSignalComparison = {
+  signal: {
+    id: string
+    opportunityId: string
+    status: 'excluded' | 'pending' | 'compared' | 'sent' | 'confirmed' | 'failed'
+    reasonCode: string
+    ruleVersion: string
+    sourceMessageId: string | null
+    touchpointId: string | null
+    qualificationRevision: number | null
+    comparedAt: string
+  }
+  replayed: boolean
+  deliveryEnabled: false
+}
+
 export type ContactConversation = {
   id: string
   channel: string

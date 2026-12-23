@@ -1,4 +1,4 @@
-import type { CommercialQualification, CommercialQualificationDetail, CommercialQualificationInput, ContactDealer, ContactDetail, ContactInput, ContactMessage, ContactSummary, InboxAssignee, InboxConversation } from '../../domain/contact/contact'
+import type { CommercialQualification, CommercialQualificationDetail, CommercialQualificationInput, CommercialSignalComparison, ContactDealer, ContactDetail, ContactInput, ContactMessage, ContactSummary, InboxAssignee, InboxConversation } from '../../domain/contact/contact'
 import { HttpClient } from '../http/http-client'
 
 type DealerResponse = { dealers: ContactDealer[] }
@@ -67,6 +67,10 @@ export class HttpContactRepository {
 
   updateCommercialQualification(dealerId: string, conversationId: string, input: CommercialQualificationInput): Promise<{ qualification: CommercialQualification; replayed: boolean }> {
     return this.http.patch<{ qualification: CommercialQualification; replayed: boolean }>(`/auth/conversations/${encodeURIComponent(conversationId)}/commercial-qualification?dealerId=${encodeURIComponent(dealerId)}`, input)
+  }
+
+  compareCommercialSignal(dealerId: string, conversationId: string, opportunityId: string): Promise<CommercialSignalComparison> {
+    return this.http.post<CommercialSignalComparison>(`/auth/conversations/${encodeURIComponent(conversationId)}/commercial-signals/compare?dealerId=${encodeURIComponent(dealerId)}`, { opportunityId })
   }
 
   async create(input: ContactInput): Promise<ContactSummary> {
