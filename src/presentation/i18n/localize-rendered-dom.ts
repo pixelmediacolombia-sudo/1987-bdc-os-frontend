@@ -24,7 +24,7 @@ const english: Record<string, string> = {
   'Todavía no tienes notificaciones.': 'You have no notifications yet.', 'La actividad registrada aparecerá aquí.': 'Recorded activity will appear here.',
   'Tu operación, en un solo lugar': 'Your operation, all in one place', 'Necesitan tu atención': 'Needs your attention',
   'Resumen de hoy': "Today's overview", 'Conversaciones por responder': 'Conversations to answer',
-  'Empieza por las conversaciones sin leer. Aquí también puedes ver tus contactos y oportunidades.': 'Start with unread conversations. You can also see your contacts and opportunities here.',
+  'Prioriza los mensajes que esperan respuesta humana. Leerlos no detiene la espera.': 'Prioritize messages awaiting a human reply. Reading them does not stop the clock.',
   'Conversaciones sin leer': 'Unread conversations', 'Mensajes que esperan respuesta': 'Messages awaiting a reply',
   'Oportunidades abiertas': 'Open opportunities', 'En seguimiento': 'In follow-up',
   'Valor de oportunidades': 'Opportunity value', 'Suma estimada de las abiertas': 'Estimated total of open opportunities',

@@ -137,7 +137,7 @@ describe('flujo FE-04 de oportunidades con datos persistidos', () => {
       return jsonResponse({ error: 'Ruta local sin mock' }, 404)
     })
     vi.stubGlobal('fetch', dashboardApi)
-    render(<HomeDashboard search="" onNavigate={() => undefined} />)
+    render(<HomeDashboard search="" onNavigate={() => undefined} onOpenConversation={() => undefined} />)
     expect(await screen.findByText('Oportunidades abiertas')).toBeTruthy()
     expect(screen.getByText(/25\.000\.000/)).toBeTruthy()
     expect(await screen.findByText('La oportunidad DEMO LOCAL SUV FE04 cambió a working.')).toBeTruthy()

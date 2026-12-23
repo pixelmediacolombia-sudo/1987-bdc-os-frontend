@@ -60,6 +60,10 @@ beforeEach(() => {
     if (url.includes('/auth/opportunities/stages?')) return Promise.resolve(jsonResponse({ stages: opportunityStages }))
     if (url.includes('/auth/opportunities?')) return Promise.resolve(jsonResponse({ opportunities: [] }))
     if (url.includes('/auth/conversations/assignees?')) return Promise.resolve(jsonResponse({ assignees: [] }))
+    if (url.includes('/auth/conversations?') && url.includes('conversationId=conversation-1')) return Promise.resolve(jsonResponse({
+      conversations: [{ id: 'conversation-1', dealerId: localDealer.id, contactId: 'contact-1', contactName: 'Laura Méndez', phone: null, channel: 'whatsapp', owner: null, state: 'open', lastActivity: '2026-11-26T10:00:00.000Z', lastMessage: 'Consulta por una SUV familiar.', lastDirection: 'inbound', assignedUserId: 'advisor-1', assignedUserName: 'Ana', isRead: false }], total: 1, limit: 1, offset: 0,
+    }))
+    if (url.includes('/auth/contacts/contact-1?')) return Promise.resolve(jsonResponse({ contact: { id: 'contact-1', conversations: [{ id: 'conversation-1', channel: 'whatsapp', owner: null, state: 'open', lastActivity: '2026-11-26T10:00:00.000Z', messages: [] }], activities: [] } }))
     if (url.includes('/auth/conversations?')) return Promise.resolve(jsonResponse({ conversations: [], total: 0, limit: 100, offset: 0 }))
     return Promise.resolve(jsonResponse({}))
   }))
@@ -115,6 +119,8 @@ describe('HGS CRM first screen', () => {
     await renderDashboard()
     await user.click(screen.getByRole('button', { name: /Laura Méndez/ }))
     expect(await screen.findByRole('heading', { name: 'Bandeja' })).toBeTruthy()
+    expect(await screen.findByText('Conversación con Laura Méndez')).toBeTruthy()
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('conversationId=conversation-1'), expect.any(Object))
   })
 
   it('loads contact reports from the dealer-scoped reports API', async () => {

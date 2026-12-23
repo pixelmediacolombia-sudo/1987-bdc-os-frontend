@@ -18,7 +18,7 @@ function dateLabel(value: string) {
   return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
-export default function InboxView({ search, onSearch }: { search: string; onSearch: (value: string) => void }) {
+export default function InboxView({ search, onSearch, focusConversationId = '', onShowAll = () => {} }: { search: string; onSearch: (value: string) => void; focusConversationId?: string; onShowAll?: () => void }) {
   const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealerId, setDealerId] = useState('')
   const [channel, setChannel] = useState('')
@@ -57,7 +57,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
   draftContext.current = `${dealerId}:${selectedId}`
   const activeDealer = dealers.find((dealer) => dealer.id === dealerId)
 
-  useEffect(() => { setOffset(0); setItems([]); setTotal(0); setSelectedId('') }, [dealerId, search, channel, unreadOnly])
+  useEffect(() => { setOffset(0); setItems([]); setTotal(0); setSelectedId('') }, [dealerId, search, channel, unreadOnly, focusConversationId])
   useEffect(() => { setShowAgentDraft(false); setConfirmAgentProcessing(false); setShowInventoryProposal(false) }, [dealerId, selectedId])
 
   useEffect(() => {
@@ -89,18 +89,18 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
     setLoading(true)
     setError('')
     const timer = window.setTimeout(() => {
-      Promise.all([appServices.contacts.listConversations(dealerId, { search, channel, unreadOnly, offset }), appServices.contacts.listConversationAssignees(dealerId)]).then(([result, people]) => {
+      Promise.all([appServices.contacts.listConversations(dealerId, { search, channel, unreadOnly, offset, conversationId: focusConversationId }), appServices.contacts.listConversationAssignees(dealerId)]).then(([result, people]) => {
         if (!active) return
         setItems((current) => offset === 0 ? result.conversations : [...current, ...result.conversations])
         setTotal(result.total)
         setAssignees(people)
-        if (offset === 0) setSelectedId((current) => result.conversations.some((item) => item.id === current) ? current : '')
+        if (offset === 0) setSelectedId((current) => result.conversations.some((item) => item.id === (focusConversationId || current)) ? (focusConversationId || current) : '')
       }).catch((cause: unknown) => {
         if (active) { if (offset === 0) setItems([]); setError(cause instanceof Error ? cause.message : 'No pudimos cargar las conversaciones.') }
       }).finally(() => { if (active) setLoading(false) })
     }, search.trim() ? 180 : 0)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [dealerId, search, channel, unreadOnly, offset, retryCount])
+  }, [dealerId, search, channel, unreadOnly, offset, retryCount, focusConversationId])
 
   useEffect(() => {
     if (!dealerId) { setConversationAgents([]); setAgentAvailability('unavailable'); return }
@@ -223,7 +223,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
   const deliveryBlocked = replyUncertain || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'
 
   return <section className="inbox-view" aria-labelledby="inbox-title">
-      <header className="inbox-heading"><div><span className="eyebrow">CONVERSACIONES DEL DEALER</span><h1 id="inbox-title">Bandeja</h1><p>{selected ? `Conversación con ${contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null })}` : 'Revisa y busca conversaciones por nombre, teléfono, mensaje o canal.'}</p></div>{selected && <button type="button" className="secondary inbox-back-button" onClick={() => setSelectedId('')}>← Regresar a la bandeja</button>}</header>
+      <header className="inbox-heading"><div><span className="eyebrow">CONVERSACIONES DEL DEALER</span><h1 id="inbox-title">Bandeja</h1><p>{selected ? `Conversación con ${contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null })}` : 'Revisa y busca conversaciones por nombre, teléfono, mensaje o canal.'}</p></div>{selected && <button type="button" className="secondary inbox-back-button" onClick={() => { setSelectedId(''); if (focusConversationId) onShowAll() }}>← Regresar a la bandeja</button>}</header>
     {!selected && <div className="inbox-toolbar"><div className="inbox-dealer-scope"><small>ACCESO DEL DEALER</small><strong>{activeDealer?.name || (loading ? 'Cargando dealer…' : 'Dealer no disponible')}</strong></div><div className={`inbox-ai-agent-status is-${agentAvailability}`} role="status" aria-label={`Copiloto ${agentAvailabilityLabels[agentAvailability].toLowerCase()}`}><span className="inbox-ai-agent-status-dot" aria-hidden="true"/><span>Copiloto</span><strong>{agentAvailabilityLabels[agentAvailability]}</strong></div><label className="inbox-channel-filter"><span>Canal</span><select aria-label="Filtrar por canal" value={channel} onChange={(event) => setChannel(event.target.value)}><option value="">Todos los canales</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option></select></label><button className={`secondary inbox-unread-filter ${unreadOnly ? 'active' : ''}`} aria-pressed={unreadOnly} onClick={() => setUnreadOnly((value) => !value)}>No leídas</button><span className="inbox-count">{items.length} mostradas · {total} {unreadOnly ? 'sin leer' : 'conversaciones'}</span></div>}
     {error ? <div className="inbox-error" role="alert"><p>{error}</p><button className="secondary" onClick={() => setRetryCount((value) => value + 1)}>Reintentar</button></div> : <div className={`inbox-workspace ${selected ? 'is-detail' : 'is-list'}`}>
       {!selected && <aside className="inbox-list-panel" aria-label="Lista de conversaciones"><div className="inbox-list-heading"><strong>Recientes</strong><span>{loading ? 'Cargando…' : items.length}</span></div>

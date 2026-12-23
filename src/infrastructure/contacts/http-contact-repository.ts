@@ -37,8 +37,9 @@ export class HttpContactRepository {
     return result.contact
   }
 
-  listConversations(dealerId: string, filters: { search: string; channel: string; unreadOnly: boolean; offset: number }): Promise<InboxListResponse> {
+  listConversations(dealerId: string, filters: { search: string; channel: string; unreadOnly: boolean; offset: number; conversationId?: string }): Promise<InboxListResponse> {
     const query = new URLSearchParams({ dealerId, limit: '100', offset: String(filters.offset) })
+    if (filters.conversationId) query.set('conversationId', filters.conversationId)
     if (filters.search.trim()) query.set('search', filters.search.trim())
     if (filters.channel) query.set('channel', filters.channel)
     if (filters.unreadOnly) query.set('unreadOnly', 'true')
