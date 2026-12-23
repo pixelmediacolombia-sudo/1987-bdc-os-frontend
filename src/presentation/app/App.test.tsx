@@ -133,6 +133,13 @@ describe('HGS CRM first screen', () => {
         assignees: [{ id: 'advisor-1', name: 'Asesor local' }],
         recentContacts: [{ id: 'synthetic-contact', name: 'Contacto sintético nuevo', source: 'manual', consentState: 'unknown', createdAt: '2026-12-07T10:00:00.000Z', channels: [] }],
       }))
+      if (url.includes('/auth/reports/cohorts?')) return Promise.resolve(jsonResponse({
+        cutoffAt: '2026-12-23T15:00:00.000Z', period: { from: '2026-12-01', to: '2026-12-23', timeZone: 'America/Bogota' },
+        filters: { dealerId: localDealer.id, channel: '', assignedUserId: '' },
+        summary: { messages: 3, uniqueChats: 1, qualifiedContacts: 1, linkedAppointments: 1 },
+        cohorts: [{ weekStart: '2026-12-21', campaignId: 'QA', adId: 'Ad B', messages: 1, uniqueChats: 1, qualifiedContacts: 1, linkedAppointments: 1 }],
+        truncated: false, evidence: { visits: 'pending_source', sales: 'pending_dms', adSpend: 'not_connected' },
+      }))
       if (url.endsWith('/auth/notifications')) return Promise.resolve(jsonResponse({ notifications: [] }))
       if (url.includes('/auth/dashboard?')) return Promise.resolve(jsonResponse(dashboardData))
       return Promise.resolve(jsonResponse({}))
@@ -146,6 +153,8 @@ describe('HGS CRM first screen', () => {
     expect(await screen.findByText('Contacto sintético nuevo')).toBeTruthy()
     expect(screen.getByText('7', { selector: 'strong' })).toBeTruthy()
     expect(screen.getByText('Registro manual')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Cohortes comerciales' })).toBeTruthy()
+    expect(screen.getByText('Ad B')).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/auth\/reports\/contacts\?dealerId=dealer-1&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/), expect.any(Object))
     await user.click(screen.getByRole('button', { name: 'Inicio' }))
     expect(screen.getByRole('heading', { name: 'Resumen de hoy' })).toBeTruthy()

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ContactReport } from '../../../domain/reports/contact-report'
 import type { ContactDealer } from '../../../domain/contact/contact'
 import { appServices } from '../../../core/container'
+import CohortReportPanel from './CohortReportPanel'
 import './reports.css'
 
 function localDate(date: Date): string {
@@ -99,6 +100,7 @@ export default function ReportsView() {
     {error && <div className="reports-error" role="alert"><span>{error}</span><button className="secondary" onClick={() => setRetryCount((value) => value + 1)}>Reintentar</button></div>}
     {!error && !dealers.length && !loading && <div className="reports-empty"><h2>No hay dealers disponibles</h2><p>Tu usuario todavía no tiene acceso a un dealer para consultar.</p></div>}
     {loading && <div className="reports-loading" aria-live="polite">Cargando datos del período…</div>}
+    {dealerId && !invalidRange && <CohortReportPanel filters={{ dealerId, from, to, channel, assignedUserId }} />}
     {!loading && !error && report && <>
       <section className="reports-summary" aria-label="Resumen de contactos">
         <article className="reports-hero"><span>Contactos nuevos</span><strong>{number(report.summary.newContacts)}</strong><small>{deltaLabel} · período anterior: {number(report.summary.previousPeriodContacts)}</small></article>

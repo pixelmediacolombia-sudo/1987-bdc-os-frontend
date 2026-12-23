@@ -136,6 +136,12 @@ export const appServices = {
   reports: {
     listContactDealers: () => contactRepository.listDealers(),
     contacts: (filters: import('../domain/reports/contact-report').ContactReportFilters) => contactReportRepository.get(filters),
+    cohorts: (filters: import('../domain/reports/contact-report').ContactReportFilters) => {
+      const query = new URLSearchParams({ dealerId: filters.dealerId, from: filters.from, to: filters.to })
+      if (filters.channel) query.set('channel', filters.channel)
+      if (filters.assignedUserId) query.set('assignedUserId', filters.assignedUserId)
+      return http.get<import('../domain/reports/cohort-report').CohortReport>(`/auth/reports/cohorts?${query}`)
+    },
   },
   opportunities: {
     listDealers: () => opportunityRepository.listDealers(),

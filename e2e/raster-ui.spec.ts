@@ -30,6 +30,12 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
     summary: { newContacts: 0, previousPeriodContacts: 0, withConversation: 0, reachable: 0, consentGranted: 0, consentDenied: 0, consentUnknown: 0 },
     daily: [], channels: [], sources: [], consent: [], assignees: [], recentContacts: [],
   })))
+  await page.route('**/backend/auth/reports/cohorts?**', (route) => route.fulfill(json({
+    cutoffAt: '2026-12-23T15:00:00.000Z', period: { from: '2026-12-01', to: '2026-12-23', timeZone: 'America/Bogota' },
+    filters: { dealerId: 'raster-dealer-id', channel: '', assignedUserId: '' },
+    summary: { messages: 0, uniqueChats: 0, qualifiedContacts: 0, linkedAppointments: 0 },
+    cohorts: [], truncated: false, evidence: { visits: 'pending_source', sales: 'pending_dms', adSpend: 'not_connected' },
+  })))
   await page.route('**/backend/auth/dealer/profile?**', (route) => route.fulfill(json({ profile: {
     dealerId: 'raster-dealer-id', email: '', phone: '', address: '', countryCode: 'CO', website: '',
     timezone: 'America/Bogota', currency: 'COP', language: 'es', metaOauthConfigured: false,
@@ -129,6 +135,7 @@ test('Raster details keep the dashboard, pipeline and settings readable', async 
     effective: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } },
   })) })
   await page.route('**/backend/auth/api-tokens?**', (route) => route.fulfill(json({ tokens: [] })))
+  await page.route('**/backend/auth/commercial-signal-routes?**', (route) => route.fulfill(json({ routes: [], deliveryEnabled: false })))
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Resumen de hoy' })).toBeVisible()
   const logo = await page.locator('.sidebar .brand').boundingBox()
