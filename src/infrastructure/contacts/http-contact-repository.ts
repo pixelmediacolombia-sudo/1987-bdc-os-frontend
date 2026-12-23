@@ -56,7 +56,7 @@ export class HttpContactRepository {
     await this.http.patch<{ conversation: InboxConversation }>(`/auth/conversations/${encodeURIComponent(conversationId)}?${query.toString()}`, input)
   }
 
-  async sendConversationMessage(dealerId: string, conversationId: string, input: { clientMessageId: string; content: string }): Promise<ConversationMessageResponse> {
+  async sendConversationMessage(dealerId: string, conversationId: string, input: { clientMessageId: string; content: string; inventoryProof?: import('../../domain/inventory/inventory').InventoryOfferProof }): Promise<ConversationMessageResponse> {
     const query = new URLSearchParams({ dealerId })
     return this.http.post<ConversationMessageResponse>(`/auth/conversations/${encodeURIComponent(conversationId)}/messages?${query.toString()}`, input)
   }

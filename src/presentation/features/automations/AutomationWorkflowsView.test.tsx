@@ -23,6 +23,12 @@ function blankRecord(name: string): WorkflowRecord {
   return { id: '20000000-0000-4000-8000-000000000001', name, draft: { revision: 1, definition, updatedAt: '2026-11-26T12:00:00.000Z' }, published: null }
 }
 
+async function openCreateDialog(user: ReturnType<typeof userEvent.setup>) {
+  const button = screen.getByRole('button', { name: 'Nueva automatización' }) as HTMLButtonElement
+  await waitFor(() => expect(button.disabled).toBe(false))
+  await user.click(button)
+}
+
 describe('automation workflow canvas', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -250,7 +256,7 @@ describe('automation workflow canvas', () => {
     const workflow = { ...record, draft: { ...record.draft, definition } }
     mocks.create.mockResolvedValue({ workflow, validationIssues: [] })
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), record.name)
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
 
@@ -270,7 +276,7 @@ describe('automation workflow canvas', () => {
   it('explains the selected trigger event and updates the explanation when it changes', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Descripción del evento')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -284,7 +290,7 @@ describe('automation workflow canvas', () => {
   it('filters the node palette by name or description', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Buscar nodos')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.type(screen.getByRole('textbox', { name: 'Buscar nodo' }), 'asesor')
@@ -295,7 +301,7 @@ describe('automation workflow canvas', () => {
   it('configures an opportunity assignment with an active dealer advisor', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Asignar oportunidad')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -313,7 +319,7 @@ describe('automation workflow canvas', () => {
   it('configures and saves a supported appointment status action', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Confirmar cita')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -335,7 +341,7 @@ describe('automation workflow canvas', () => {
   it('configures a conversation as read or unread and saves the supported action', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Marcar conversación leída')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -358,7 +364,7 @@ describe('automation workflow canvas', () => {
   it('configures and saves a follow-up task action', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Tarea tras nuevo contacto')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -378,7 +384,7 @@ describe('automation workflow canvas', () => {
   it('configures and connects an internal notification action', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Avisar al asesor')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -407,7 +413,7 @@ describe('automation workflow canvas', () => {
   it('configures a Meta outbound message action', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Respuesta segura local')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -431,7 +437,7 @@ describe('automation workflow canvas', () => {
   it('adds palette nodes by drag-and-drop and keeps the plus-button option', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Arrastrar nodos')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
 
@@ -467,7 +473,7 @@ describe('automation workflow canvas', () => {
   it('undoes canvas changes with Ctrl+Z and deletes the selected node with Delete', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Atajos del canvas')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -497,7 +503,7 @@ describe('automation workflow canvas', () => {
   it('creates a draft, connects an IF branch graph, and saves its definition', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Messenger follow-up')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
 
@@ -528,7 +534,7 @@ describe('automation workflow canvas', () => {
   it('configures Switch values and connects each case and the default route', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Rutas por canal')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -560,7 +566,7 @@ describe('automation workflow canvas', () => {
   it('configures a bounded message search with true and false routes', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Buscar intención de financiación')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -589,7 +595,7 @@ describe('automation workflow canvas', () => {
   it('configures and saves the real opportunity stage action node', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Cambiar etapa local')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
 
@@ -617,7 +623,7 @@ describe('automation workflow canvas', () => {
   it('publishes a saved workflow only after its implemented stage action is valid', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Oportunidad nueva a en proceso')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -643,7 +649,7 @@ describe('automation workflow canvas', () => {
   it('moves the minimap viewport when the canvas scrolls', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Minimapa dinámico')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -674,7 +680,7 @@ describe('automation workflow canvas', () => {
   it('resizes the minimap viewport when zoom changes', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Zoom minimap')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -695,7 +701,7 @@ describe('automation workflow canvas', () => {
   it('moves a node when dragging its card body', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Mover nodo libre')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -715,7 +721,7 @@ describe('automation workflow canvas', () => {
   it('extends the canvas when nodes are moved beyond its previous edge', async () => {
     const user = userEvent.setup()
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Canvas expandible')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Añadir trigger' }))
@@ -747,7 +753,7 @@ describe('automation workflow canvas', () => {
       ],
     }])
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Historial de workflow')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Ejecuciones' }))
@@ -788,7 +794,7 @@ describe('automation workflow canvas', () => {
       steps: [{ nodeId: 'node-message', nodeType: 'message.send', status: 'succeeded', attempts: 1, output: { status: 'pending', deliveryId: 'old-delivery-id' }, error: null, startedAt: '2026-11-30T11:00:00.000Z', finishedAt: '2026-11-30T11:01:00.000Z' }],
     }])
     render(<AutomationWorkflowsView search="" />)
-    await user.click(await screen.findByRole('button', { name: 'Crear automatización' }))
+    await openCreateDialog(user)
     await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Historial antiguo')
     await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
     await user.click(await screen.findByRole('button', { name: 'Ejecuciones' }))

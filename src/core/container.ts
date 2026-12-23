@@ -120,7 +120,7 @@ export const appServices = {
     listConversations: (dealerId: string, filters: { search: string; channel: string; unreadOnly: boolean; offset: number }) => contactRepository.listConversations(dealerId, filters),
     listConversationAssignees: (dealerId: string) => contactRepository.listConversationAssignees(dealerId),
     updateConversation: (dealerId: string, conversationId: string, input: { assignedUserId?: string | null; isRead?: boolean }) => contactRepository.updateConversation(dealerId, conversationId, input),
-    sendConversationMessage: (dealerId: string, conversationId: string, input: { clientMessageId: string; content: string }) => contactRepository.sendConversationMessage(dealerId, conversationId, input),
+    sendConversationMessage: (dealerId: string, conversationId: string, input: { clientMessageId: string; content: string; inventoryProof?: import('../domain/inventory/inventory').InventoryOfferProof }) => contactRepository.sendConversationMessage(dealerId, conversationId, input),
     getCommercialQualification: (dealerId: string, conversationId: string) => contactRepository.getCommercialQualification(dealerId, conversationId),
     updateCommercialQualification: (dealerId: string, conversationId: string, input: import('../domain/contact/contact').CommercialQualificationInput) => contactRepository.updateCommercialQualification(dealerId, conversationId, input),
     compareCommercialSignal: (dealerId: string, conversationId: string, opportunityId: string) => contactRepository.compareCommercialSignal(dealerId, conversationId, opportunityId),
@@ -185,5 +185,6 @@ export const appServices = {
     list: (dealerId: string) => conversationAgentRepository.list(dealerId),
     save: (input: import('../domain/conversation-agent/conversation-agent').ConversationAgentInput, agentId?: string) => conversationAgentRepository.save(input, agentId),
     draft: (dealerId: string, agentId: string, conversationId: string) => conversationAgentRepository.draft(dealerId, agentId, conversationId),
+    inventoryProposal: (dealerId: string, agentId: string, conversationId: string, criteria: import('../infrastructure/conversation-agents/http-conversation-agent-repository').InventoryProposalCriteria) => conversationAgentRepository.inventoryProposal(dealerId, agentId, conversationId, criteria),
   },
 }

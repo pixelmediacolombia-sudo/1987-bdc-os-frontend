@@ -1,3 +1,5 @@
+import SavedProposal from './SavedProposal'
+
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
 import type { ContactConversation, ContactDealer, ContactMessage, InboxAssignee, InboxConversation } from '../../../domain/contact/contact'
@@ -6,6 +8,7 @@ import { HttpError } from '../../../infrastructure/http/http-client'
 import Icon from '../../components/Icon'
 import CommercialQualificationPanel from './CommercialQualificationPanel'
 import type { ConversationAgent } from '../../../domain/conversation-agent/conversation-agent'
+import type { InventoryOfferProof } from '../../../domain/inventory/inventory'
 
 const channels: Record<string, string> = { messenger: 'Messenger', facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', ig: 'Instagram', whatsapp: 'WhatsApp' }
 type AgentAvailability = 'loading' | 'active' | 'inactive' | 'unavailable'
@@ -28,6 +31,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
   const [selectedId, setSelectedId] = useState('')
   const [selectedConversation, setSelectedConversation] = useState<ContactConversation | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
+  const [proposalProof, setProposalProof] = useState<InventoryOfferProof | null>(null)
   const [replyError, setReplyError] = useState('')
   const [replyNotice, setReplyNotice] = useState('')
   const [replyUncertain, setReplyUncertain] = useState(false)
@@ -35,6 +39,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
   const [conversationAgents, setConversationAgents] = useState<ConversationAgent[]>([])
   const [agentAvailability, setAgentAvailability] = useState<AgentAvailability>('loading')
   const [showAgentDraft, setShowAgentDraft] = useState(false)
+  const [showInventoryProposal, setShowInventoryProposal] = useState(false)
   const [selectedAgentId, setSelectedAgentId] = useState('')
   const [confirmAgentProcessing, setConfirmAgentProcessing] = useState(false)
   const [agentDraftLoading, setAgentDraftLoading] = useState(false)
@@ -53,7 +58,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
   const activeDealer = dealers.find((dealer) => dealer.id === dealerId)
 
   useEffect(() => { setOffset(0); setItems([]); setTotal(0); setSelectedId('') }, [dealerId, search, channel, unreadOnly])
-  useEffect(() => { setShowAgentDraft(false); setConfirmAgentProcessing(false) }, [dealerId, selectedId])
+  useEffect(() => { setShowAgentDraft(false); setConfirmAgentProcessing(false); setShowInventoryProposal(false) }, [dealerId, selectedId])
 
   useEffect(() => {
     let active = true
@@ -124,6 +129,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
       if (draftContext.current !== requestedContext) return
       const agent = conversationAgents.find((item) => item.id === selectedAgentId)
       setReplyDraft(result.draft)
+      setProposalProof(null)
       setReplyNotice(`${agent?.name ?? 'El asistente'} preparó un borrador. Revísalo antes de enviarlo.`)
       closeAgentDraft()
     } catch (cause) {
@@ -161,7 +167,9 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
     setReplyError('')
     setReplyNotice('')
     try {
-      const result = await appServices.contacts.sendConversationMessage(dealerId, selected.id, { clientMessageId: requestId, content: replyDraft })
+      const result = await appServices.contacts.sendConversationMessage(dealerId, selected.id, {
+        clientMessageId: requestId, content: replyDraft, ...(proposalProof ? { inventoryProof: proposalProof } : {}),
+      })
       const saved = result.message
       setSelectedConversation((current) => current ? { ...current, messages: [...current.messages.filter((message) => message.id !== saved.id), saved] } : current)
       if (saved.status === 'pending' || saved.status === 'uncertain') {
@@ -173,6 +181,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
         ? { ...item, lastMessage: saved.content, lastDirection: 'outbound', lastActivity: saved.createdAt }
         : item))
       setReplyDraft('')
+      setProposalProof(null)
       setReplyNotice('Mensaje enviado.')
       replyRequestId.current = null
     } catch (cause) {
@@ -194,6 +203,7 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
     setDetailError('')
     setSelectedConversation(null)
     setReplyDraft('')
+    setProposalProof(null)
     setReplyError('')
     setReplyNotice('')
     setReplyUncertain(false)
@@ -224,22 +234,26 @@ export default function InboxView({ search, onSearch }: { search: string; onSear
           <header className="inbox-thread-heading"><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null }))}</span><div><h2>{contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null })}</h2><p>{channels[selected.channel.toLowerCase()] || selected.channel} · {selected.phone || 'Sin teléfono'}</p></div><span className="inbox-thread-state">{selected.state === 'open' ? 'Abierta' : selected.state}</span></header>
           <div className="inbox-assignment-controls"><label>Asignada a<select aria-label="Asignar conversación" value={selected.assignedUserId ?? ''} disabled={updating || !canAssign} onChange={(event) => void updateSelected({ assignedUserId: event.target.value || null })}><option value="">Sin asignar</option>{assignees.map((person) => <option key={person.id} value={person.id}>{person.displayName}</option>)}</select></label><button className="secondary" disabled={updating} onClick={() => void updateSelected({ isRead: !selected.isRead })}>{selected.isRead ? 'Marcar no leída' : 'Marcar leída'}</button></div>
           {actionError && <p className="inbox-action-error" role="alert">{actionError}</p>}
+          <div className="inbox-thread-content">
           <div className="inbox-thread-messages">
             {detailLoading ? <p className="inbox-thread-message-state">Cargando mensajes…</p> : detailError ? <p className="inbox-thread-message-state error">{detailError}</p> : threadMessages.length ? threadMessages.map((message) => <article className={`inbox-message ${message.direction === 'outbound' ? 'outbound' : ''} ${message.status === 'failed' ? 'delivery-failed' : ''} ${message.status === 'uncertain' ? 'delivery-uncertain' : ''}`} key={message.id}><p>{message.content}</p><small>{message.direction === 'outbound' ? message.senderName || 'Equipo' : 'Contacto'} · {dateLabel(message.createdAt)}{message.status === 'sent' ? ' · Enviado' : message.status === 'pending' ? ' · Enviando' : message.status === 'failed' ? ' · No enviado' : message.status === 'uncertain' ? ' · Entrega sin confirmar' : ''}</small></article>) : <p className="inbox-thread-message-state">Esta conversación todavía no tiene mensajes.</p>}
           </div>
           {selectedConversation && !detailError && <CommercialQualificationPanel dealerId={dealerId} conversationId={selected.id} contactId={selected.contactId} messages={threadMessages} />}
+          </div>
           {selectedConversation && !detailError ? <div className="inbox-reply-area">
             {replyNotice && <p className="inbox-reply-success" role="status">{replyNotice}</p>}
             {replyError && <p className="inbox-reply-error" role="alert">{replyError}</p>}
             <form className="inbox-reply-form" onSubmit={sendReply}>
-              <div className="inbox-reply-label-row"><label htmlFor="inbox-reply-draft">Responder</label>{conversationAgents.length > 0 && <button type="button" className="secondary inbox-agent-draft-button" onClick={() => { setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setConfirmAgentProcessing(false); setShowAgentDraft(true) }} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="brain" size={14} />Crear borrador con IA</button>}</div>
-              <textarea id="inbox-reply-draft" aria-label="Escribe tu mensaje" rows={3} maxLength={2000} value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder="Escribe un mensaje…" disabled={replySaving || deliveryBlocked} />
+              <div className="inbox-reply-label-row"><label htmlFor="inbox-reply-draft">Responder</label><div className="inbox-reply-tools"><button type="button" className="secondary" onClick={() => setShowInventoryProposal(true)} disabled={replySaving || detailLoading || deliveryBlocked}>Proponer vehículos</button>{conversationAgents.length > 0 && <button type="button" className="secondary inbox-agent-draft-button" onClick={() => { setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setConfirmAgentProcessing(false); setShowAgentDraft(true) }} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="brain" size={14} />Crear borrador con IA</button>}</div></div>
+              {proposalProof && <p className="inbox-proposal-proof">Propuesta vinculada al VIN {proposalProof.vin}, USD {(proposalProof.priceCents / 100).toFixed(2)}, versión {proposalProof.rowVersion}. <button type="button" className="secondary" onClick={() => { setProposalProof(null); setReplyDraft(''); replyRequestId.current = null }}>Quitar propuesta</button></p>}
+              <textarea id="inbox-reply-draft" aria-label="Escribe tu mensaje" rows={3} maxLength={2000} value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder="Escribe un mensaje…" disabled={replySaving || deliveryBlocked} readOnly={Boolean(proposalProof)} />
               <footer><span>{replyDraft.length}/2000</span><button className="primary" type="submit" disabled={!replyDraft.trim() || replySaving || detailLoading || deliveryBlocked}>{replySaving ? 'Enviando…' : deliveryBlocked ? 'Entrega en revisión' : replyError ? 'Reintentar envío' : 'Enviar mensaje'}</button></footer>
             </form>
           </div> : <footer className="inbox-readonly-note">El historial no está disponible en este momento.</footer>}
         </>
       </section>}
     </div>}
+    {showInventoryProposal && selected && selectedConversation?.id === selected.id && <SavedProposal dealerId={dealerId} conversationId={selected.id} agentId={conversationAgents[0]?.id} messages={threadMessages} onClose={() => setShowInventoryProposal(false)} onSelect={(unit, content) => { setReplyDraft(content); setProposalProof(unit.proof); setReplyError(''); setReplyNotice('Propuesta lista para revisar. La disponibilidad se comprobará al enviar.'); replyRequestId.current = null; setShowInventoryProposal(false) }} />}
     {showAgentDraft && selected && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !agentDraftLoading) closeAgentDraft() }}><section className="dialog inbox-agent-draft-dialog" role="dialog" aria-modal="true" aria-labelledby="inbox-agent-draft-title"><header><span className="dialog-icon"><Icon name="brain" size={17} /></span><button className="icon-button" aria-label="Cerrar" onClick={closeAgentDraft} disabled={agentDraftLoading}><Icon name="close" /></button></header><h2 id="inbox-agent-draft-title">Crear borrador con IA</h2><p>Se enviarán a OpenAI los últimos mensajes, los hechos activos, la configuración de SofIA para este dealer y las instrucciones y base aprobada del agente. La política y clasificación A/B/C de SofIA se mantienen como base. No se enviará ningún mensaje automáticamente.</p><label>Agente de SofIA<select value={selectedAgentId} onChange={(event) => setSelectedAgentId(event.target.value)}>{conversationAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name} · {agent.model}</option>)}</select></label><label className="inbox-agent-consent"><input type="checkbox" checked={confirmAgentProcessing} onChange={(event) => setConfirmAgentProcessing(event.target.checked)} /><span>Confirmo que quiero enviar este contexto a OpenAI para preparar un borrador.</span></label>{agentDraftError && <p className="conversation-agents-error" role="alert">{agentDraftError}</p>}<footer><button type="button" className="secondary" onClick={closeAgentDraft} disabled={agentDraftLoading}>Cancelar</button><button type="button" className="primary" onClick={() => void generateAgentDraft()} disabled={!confirmAgentProcessing || !selectedAgentId || agentDraftLoading}>{agentDraftLoading ? 'Generando…' : 'Generar borrador'}</button></footer></section></div>}
   </section>
 }

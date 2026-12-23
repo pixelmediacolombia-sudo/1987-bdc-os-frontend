@@ -26,8 +26,49 @@
 .inventory-check-notice{margin:0;color:#615c54;font-size:12px;line-height:1.5}
 .inventory-dealer-select{display:grid;gap:6px;max-width:360px;color:#605c55;font-size:12px}.inventory-dealer-select select{min-height:40px;padding:0 10px;border:1px solid #deded9;background:#fff;color:#24221f;font:inherit}
 .inventory-manager{display:grid;gap:14px;padding:18px;border:1px solid #ded9ce;background:#fff}.inventory-manager h2{margin:0;font-size:18px}.inventory-manager p{margin:5px 0 0;color:#706b63;font-size:12px;line-height:1.5}
+.inventory-proposal{display:grid;gap:12px;padding:14px;border:1px solid #ded9ce;background:#fff;font-size:12px}.inventory-proposal>p{margin:0;color:#706b63}.inventory-proposal fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;border:0}.inventory-proposal label{display:grid;gap:4px}.inventory-proposal input,.inventory-proposal select{min-width:0;min-height:36px;padding:6px;border:1px solid #deded9;background:#fff}.inventory-proposal article{display:grid;justify-items:start;gap:6px;padding:10px;border-top:1px solid #e3e0da}.inventory-proposal article p{margin:0}.inventory-proposal article small{color:#706b63}.inventory-proposal article img{max-width:120px;height:auto}.inventory-proposal article a{color:#53412f}.inventory-proposal fieldset button{justify-self:start}.inbox-proposal-proof{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;font-size:12px}
+.inbox-thread-content{display:flex;min-height:0;flex:1;flex-direction:column;overflow:auto}.inbox-thread-content .inbox-thread-messages{flex:none;min-height:110px;overflow:visible}.inbox-thread-content>details{flex-shrink:0}.inbox-thread-content>details>summary{cursor:pointer;padding:10px 16px;border-block:1px solid #e8e8e3}.inbox-thread-content .inventory-proposal{margin:0 16px 12px}
+.inventory-proposal fieldset .inventory-proposal-consent{display:flex;align-items:center;gap:8px;grid-column:1/-1;line-height:1.45}.inventory-proposal .inventory-proposal-consent input{width:16px;height:16px;min-width:16px;min-height:16px;flex:none;margin:0;padding:0}
+.inventory-proposal{font-size:13px}.inventory-proposal-heading strong{font-size:15px}.inventory-proposal-heading p{margin:4px 0 0;color:#706b63;line-height:1.45}.inventory-proposal-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 11px;border:1px solid #e6e2d9;background:#faf9f6}.inventory-proposal-summary .secondary{min-height:30px;padding:4px 9px}.inventory-proposal-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}.inventory-proposal-options article{border:1px solid #e3e0da;padding:13px;background:#fcfbf8;align-content:start}.inventory-proposal-options article strong{font-size:15px}.inventory-proposal-options article p{line-height:1.45}.inventory-proposal-options article small{line-height:1.45;overflow-wrap:anywhere}.inventory-proposal-options article button{min-height:34px;margin-top:4px}
+.inbox-reply-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.overlay .dialog.inbox-inventory-dialog{width:min(780px,calc(100vw - 28px));max-height:min(85vh,800px);overflow:auto}.inbox-inventory-dialog>header{align-items:flex-start;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #e3e0da}.inbox-inventory-dialog>header h2{margin:0;font-size:20px}.inbox-inventory-dialog>header p{margin:5px 0 0;color:#706b63;font-size:13px;line-height:1.45}.inbox-inventory-dialog .inventory-proposal{border:0;padding:0}.inbox-inventory-dialog .inventory-proposal fieldset{gap:12px}.inbox-inventory-dialog .inventory-proposal fieldset button{grid-column:1/-1;white-space:nowrap}.inbox-inventory-dialog .inventory-proposal-options article{min-width:0}
+@media(max-width:700px){.inbox-reply-label-row{align-items:flex-start}.inbox-reply-tools{justify-content:flex-end}.inbox-reply-tools .secondary{min-height:32px;padding:5px 8px;font-size:11px}.overlay .dialog.inbox-inventory-dialog{max-height:calc(100dvh - 24px);padding:16px}}
 .inventory-file{position:relative;display:grid;gap:7px;max-width:520px;color:#514d47;font-size:12px;font-weight:650;cursor:pointer}.inventory-file input{position:absolute;width:1px;height:1px;opacity:0}.inventory-file-control{display:flex;align-items:center;gap:11px;min-height:40px;padding:5px 9px;border:1px solid #e3e0da;background:#faf9f6;color:#706b63;font-weight:400}.inventory-file-button{padding:6px 9px;border:1px solid #d8d4cc;background:#fff;color:#24221f;font-weight:650}.inventory-file:focus-within .inventory-file-control{outline:2px solid #85725d;outline-offset:2px}
 .inventory-file-preview{display:grid;justify-items:start;gap:10px;padding:13px;border:1px solid #e8e1d5;background:#fcfaf6;font-size:12px}.inventory-file-preview label{display:flex;align-items:flex-start;gap:8px;line-height:1.5}.inventory-file-preview label input{margin-top:2px}.inventory-file-preview small{color:#77736c}.inventory-file-preview .primary{min-height:36px;padding:0 14px}
 .inventory-source-list{display:grid;gap:8px}.inventory-source-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #eceae5;font-size:12px}.inventory-source-list .secondary{min-height:32px;padding:0 10px;font-size:11px}.inventory-manager-notice{margin:0!important;padding:10px 12px;border:1px solid #cddfc9;background:#f2f8f0;color:#3b6535!important}
 @media(max-width:700px){.inventory-view{padding:20px 16px 36px}.inventory-heading{align-items:start}.inventory-heading h1{font-size:30px}.inventory-heading p:last-child{font-size:12px}.inventory-card-title{flex-wrap:wrap}}
 @media(max-width:700px){.inventory-manager{padding:14px}.inventory-source-list>div{align-items:flex-start;flex-direction:column}}
+@media(max-width:700px){.inventory-proposal fieldset{grid-template-columns:1fr}}
+@media(max-width:850px){.inbox-thread-content{overflow:visible}.inbox-thread-content .inbox-thread-messages{min-height:0}}
+
+/* Give the proposal its own reading space inside the dialog. */
+.overlay .dialog.inbox-inventory-dialog{width:min(920px,calc(100vw - 36px));max-height:calc(100dvh - 48px);padding:30px 34px}
+.inbox-inventory-dialog>header{margin-bottom:24px;padding-bottom:20px}
+.inbox-inventory-dialog>header h2{font-size:24px!important}
+.inbox-inventory-dialog>header p{margin-top:8px;font-size:14px;line-height:1.55}
+.inbox-inventory-dialog .inventory-proposal{gap:20px;font-size:14px}
+.inbox-inventory-dialog .inventory-proposal fieldset{gap:20px 24px}
+.dialog.inbox-inventory-dialog .inventory-proposal label{gap:8px;font-size:13px!important;line-height:1.4}
+.dialog.inbox-inventory-dialog .inventory-proposal input:not([type=checkbox]),.dialog.inbox-inventory-dialog .inventory-proposal select{min-height:46px;padding:10px 12px;font-size:14px}
+.dialog.inbox-inventory-dialog .inventory-proposal-consent{align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid #e5e1d8;background:#f9f8f5;line-height:1.55}
+.dialog.inbox-inventory-dialog .inventory-proposal-consent input{margin-top:2px}
+.inbox-inventory-dialog .inventory-proposal fieldset button{min-height:44px;padding:10px 18px}
+.inbox-inventory-dialog .inventory-proposal-summary{padding:13px 16px;font-size:14px}
+.inbox-inventory-dialog .inventory-proposal-options{gap:18px}
+.inbox-inventory-dialog .inventory-proposal-options article{gap:11px;padding:20px;background:#fff}
+.inbox-inventory-dialog .inventory-proposal-options article>strong:first-child{font-size:18px;line-height:1.3}
+.inbox-inventory-dialog .inventory-proposal-options .inventory-proposal-reason{color:#666159;font-size:13px}
+.inbox-inventory-dialog .inventory-proposal-options .inventory-proposal-price{font-size:21px;line-height:1.2}
+.inbox-inventory-dialog .inventory-proposal-options .inventory-proposal-vin{font-size:12px;letter-spacing:.02em;overflow-wrap:anywhere}
+.inbox-inventory-dialog .inventory-proposal-options article small{font-size:12px;line-height:1.6}
+.inbox-inventory-dialog .inventory-proposal-options article button{min-height:40px;margin-top:8px;padding:8px 14px}
+@media(max-width:700px){.overlay .dialog.inbox-inventory-dialog{width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:20px}.inbox-inventory-dialog>header{margin-bottom:18px;padding-bottom:16px}.inbox-inventory-dialog>header h2{font-size:21px!important}.inbox-inventory-dialog .inventory-proposal fieldset{gap:16px}.inbox-inventory-dialog .inventory-proposal-options article{padding:17px}}
+
+/* Separate the criteria and results into focused dialogs alongside the conversation. */
+.overlay.inbox-inventory-overlay{display:flex;align-items:stretch;justify-content:flex-end;padding:0;background:rgb(20 20 18 / 5%)}
+.overlay.inbox-inventory-overlay .dialog.inbox-inventory-dialog{width:min(520px,100vw);height:100dvh;max-height:100dvh;min-width:0;flex:none;overflow-y:auto;overflow-x:hidden;padding:30px 32px;border-radius:0;box-shadow:-18px 0 48px rgb(0 0 0 / 16%)}
+.inbox-inventory-overlay .inventory-proposal fieldset{grid-template-columns:minmax(0,1fr);gap:18px}
+.inbox-inventory-overlay .inventory-proposal-options{grid-template-columns:minmax(0,1fr)}
+.inbox-inventory-overlay .inventory-proposal-options article{gap:12px}
+.inbox-inventory-overlay .inventory-proposal-options article button.primary,.inbox-inventory-overlay .inventory-proposal-options article button.primary:hover{background:#171717!important;color:#fff!important;border-color:#171717!important}
+.inbox-inventory-overlay .inventory-proposal-options article button.primary:focus-visible{outline:2px solid #171717;outline-offset:3px}
+@media(max-width:700px){.overlay.inbox-inventory-overlay{background:#fff}.overlay.inbox-inventory-overlay .dialog.inbox-inventory-dialog{width:100vw;padding:22px 20px;box-shadow:none}}

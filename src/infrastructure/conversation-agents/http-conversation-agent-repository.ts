@@ -1,5 +1,9 @@
 import type { ConversationAgent, ConversationAgentInput } from '../../domain/conversation-agent/conversation-agent'
 import { HttpClient } from '../http/http-client'
+import type { AvailableInventoryUnit } from '../../domain/inventory/inventory'
+
+export type InventoryProposalCriteria = { requested: string; alternatives: string[]; budgetUsd: number; condition?: 'new' | 'used' }
+export type InventoryProposalOption = { unit: AvailableInventoryUnit; reason: 'solicitado' | 'alternativa' }
 
 export class HttpConversationAgentRepository {
   private readonly http: HttpClient
@@ -26,6 +30,12 @@ export class HttpConversationAgentRepository {
       dealerId,
       conversationId,
       confirmExternalProcessing: true,
+    })
+  }
+
+  async inventoryProposal(dealerId: string, agentId: string, conversationId: string, inventoryProposal: InventoryProposalCriteria): Promise<{ options: InventoryProposalOption[]; model: string }> {
+    return this.http.post(`/auth/conversation-agents/${encodeURIComponent(agentId)}/draft`, {
+      dealerId, conversationId, confirmExternalProcessing: true, inventoryProposal,
     })
   }
 }

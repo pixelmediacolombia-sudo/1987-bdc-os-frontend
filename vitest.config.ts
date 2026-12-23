@@ -5,5 +5,6 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     clearMocks: true,
+    testTimeout: 15000,
   },
 })

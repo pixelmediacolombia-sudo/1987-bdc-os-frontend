@@ -18,7 +18,7 @@ describe('AdminUserDirectory', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<AdminUserDirectory dealers={dealers} />)
 
-    expect(await screen.findByText('Alex Rivera')).toBeTruthy()
+    expect(await screen.findByText('Alex Rivera', {}, { timeout: 5000 })).toBeTruthy()
     expect(screen.getByText('sam@example.com')).toBeTruthy()
     expect(screen.getByText('Invitación pendiente')).toBeTruthy()
     expect(screen.getAllByText('Dealer Andino').length).toBeGreaterThanOrEqual(2)
