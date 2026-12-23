@@ -5,6 +5,7 @@ import Icon from '../../components/Icon'
 import { formatCurrencyCents } from '../../formatting/currency'
 import type { IconName } from '../../app/navigation'
 import { formatCurrentDate } from '../../app/current-date'
+import { bdcPlan } from '../../../domain/bdc/bdc-priority'
 
 type Props = { search: string; onNavigate: (section: 'Bandeja' | 'Oportunidades') => void }
 type Filter = 'Todo' | 'Prioridad'
@@ -29,12 +30,14 @@ const deadlineLabel = (dueAt?: string | null) => {
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'CO'
 const currency = (cents: string, code: string) => formatCurrencyCents(cents, { currency: code, locale: 'es-CO' })
 const channelName = (channel: string) => ({ whatsapp: 'WhatsApp', messenger: 'Messenger', facebook: 'Facebook', instagram: 'Instagram' }[channel.toLowerCase()] ?? channel)
+const appointmentLabel = (status?: string | null) => ({ scheduled: 'Cita programada', confirmed: 'Cita confirmada', no_show: 'Ausencia en cita' }[status ?? ''] ?? '')
 
 export default function HomeDashboard({ search, onNavigate }: Props) {
   const [data, setData] = useState<HomeDashboardData | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<Filter>('Todo')
+  const [now, setNow] = useState(() => Date.now())
 
   async function load() {
     setLoading(true); setError('')
@@ -47,12 +50,16 @@ export default function HomeDashboard({ search, onNavigate }: Props) {
     finally { setLoading(false) }
   }
   useEffect(() => { void load() }, [])
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
-  const visible = useMemo(() => (data?.attention ?? []).filter((item, index) => {
+  const visible = useMemo(() => (data?.attention ?? []).map(item => ({ item, plan: bdcPlan(item, now) })).filter(({ item, plan }) => {
     const matchesSearch = !search.trim() || `${item.name} ${item.summary ?? ''} ${channelName(item.channel)}`.toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es'))
-    const matchesFilter = filter !== 'Prioridad' || index === 0
+    const matchesFilter = filter !== 'Prioridad' || plan.rank <= 3
     return matchesSearch && matchesFilter
-  }), [data, filter, search])
+  }).sort((a, b) => a.plan.rank - b.plan.rank || Date.parse(a.item.waitingSince ?? a.item.lastActivity) - Date.parse(b.item.waitingSince ?? b.item.lastActivity)), [data, filter, search, now])
   const metrics = data?.metrics
 
   return <div className="home-dashboard">
@@ -66,7 +73,7 @@ export default function HomeDashboard({ search, onNavigate }: Props) {
     </section>
     <div className="content-grid"><section className="panel queue" aria-labelledby="queue-title"><div className="panel-heading"><div><div className="title-count"><h2 id="queue-title">Conversaciones por responder</h2><b>{loading ? '—' : filter === 'Todo' && !search.trim() ? metrics?.pendingResponses ?? visible.length : visible.length}</b></div><p>Una lectura no cierra la espera del cliente.</p></div><button className="link-button" onClick={() => onNavigate('Bandeja')}>Abrir bandeja <Icon name="arrow" size={14} /></button></div>
       <div className="filter-row"><div className="filters" role="group" aria-label="Filtrar conversaciones">{(['Todo', 'Prioridad'] as const).map((item) => <button key={item} className={filter === item ? 'selected' : ''} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}{item === 'Prioridad' && <i />}</button>)}</div></div>
-      <div className="lead-list">{loading ? <div className="empty"><strong>Cargando conversaciones…</strong></div> : visible.length ? visible.slice(0, 6).map((item, index) => <button className="lead-row" key={item.id} onClick={() => onNavigate('Bandeja')}><span className={`lead-avatar ${index % 2 ? 'neutral' : 'warm'}`}>{initials(item.name)}</span><span className="lead-copy"><span className="lead-name"><strong>{item.name}</strong><em className={`status ${index === 0 ? 'status-prioridad' : 'status-seguimiento'}`}><i />{index === 0 ? 'Pendiente más antiguo' : 'Pendiente'}</em></span><span className="lead-summary">{item.summary || 'Sin mensaje de texto disponible.'}</span><span className="lead-meta">{channelName(item.channel)}<i />Sin respuesta desde {relativeTime(item.waitingSince ?? item.lastActivity)}<i />Último entrante {relativeTime(item.lastInboundAt ?? item.lastActivity)}<i />{item.assignedUserName ?? 'Sin asignar'}<i />{deadlineLabel(item.dueAt)}{item.consentState === 'denied' && <> <i />Envío bloqueado</>}</span></span><span className="row-arrow"><Icon name="arrow" size={15} /></span></button>) : <div className="empty"><Icon name="inbox" size={18} /><strong>{search ? 'No encontramos conversaciones' : 'No hay conversaciones pendientes'}</strong><span>{search ? 'Prueba otra búsqueda.' : 'No hay mensajes de clientes pendientes de respuesta humana.'}</span></div>}</div>
+      <div className="lead-list">{loading ? <div className="empty"><strong>Cargando conversaciones…</strong></div> : visible.length ? visible.slice(0, 6).map(({ item, plan }, index) => <button className="lead-row" key={item.id} onClick={() => onNavigate('Bandeja')}><span className={`lead-avatar ${index % 2 ? 'neutral' : 'warm'}`}>{initials(item.name)}</span><span className="lead-copy"><span className="lead-name"><strong>{item.name}</strong><em className={`status ${plan.level === 'urgent' || plan.level === 'high' ? 'status-prioridad' : 'status-seguimiento'}`}><i />{plan.level === 'blocked' ? 'Envío bloqueado' : plan.level === 'urgent' ? 'Vencida' : plan.level === 'high' ? 'Atención' : 'Pendiente'}</em></span><span className="lead-summary">{item.summary || 'Sin mensaje de texto disponible.'}</span><span className="lead-meta">{channelName(item.channel)}<i />Sin respuesta desde {relativeTime(item.waitingSince ?? item.lastActivity)}<i />Último entrante {relativeTime(item.lastInboundAt ?? item.lastActivity)}<i />{item.assignedUserName ?? 'Sin asignar'}<i />{deadlineLabel(item.dueAt)}{item.appointmentStatus && <> <i />{appointmentLabel(item.appointmentStatus)}</>}</span><span className="lead-next-action"><strong>{plan.reason}</strong> · Siguiente: {plan.nextAction}</span></span><span className="row-arrow"><Icon name="arrow" size={15} /></span></button>) : <div className="empty"><Icon name="inbox" size={18} /><strong>{search ? 'No encontramos conversaciones' : 'No hay conversaciones pendientes'}</strong><span>{search ? 'Prueba otra búsqueda.' : 'No hay mensajes de clientes pendientes de respuesta humana.'}</span></div>}</div>
     </section><aside className="side-column"><section className="panel activity"><div className="panel-heading compact"><div><h2>Actividad reciente</h2><p>Cambios guardados en este dealer</p></div></div><div className="activity-list">{(data?.activities ?? []).length ? data!.activities.map((activity) => <Activity key={activity.id} icon={activity.category === 'opportunities' ? 'pipeline' : 'users'} title={activity.category === 'opportunities' ? 'Oportunidad actualizada' : 'Contacto actualizado'} text={activity.summary} time={relativeTime(activity.createdAt)} />) : <div className="activity-empty">La actividad registrada aparecerá aquí.</div>}</div></section></aside></div>
   </div>
 }

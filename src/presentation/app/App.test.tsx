@@ -17,9 +17,9 @@ const policySettings = {
 const dashboardData = {
   metrics: { unreadConversations: 3, newContacts: 2, activeOpportunities: 1, pipelineValueCents: '2500000000' },
   attention: [
-    { id: 'conversation-1', contactId: 'contact-1', name: 'Laura Méndez', channel: 'whatsapp', lastActivity: '2026-11-26T10:00:00.000Z', summary: 'Consulta por una SUV familiar.' },
-    { id: 'conversation-2', contactId: 'contact-2', name: 'Julián Torres', channel: 'messenger', lastActivity: '2026-11-26T09:00:00.000Z', summary: 'Pregunta por disponibilidad.' },
-    { id: 'conversation-3', contactId: 'contact-3', name: 'Valentina Cruz', channel: 'instagram', lastActivity: '2026-11-26T08:00:00.000Z', summary: 'Quiere agendar una visita.' },
+    { id: 'conversation-1', contactId: 'contact-1', name: 'Laura Méndez', channel: 'whatsapp', lastActivity: '2026-11-26T10:00:00.000Z', dueAt: new Date(Date.now() - 10 * 60_000).toISOString(), assignedUserId: 'advisor-1', assignedUserName: 'Ana', summary: 'Consulta por una SUV familiar.' },
+    { id: 'conversation-2', contactId: 'contact-2', name: 'Julián Torres', channel: 'messenger', lastActivity: '2026-11-26T09:00:00.000Z', dueAt: new Date(Date.now() + 30 * 60_000).toISOString(), assignedUserId: 'advisor-1', assignedUserName: 'Ana', summary: 'Pregunta por disponibilidad.' },
+    { id: 'conversation-3', contactId: 'contact-3', name: 'Valentina Cruz', channel: 'instagram', lastActivity: '2026-11-26T08:00:00.000Z', dueAt: new Date(Date.now() + 30 * 60_000).toISOString(), assignedUserId: 'advisor-1', assignedUserName: 'Ana', summary: 'Quiere agendar una visita.' },
   ],
   activities: [],
 }
@@ -84,7 +84,7 @@ describe('HGS CRM first screen', () => {
     expect(screen.queryByText('1987 Marketing')).toBeNull()
   })
 
-  it('filters the work queue to its oldest conversation by priority', async () => {
+  it('filters the work queue to cases with an explainable priority', async () => {
     const user = userEvent.setup()
     await renderDashboard()
     expect(screen.getByText('Julián Torres')).toBeTruthy()
