@@ -619,6 +619,9 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
   margin-top: 18px;
   margin-bottom: 32px;
 }
+.home-dashboard .home-heading-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.home-dashboard .home-dealer-picker { display: grid; gap: 5px; min-width: 210px; color: var(--raster-muted); font-size: 11px; font-weight: 700; }
+.home-dashboard .home-dealer-picker select { min-height: 42px; padding: 8px 10px; border: 1px solid var(--raster-rule); background: #fff; color: var(--raster-ink); font-size: 13px; }
 .home-dashboard .metrics { gap: 14px; margin-bottom: 20px; }
 .home-dashboard .metric {
   min-height: 150px;
@@ -665,7 +668,9 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
   .automation-editor-header .automation-save-actions { width: 100%; flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
-  .home-dashboard .page-heading { margin-top: 0; margin-bottom: 22px; }
+  .home-dashboard .page-heading { align-items: stretch; margin-top: 0; margin-bottom: 22px; }
+  .home-dashboard .home-heading-actions, .home-dashboard .home-dealer-picker { width: 100%; }
+  .home-dashboard .home-heading-actions .primary { width: 100%; }
   .home-dashboard .metrics { gap: 10px; }
   .home-dashboard .metric { min-height: 138px; padding: 12px; }
   .home-dashboard .queue, .home-dashboard .activity { padding: 12px; }
@@ -731,6 +736,7 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
   padding: 10px 16px;
 }
 .inbox-toolbar > * { transform: none; }
+.inbox-dealer-scope select { min-width: 180px; max-width: 250px; min-height: 36px; padding: 6px 9px; border: 1px solid var(--raster-rule); background: #fff; color: var(--raster-ink); font-size: 12px; }
 .inbox-toolbar .inbox-dealer-scope { min-width: 0; padding: 0; }
 .inbox-dealer-scope small { font-size: 10px; }
 .inbox-dealer-scope strong { font-size: 12px; }
@@ -773,6 +779,12 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
   .inbox-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inbox-toolbar .inbox-dealer-scope, .inbox-count { grid-column: 1 / -1; }
   .inbox-card-meta { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .inbox-toolbar .inbox-dealer-scope select { max-width: none; }
+  .inbox-toolbar .inbox-ai-agent-status { grid-column: 1; grid-row: 2; min-width: 0; }
+  .inbox-toolbar .inbox-unread-filter { grid-column: 2; grid-row: 2; min-width: 0; }
+  .inbox-toolbar .inbox-channel-filter { grid-column: 1 / -1; grid-row: 3; }
 }
 
 /* Keep the workflow name and every action on the same desktop baseline. */

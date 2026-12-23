@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { HomeDashboardData } from '../../../domain/opportunity/opportunity'
+import type { ContactDealer } from '../../../domain/contact/contact'
 import { appServices } from '../../../core/container'
 import Icon from '../../components/Icon'
 import { formatCurrencyCents } from '../../formatting/currency'
@@ -7,7 +8,7 @@ import type { IconName } from '../../app/navigation'
 import { formatCurrentDate } from '../../app/current-date'
 import { bdcPlan } from '../../../domain/bdc/bdc-priority'
 
-type Props = { search: string; onNavigate: (section: 'Bandeja' | 'Oportunidades') => void; onOpenConversation: (conversationId: string) => void }
+type Props = { search: string; selectedDealerId?: string; onDealerChange?: (dealerId: string) => void; onNavigate: (section: 'Bandeja' | 'Oportunidades', dealerId?: string) => void; onOpenConversation: (conversationId: string, dealerId: string) => void }
 type Filter = 'Todo' | 'Prioridad'
 const relativeTime = (value: string) => {
   const elapsed = Math.max(0, Date.now() - new Date(value).getTime())
@@ -30,51 +31,70 @@ const deadlineLabel = (dueAt?: string | null) => {
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'CO'
 const currency = (cents: string, code: string) => formatCurrencyCents(cents, { currency: code, locale: 'es-CO' })
 const channelName = (channel: string) => ({ whatsapp: 'WhatsApp', messenger: 'Messenger', facebook: 'Facebook', instagram: 'Instagram' }[channel.toLowerCase()] ?? channel)
-const appointmentLabel = (status?: string | null) => ({ scheduled: 'Cita programada', confirmed: 'Cita confirmada', no_show: 'Ausencia en cita' }[status ?? ''] ?? '')
+const appointmentLabel = (status?: string | null, priorNoShowAt?: string | null) => priorNoShowAt && (status === 'scheduled' || status === 'confirmed')
+  ? 'Nueva cita tras ausencia'
+  : ({ scheduled: 'Cita programada', confirmed: 'Cita confirmada', no_show: 'Ausencia en cita' }[status ?? ''] ?? '')
 
-export default function HomeDashboard({ search, onNavigate, onOpenConversation }: Props) {
+export default function HomeDashboard({ search, selectedDealerId = '', onDealerChange = () => {}, onNavigate, onOpenConversation }: Props) {
+  const [dealers, setDealers] = useState<ContactDealer[]>([])
+  const [dealersLoaded, setDealersLoaded] = useState(false)
+  const [dealerId, setDealerId] = useState(selectedDealerId)
   const [data, setData] = useState<HomeDashboardData | null>(null)
+  const [dataDealerId, setDataDealerId] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [retryCount, setRetryCount] = useState(0)
   const [filter, setFilter] = useState<Filter>('Todo')
   const [now, setNow] = useState(() => Date.now())
 
-  async function load() {
-    setLoading(true); setError('')
-    try {
-      const dealers = await appServices.opportunities.listDealers()
-      if (!dealers.length) { setData({ metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineByCurrency: [] }, attention: [], activities: [] }); return }
-      const result = await appServices.opportunities.dashboard(dealers[0].id)
-      setData(result)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar la información del dealer.') }
-    finally { setLoading(false) }
-  }
-  useEffect(() => { void load() }, [])
+  useEffect(() => {
+    let active = true
+    setLoading(true); setDealersLoaded(false); setError('')
+    appServices.opportunities.listDealers().then((items) => {
+      if (!active) return
+      setDealers(items)
+      setDealersLoaded(true)
+      setDealerId((current) => items.some((item) => item.id === current) ? current : items[0]?.id ?? '')
+      if (!items.length) { setData({ metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineByCurrency: [] }, attention: [], activities: [] }); setLoading(false) }
+    }).catch((cause: unknown) => { if (active) { setDealersLoaded(true); setError(cause instanceof Error ? cause.message : 'No pudimos cargar los dealers asociados.'); setLoading(false) } })
+    return () => { active = false }
+  }, [retryCount])
+  useEffect(() => {
+    if (!dealersLoaded || !dealerId || !dealers.some((dealer) => dealer.id === dealerId)) return
+    let active = true
+    setLoading(true); setError(''); setData(null)
+    appServices.opportunities.dashboard(dealerId).then((result) => { if (active) { setData(result); setDataDealerId(dealerId) } })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'No pudimos cargar la información del dealer.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [dealerId, dealers, dealersLoaded])
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
 
-  const visible = useMemo(() => (data?.attention ?? []).map(item => ({ item, plan: bdcPlan(item, now) })).filter(({ item, plan }) => {
+  const currentData = !loading && dataDealerId === dealerId ? data : null
+  const displayLoading = loading || (!error && Boolean(dealerId && dataDealerId !== dealerId))
+  const visible = useMemo(() => (currentData?.attention ?? []).map(item => ({ item, plan: bdcPlan(item, now) })).filter(({ item, plan }) => {
     const matchesSearch = !search.trim() || `${item.name} ${item.summary ?? ''} ${channelName(item.channel)}`.toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es'))
     const matchesFilter = filter !== 'Prioridad' || plan.rank <= 3
     return matchesSearch && matchesFilter
-  }).sort((a, b) => a.plan.rank - b.plan.rank || Date.parse(a.item.waitingSince ?? a.item.lastActivity) - Date.parse(b.item.waitingSince ?? b.item.lastActivity)), [data, filter, search, now])
-  const metrics = data?.metrics
+  }).sort((a, b) => a.plan.rank - b.plan.rank || Date.parse(a.item.waitingSince ?? a.item.lastActivity) - Date.parse(b.item.waitingSince ?? b.item.lastActivity)), [currentData, filter, search, now])
+  const metrics = currentData?.metrics
 
   return <div className="home-dashboard">
-    <div className="page-heading"><div><p className="eyebrow">{formatCurrentDate()}</p><h1>Resumen de hoy</h1><p className="subtitle">Prioriza los mensajes que esperan respuesta humana. Leerlos no detiene la espera.</p></div><button className="primary" onClick={() => onNavigate('Oportunidades')}><Icon name="plus" size={16} /> Nueva oportunidad</button></div>
-    {error && <div className="home-data-error" role="alert"><span>{error}</span><button className="secondary" onClick={() => void load()}>Reintentar</button></div>}
+    <div className="page-heading"><div><p className="eyebrow">{formatCurrentDate()}</p><h1>Resumen de hoy</h1><p className="subtitle">Prioriza los mensajes que esperan respuesta humana. Leerlos no detiene la espera.</p></div><div className="home-heading-actions">{dealers.length > 1 && <label className="home-dealer-picker">Dealer del resumen<select aria-label="Dealer del resumen" value={dealerId} onChange={(event) => { setDealerId(event.target.value); onDealerChange(event.target.value) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name || 'Dealer sin nombre'}</option>)}</select></label>}<button className="primary" onClick={() => onNavigate('Oportunidades')}><Icon name="plus" size={16} /> Nueva oportunidad</button></div></div>
+    {error && <div className="home-data-error" role="alert"><span>{error}</span><button className="secondary" onClick={() => setRetryCount((count) => count + 1)}>Reintentar</button></div>}
     <section className="metrics" aria-label="Indicadores del dealer">
-      <article className="metric metric-feature"><span className="metric-icon"><Icon name="inbox" size={16} /></span><strong className="small-number">{loading ? '—' : metrics?.unreadConversations ?? 0}</strong><b className="metric-title">Conversaciones sin leer</b><small>Estado de lectura, independiente de respuesta</small></article>
-      <article className="metric"><span className="metric-icon"><Icon name="users" size={16} /></span><strong className="small-number">{loading ? '—' : metrics?.newContacts ?? 0}</strong><b className="metric-title">Contactos nuevos</b><small>Este mes</small></article>
-      <article className="metric"><span className="metric-icon"><Icon name="target" size={16} /></span><strong className="small-number">{loading ? '—' : metrics?.activeOpportunities ?? 0}</strong><b className="metric-title">Oportunidades abiertas</b><small>En seguimiento</small></article>
-      <article className="metric pipeline-metric"><span className="metric-icon"><Icon name="pipeline" size={16} /></span><strong className="small-number">{loading ? '—' : (metrics?.pipelineByCurrency ?? [{ currency: 'COP', amountCents: metrics?.pipelineValueCents ?? '0' }]).map((total) => currency(total.amountCents, total.currency)).join(' · ') || '—'}</strong><b className="metric-title">Valor de oportunidades</b><small>Suma estimada de las abiertas</small></article>
+      <article className="metric metric-feature"><span className="metric-icon"><Icon name="inbox" size={16} /></span><strong className="small-number">{displayLoading ? '—' : metrics?.unreadConversations ?? 0}</strong><b className="metric-title">Conversaciones sin leer</b><small>Estado de lectura, independiente de respuesta</small></article>
+      <article className="metric"><span className="metric-icon"><Icon name="users" size={16} /></span><strong className="small-number">{displayLoading ? '—' : metrics?.newContacts ?? 0}</strong><b className="metric-title">Contactos nuevos</b><small>Este mes</small></article>
+      <article className="metric"><span className="metric-icon"><Icon name="target" size={16} /></span><strong className="small-number">{displayLoading ? '—' : metrics?.activeOpportunities ?? 0}</strong><b className="metric-title">Oportunidades abiertas</b><small>En seguimiento</small></article>
+      <article className="metric pipeline-metric"><span className="metric-icon"><Icon name="pipeline" size={16} /></span><strong className="small-number">{displayLoading ? '—' : (metrics?.pipelineByCurrency ?? [{ currency: 'COP', amountCents: metrics?.pipelineValueCents ?? '0' }]).map((total) => currency(total.amountCents, total.currency)).join(' · ') || '—'}</strong><b className="metric-title">Valor de oportunidades</b><small>Suma estimada de las abiertas</small></article>
     </section>
-    <div className="content-grid"><section className="panel queue" aria-labelledby="queue-title"><div className="panel-heading"><div><div className="title-count"><h2 id="queue-title">Conversaciones por responder</h2><b>{loading ? '—' : filter === 'Todo' && !search.trim() ? metrics?.pendingResponses ?? visible.length : visible.length}</b></div><p>Una lectura no cierra la espera del cliente.</p></div><button className="link-button" onClick={() => onNavigate('Bandeja')}>Abrir bandeja <Icon name="arrow" size={14} /></button></div>
+    <div className="content-grid"><section className="panel queue" aria-labelledby="queue-title"><div className="panel-heading"><div><div className="title-count"><h2 id="queue-title">Conversaciones por responder</h2><b>{displayLoading ? '—' : filter === 'Todo' && !search.trim() ? metrics?.pendingResponses ?? visible.length : visible.length}</b></div><p>Una lectura no cierra la espera del cliente.</p></div><button className="link-button" onClick={() => onNavigate('Bandeja', dealerId)}>Abrir bandeja <Icon name="arrow" size={14} /></button></div>
       <div className="filter-row"><div className="filters" role="group" aria-label="Filtrar conversaciones">{(['Todo', 'Prioridad'] as const).map((item) => <button key={item} className={filter === item ? 'selected' : ''} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}{item === 'Prioridad' && <i />}</button>)}</div></div>
-      <div className="lead-list">{loading ? <div className="empty"><strong>Cargando conversaciones…</strong></div> : visible.length ? visible.slice(0, 8).map(({ item, plan }, index) => <button className="lead-row" key={item.id} onClick={() => onOpenConversation(item.id)}><span className={`lead-avatar ${index % 2 ? 'neutral' : 'warm'}`}>{initials(item.name)}</span><span className="lead-copy"><span className="lead-name"><strong>{item.name}</strong><em className={`status ${plan.level === 'urgent' || plan.level === 'high' ? 'status-prioridad' : 'status-seguimiento'}`}><i />{plan.level === 'blocked' ? 'Envío bloqueado' : plan.level === 'urgent' ? 'Vencida' : plan.level === 'high' ? 'Atención' : 'Pendiente'}</em></span><span className="lead-summary">{item.summary || 'Sin mensaje de texto disponible.'}</span><span className="lead-meta">{channelName(item.channel)}<i />Sin respuesta desde {relativeTime(item.waitingSince ?? item.lastActivity)}<i />Último entrante {relativeTime(item.lastInboundAt ?? item.lastActivity)}<i />{item.assignedUserName ?? 'Sin asignar'}<i />{deadlineLabel(item.dueAt)}{item.appointmentStatus && <> <i />{appointmentLabel(item.appointmentStatus)}</>}</span><span className="lead-next-action"><strong>{plan.reason}</strong> · Siguiente: {plan.nextAction}</span></span><span className="row-arrow"><Icon name="arrow" size={15} /></span></button>) : <div className="empty"><Icon name="inbox" size={18} /><strong>{search ? 'No encontramos conversaciones' : 'No hay conversaciones pendientes'}</strong><span>{search ? 'Prueba otra búsqueda.' : 'No hay mensajes de clientes pendientes de respuesta humana.'}</span></div>}</div>
-    </section><aside className="side-column"><section className="panel activity"><div className="panel-heading compact"><div><h2>Actividad reciente</h2><p>Cambios guardados en este dealer</p></div></div><div className="activity-list">{(data?.activities ?? []).length ? data!.activities.map((activity) => <Activity key={activity.id} icon={activity.category === 'opportunities' ? 'pipeline' : 'users'} title={activity.category === 'opportunities' ? 'Oportunidad actualizada' : 'Contacto actualizado'} text={activity.summary} time={relativeTime(activity.createdAt)} />) : <div className="activity-empty">La actividad registrada aparecerá aquí.</div>}</div></section></aside></div>
+      <div className="lead-list">{displayLoading ? <div className="empty"><strong>Cargando conversaciones…</strong></div> : visible.length ? visible.slice(0, 8).map(({ item, plan }, index) => <button className="lead-row" key={item.id} onClick={() => onOpenConversation(item.id, dealerId)}><span className={`lead-avatar ${index % 2 ? 'neutral' : 'warm'}`}>{initials(item.name)}</span><span className="lead-copy"><span className="lead-name"><strong>{item.name}</strong><em className={`status ${plan.level === 'urgent' || plan.level === 'high' ? 'status-prioridad' : 'status-seguimiento'}`}><i />{plan.level === 'blocked' ? 'Envío bloqueado' : plan.level === 'urgent' ? 'Vencida' : plan.level === 'high' ? 'Atención' : 'Pendiente'}</em></span><span className="lead-summary">{item.summary || 'Sin mensaje de texto disponible.'}</span><span className="lead-meta">{channelName(item.channel)}<i />Sin respuesta desde {relativeTime(item.waitingSince ?? item.lastActivity)}<i />Último entrante {relativeTime(item.lastInboundAt ?? item.lastActivity)}<i />{item.assignedUserName ?? 'Sin asignar'}<i />{deadlineLabel(item.dueAt)}{item.appointmentStatus && <> <i />{appointmentLabel(item.appointmentStatus, item.priorNoShowAt)}</>}</span><span className="lead-next-action"><strong>{plan.reason}</strong> · Siguiente: {plan.nextAction}</span></span><span className="row-arrow"><Icon name="arrow" size={15} /></span></button>) : <div className="empty"><Icon name="inbox" size={18} /><strong>{search ? 'No encontramos conversaciones' : 'No hay conversaciones pendientes'}</strong><span>{search ? 'Prueba otra búsqueda.' : 'No hay mensajes de clientes pendientes de respuesta humana.'}</span></div>}</div>
+    </section><aside className="side-column"><section className="panel activity"><div className="panel-heading compact"><div><h2>Actividad reciente</h2><p>Cambios guardados en este dealer</p></div></div><div className="activity-list">{(currentData?.activities ?? []).length ? currentData!.activities.map((activity) => <Activity key={activity.id} icon={activity.category === 'opportunities' ? 'pipeline' : 'users'} title={activity.category === 'opportunities' ? 'Oportunidad actualizada' : 'Contacto actualizado'} text={activity.summary} time={relativeTime(activity.createdAt)} />) : <div className="activity-empty">La actividad registrada aparecerá aquí.</div>}</div></section></aside></div>
   </div>
 }
 

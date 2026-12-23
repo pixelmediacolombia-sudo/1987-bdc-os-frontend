@@ -73,6 +73,8 @@ function App() {
   const [dealerStatusFilter, setDealerStatusFilter] = useState<'Todos' | DealerStatus>('Todos')
   const [search, setSearch] = useState('')
   const [inboxFocusId, setInboxFocusId] = useState('')
+  const [inboxFocusDealerId, setInboxFocusDealerId] = useState('')
+  const [homeDealerId, setHomeDealerId] = useState('')
   const [dealers, setDealers] = useState<DealerEntry[]>([])
   const [workspaceName, setWorkspaceName] = useState<string | undefined>()
   const [adminLoading, setAdminLoading] = useState(true)
@@ -201,9 +203,9 @@ function App() {
   if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} onSubmit={signIn} />
   const isAdmin = authUser.accountType === 'admin'
   const nav = navigationFor(authUser.accountType, authUser.dealerRole)
-  function navigate(section: Section) {
+  function navigate(section: Section, dealerId?: string) {
     if (!nav.some((item) => item.name === section)) return
-    if (section === 'Bandeja') setInboxFocusId('')
+    if (section === 'Bandeja') { setInboxFocusId(''); setInboxFocusDealerId(dealerId ?? '') }
     if (section === 'Configuración' && active !== 'Configuración') {
       setReturnSection(active)
       setConfigurationSection(isAdmin ? 'meta' : 'profile')
@@ -211,9 +213,10 @@ function App() {
     if (section !== active) setSearch('')
     setActive(section)
   }
-  function openConversation(conversationId: string) {
+  function openConversation(conversationId: string, dealerId: string) {
     setSearch('')
     setInboxFocusId(conversationId)
+    setInboxFocusDealerId(dealerId)
     setActive('Bandeja')
   }
   function backFromConfiguration() { setSearch(''); setActive(nav.some((item) => item.name === returnSection) ? returnSection : isAdmin ? 'Resumen' : 'Inicio') }
@@ -227,8 +230,8 @@ function App() {
                 : active === 'Controles' ? <AdminControls />
                   : active === 'Configuración' ? <AdminGlobalConfiguration section={configurationSection} dealers={filterDealers(dealers, { status: 'Todos', query: search })} loading={adminLoading} error={adminError} search={search} onRetry={retryAdminLoad} onSelectDealer={setSelectedDealer} />
                     : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">ADMINISTRACIÓN HGS CRM</p><h1>{sectionTitles[active]}</h1><p>Esta vista se habilitará al conectar los servicios de administración del backend.</p><button className="secondary" onClick={() => setActive('Resumen')}>Volver al resumen</button></section>
-    ) : active === 'Inicio' ? <HomeDashboard search={search} onNavigate={navigate} onOpenConversation={openConversation} />
-      : active === 'Bandeja' ? <InboxView search={search} onSearch={setSearch} focusConversationId={inboxFocusId} onShowAll={() => setInboxFocusId('')} />
+    ) : active === 'Inicio' ? <HomeDashboard search={search} selectedDealerId={homeDealerId} onDealerChange={setHomeDealerId} onNavigate={navigate} onOpenConversation={openConversation} />
+      : active === 'Bandeja' ? <InboxView search={search} onSearch={setSearch} focusConversationId={inboxFocusId} focusDealerId={inboxFocusDealerId} onShowAll={() => { setInboxFocusId(''); setInboxFocusDealerId('') }} />
         : active === 'Contactos' ? <ContactsView search={search} />
           : active === 'Oportunidades' ? <OpportunitiesView search={search} />
             : active === 'Inventario' ? <InventoryView search={search} canManage={authUser.dealerRole === 'manager'} />

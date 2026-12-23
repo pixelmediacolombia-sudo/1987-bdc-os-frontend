@@ -139,7 +139,7 @@ describe('flujo FE-04 de oportunidades con datos persistidos', () => {
     vi.stubGlobal('fetch', dashboardApi)
     render(<HomeDashboard search="" onNavigate={() => undefined} onOpenConversation={() => undefined} />)
     expect(await screen.findByText('Oportunidades abiertas')).toBeTruthy()
-    expect(screen.getByText(/25\.000\.000/)).toBeTruthy()
+    expect(await screen.findByText(/25\.000\.000/)).toBeTruthy()
     expect(await screen.findByText('La oportunidad DEMO LOCAL SUV FE04 cambió a working.')).toBeTruthy()
     expect(await screen.findByText('Comprador QA')).toBeTruthy()
     expect(document.querySelector('.lead-meta')?.textContent).toContain('Sin respuesta desde hace 50 min')

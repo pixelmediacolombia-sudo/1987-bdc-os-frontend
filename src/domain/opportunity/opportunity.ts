@@ -57,12 +57,15 @@ export type HomeDashboardData = {
     waitingSince?: string
     lastInboundAt?: string
     dueAt?: string | null
+    bdcAbandonedAfterMinutes?: number | null
+    bdcEscalateAfterMinutes?: number | null
     assignedUserId?: string | null
     assignedUserName?: string | null
     consentState?: string
     appointmentStatus?: 'scheduled' | 'confirmed' | 'no_show' | null
     appointmentStartsAt?: string | null
     appointmentTitle?: string | null
+    priorNoShowAt?: string | null
     summary: string | null
   }>
   activities: Array<{

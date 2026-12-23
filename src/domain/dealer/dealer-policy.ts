@@ -8,6 +8,8 @@ export type DealerPolicyOverrides = {
   }
   quietHours?: { enabled?: boolean; start?: string | null; end?: string | null }
   responseSlaMinutes?: number
+  bdcAbandonedAfterMinutes?: number
+  bdcEscalateAfterMinutes?: number
   commercialQualification?: { requireBdcReview: boolean }
 }
 
@@ -23,6 +25,8 @@ export type DealerPolicySummary = {
   }
   quietHours: { enabled: boolean; start: string | null; end: string | null }
   responseSlaMinutes?: number | null
+  bdcAbandonedAfterMinutes?: number | null
+  bdcEscalateAfterMinutes?: number | null
   commercialQualification?: { requireBdcReview: boolean }
 }
 

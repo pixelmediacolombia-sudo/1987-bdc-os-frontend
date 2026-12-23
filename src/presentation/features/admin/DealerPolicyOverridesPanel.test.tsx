@@ -43,7 +43,7 @@ describe('DealerPolicyOverridesPanel', () => {
 
   it('requires a preview before saving and saves only the preview token', async () => {
     get.mockResolvedValue(settings)
-    preview.mockResolvedValue({ previewId: 'preview-1', expectedVersion: 0, baseline: settings.baseline, proposed: { ...settings.baseline, responseSlaMinutes: 45, vehicleDownPayments: { ...settings.baseline.vehicleDownPayments, sedan: { min: 2500, target: 3000 }, other: [{ name: 'Camión', min: 5000, target: null }] } }, overrides: { vehicleDownPayments: { sedan: { min: 2500 }, other: [{ name: 'Camión', min: 5000 }] }, responseSlaMinutes: 45 } })
+    preview.mockResolvedValue({ previewId: 'preview-1', expectedVersion: 0, baseline: settings.baseline, proposed: { ...settings.baseline, responseSlaMinutes: 45, bdcAbandonedAfterMinutes: 60, bdcEscalateAfterMinutes: 120, vehicleDownPayments: { ...settings.baseline.vehicleDownPayments, sedan: { min: 2500, target: 3000 }, other: [{ name: 'Camión', min: 5000, target: null }] } }, overrides: { vehicleDownPayments: { sedan: { min: 2500 }, other: [{ name: 'Camión', min: 5000 }] }, responseSlaMinutes: 45, bdcAbandonedAfterMinutes: 60, bdcEscalateAfterMinutes: 120 } })
     save.mockResolvedValue({ version: 1 })
     render(<DealerPolicyOverridesPanel dealerId="dealer-1" />)
 
@@ -54,12 +54,14 @@ describe('DealerPolicyOverridesPanel', () => {
     fireEvent.change(screen.getByLabelText('Nombre Otro 1'), { target: { value: 'Camión' } })
     fireEvent.change(screen.getByLabelText('Mínimo Otro 1'), { target: { value: '5000' } })
     fireEvent.change(screen.getByLabelText('Vencimiento de respuesta en minutos'), { target: { value: '45' } })
+    fireEvent.change(screen.getByLabelText('Umbral de abandono en minutos'), { target: { value: '60' } })
+    fireEvent.change(screen.getByLabelText('Umbral de escalación en minutos'), { target: { value: '120' } })
     fireEvent.click(screen.getByRole('button', { name: 'Revisar cambios' }))
     await screen.findByRole('region', { name: 'Vista previa de la política' })
     expect(screen.getByRole('button', { name: 'Guardar versión' })).toHaveProperty('disabled', false)
     expect(screen.getByText('Camión')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar versión' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith('dealer-1', 'preview-1', 'admin'))
-    expect(preview).toHaveBeenCalledWith('dealer-1', { vehicleDownPayments: { sedan: { min: 2500 }, other: [{ name: 'Camión', min: 5000 }] }, responseSlaMinutes: 45 }, 'admin')
+    expect(preview).toHaveBeenCalledWith('dealer-1', { vehicleDownPayments: { sedan: { min: 2500 }, other: [{ name: 'Camión', min: 5000 }] }, responseSlaMinutes: 45, bdcAbandonedAfterMinutes: 60, bdcEscalateAfterMinutes: 120 }, 'admin')
   })
 })
