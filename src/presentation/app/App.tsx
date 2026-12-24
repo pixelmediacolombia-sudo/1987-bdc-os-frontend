@@ -234,7 +234,7 @@ function App() {
       : active === 'Bandeja' ? <InboxView search={search} onSearch={setSearch} focusConversationId={inboxFocusId} focusDealerId={inboxFocusDealerId} onShowAll={() => { setInboxFocusId(''); setInboxFocusDealerId('') }} />
         : active === 'Contactos' ? <ContactsView search={search} />
           : active === 'Oportunidades' ? <OpportunitiesView search={search} />
-            : active === 'Inventario' ? <InventoryView search={search} canManage={authUser.dealerRole === 'manager'} />
+            : active === 'Inventario' ? <InventoryView search={search} />
             : active === 'Tareas' ? <TasksView search={search} />
               : active === 'Calendario' ? <CalendarView search={search} />
                 : active === 'Automatizaciones' ? <AutomationWorkflowsView search={search} />

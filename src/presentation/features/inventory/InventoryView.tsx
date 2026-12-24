@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { appServices } from '../../../core/container'
 import type { AvailableInventoryResponse, AvailableInventoryUnit, InventorySourceHealth } from '../../../domain/inventory/inventory'
 import type { ContactDealer } from '../../../domain/contact/contact'
@@ -16,8 +16,11 @@ const sourceStatus = (source: InventorySourceHealth, now: number) => source.stat
 
 type PendingFeed = { dealerId: string; sourceId: string; units: unknown[]; snapshotComplete?: boolean }
 
-export default function InventoryView({ search, canManage }: { search: string; canManage: boolean }) {
+export default function InventoryView({ search }: { search: string }) {
   const [dealerId, setDealerId] = useState('')
+  const [canManage, setCanManage] = useState(false)
+  const requestVersion = useRef(0)
+  const selectedDealerRef = useRef('')
   const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [data, setData] = useState<AvailableInventoryResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -35,24 +38,24 @@ export default function InventoryView({ search, canManage }: { search: string; c
   const [demandRevision, setDemandRevision] = useState(0)
 
   async function refresh(id = dealerId) {
-    if (!id) return
+    if (!id || selectedDealerRef.current !== id) return
+    const version = ++requestVersion.current
     try {
       const result = await appServices.inventory.available(id)
-      setData(result); setError(''); setNow(Date.now())
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos consultar el inventario.') }
-    finally { setLoading(false) }
+      if (version === requestVersion.current && selectedDealerRef.current === id) { setData(result); setError(''); setNow(Date.now()) }
+    } catch (cause) { if (version === requestVersion.current && selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos consultar el inventario.') }
+    finally { if (version === requestVersion.current && selectedDealerRef.current === id) setLoading(false) }
   }
 
   useEffect(() => {
     let active = true
-    appServices.contacts.listDealers().then(async (dealers) => {
+    appServices.contacts.listDealers().then((dealers) => {
       if (!active) return
       setDealers(dealers)
       const id = dealers[0]?.id ?? ''
+      selectedDealerRef.current = id
       setDealerId(id)
-      if (!id) { setLoading(false); return }
-      const result = await appServices.inventory.available(id)
-      if (active) { setData(result); setLoading(false) }
+      if (!id) setLoading(false)
     }).catch((cause: unknown) => {
       if (active) { setError(cause instanceof Error ? cause.message : 'No pudimos consultar el inventario.'); setLoading(false) }
     })
@@ -60,9 +63,17 @@ export default function InventoryView({ search, canManage }: { search: string; c
   }, [])
   useEffect(() => {
     if (!dealerId) return
+    void refresh(dealerId)
     const clock = window.setInterval(() => setNow(Date.now()), 1000)
     const poll = window.setInterval(() => { void refresh(dealerId) }, 15_000)
-    return () => { window.clearInterval(clock); window.clearInterval(poll) }
+    return () => { requestVersion.current++; window.clearInterval(clock); window.clearInterval(poll) }
+  }, [dealerId])
+  useEffect(() => {
+    let active = true
+    if (dealerId) void appServices.dealerPolicy.get(dealerId, 'dealer')
+      .then((policy) => { if (active) setCanManage(policy.canEdit === true) })
+      .catch(() => { if (active) setCanManage(false) })
+    return () => { active = false }
   }, [dealerId])
 
   const visible = useMemo(() => (data?.items ?? []).filter((item) => {
@@ -74,15 +85,17 @@ export default function InventoryView({ search, canManage }: { search: string; c
   }), [data, now, search])
 
   async function verify(item: AvailableInventoryUnit) {
+    const id = dealerId
     setChecking(item.vin)
     try {
-      const { check } = await appServices.inventory.revalidate(dealerId, item.proof)
+      const { check } = await appServices.inventory.revalidate(id, item.proof)
+      if (selectedDealerRef.current !== id) return
       setCheckNotice((current) => ({ ...current, [item.vin]: check.valid
         ? 'Disponibilidad y precio comprobados ahora. Revalida de nuevo antes de enviar una oferta.'
         : 'La unidad cambió o ya no tiene disponibilidad verificada. Actualiza la ficha.' }))
-      if (!check.valid) await refresh()
-    } catch { setCheckNotice((current) => ({ ...current, [item.vin]: 'No pudimos comprobar la unidad. No la ofrezcas todavía.' })) }
-    finally { setChecking('') }
+      if (!check.valid) await refresh(id)
+    } catch { if (selectedDealerRef.current === id) setCheckNotice((current) => ({ ...current, [item.vin]: 'No pudimos comprobar la unidad. No la ofrezcas todavía.' })) }
+    finally { if (selectedDealerRef.current === id) setChecking('') }
   }
 
   async function selectFile(file: File | undefined) {
@@ -101,33 +114,38 @@ export default function InventoryView({ search, canManage }: { search: string; c
   }
 
   async function importFile() {
-    if (!pendingFeed || importing) return
+    if (!canManage || !pendingFeed || importing) return
+    const id = dealerId
     setImporting(true); setManagerError(''); setManagerNotice('')
     try {
-      const { result } = await appServices.inventory.importFile(dealerId, { ...pendingFeed, snapshotComplete: confirmComplete })
+      const { result } = await appServices.inventory.importFile(id, { ...pendingFeed, snapshotComplete: confirmComplete })
+      if (selectedDealerRef.current !== id) return
       const statusLabel = result.confirmationStatus === 'confirmed' ? 'confirmado' : 'parcial'
       setManagerNotice(`Lote ${statusLabel}: ${result.inserted} nuevas, ${result.updated} actualizadas, ${result.unchanged} sin cambios y ${result.rejected} rechazadas.${result.errors.length ? ` Filas: ${result.errors.slice(0, 10).map((error) => `${error.row} (${error.code})`).join(', ')}.` : ''}`)
       setPendingFeed(null); setConfirmComplete(false)
-      await refresh()
+      await refresh(id)
       setDemandRevision(value => value + 1)
-    } catch (cause) { setManagerError(cause instanceof Error ? cause.message : 'No pudimos importar el archivo.') }
+    } catch (cause) { if (selectedDealerRef.current === id) setManagerError(cause instanceof Error ? cause.message : 'No pudimos importar el archivo.') }
     finally { setImporting(false) }
   }
 
   async function interrupt(sourceId: string) {
+    if (!canManage) return
+    const id = dealerId
     setImporting(true); setManagerError(''); setManagerNotice('')
     try {
-      await appServices.inventory.interruptSource(dealerId, sourceId)
+      await appServices.inventory.interruptSource(id, sourceId)
+      if (selectedDealerRef.current !== id) return
       setManagerNotice(`Fuente ${sourceId} interrumpida. Sus unidades ya no se ofrecen.`)
-      await refresh()
+      await refresh(id)
       setDemandRevision(value => value + 1)
-    } catch (cause) { setManagerError(cause instanceof Error ? cause.message : 'No pudimos interrumpir la fuente.') }
+    } catch (cause) { if (selectedDealerRef.current === id) setManagerError(cause instanceof Error ? cause.message : 'No pudimos interrumpir la fuente.') }
     finally { setImporting(false) }
   }
 
   return <main className="inventory-view">
     <header className="inventory-heading"><div><p className="eyebrow">UNIDADES DEL DEALER</p><h1>Inventario</h1><p>Se muestran sólo unidades con disponibilidad y fuente verificadas. Comprueba de nuevo antes de ofrecer una unidad.</p></div><button type="button" className="secondary" onClick={() => void refresh()} disabled={!dealerId}>Actualizar</button></header>
-    {dealers.length > 1 && <label className="inventory-dealer-select">Dealer<select value={dealerId} onChange={(event) => { const id = event.target.value; setDealerId(id); setData(null); setPendingFeed(null); setLoading(true); void refresh(id) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}
+    {dealers.length > 1 && <label className="inventory-dealer-select">Dealer<select value={dealerId} onChange={(event) => { const id = event.target.value; selectedDealerRef.current = id; requestVersion.current++; setCanManage(false); setDealerId(id); setData(null); setPendingFeed(null); setSelectedFileName(''); setConfirmComplete(false); setChecking(''); setCheckNotice({}); setBrokenPhotos({}); setManagerNotice(''); setManagerError(''); setLoading(true) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}
     {dealerId && <InventoryProposal key={`${dealerId}:proposal`} dealerId={dealerId} />}
     {dealerId && <InventoryDemandPanel key={`${dealerId}:demand`} dealerId={dealerId} refreshSignal={demandRevision} />}
     {canManage && <section className="inventory-manager" aria-label="Administrar inventario del dealer"><div><h2>Administrar inventario</h2><p>Carga un archivo JSON autorizado de este dealer. Revisa el lote antes de confirmar su disponibilidad.</p></div><label className="inventory-file">Archivo JSON<span className="inventory-file-control"><span className="inventory-file-button">Seleccionar archivo</span><span>{selectedFileName || 'Ningún archivo seleccionado'}</span></span><input type="file" accept=".json,application/json" onChange={(event) => void selectFile(event.target.files?.[0])} /></label>
