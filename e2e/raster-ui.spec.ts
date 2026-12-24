@@ -37,8 +37,11 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
   await page.route('**/backend/auth/reports/cohorts?**', (route) => route.fulfill(json({
     cutoffAt: '2026-12-23T15:00:00.000Z', period: { from: '2026-12-01', to: '2026-12-23', timeZone: 'America/Bogota' },
     filters: { dealerId: 'raster-dealer-id', channel: '', assignedUserId: '' },
-    summary: { messages: 0, uniqueChats: 0, qualifiedContacts: 0, linkedAppointments: 0 },
-    cohorts: [], truncated: false, evidence: { visits: 'pending_source', sales: 'pending_dms', adSpend: 'not_connected' },
+    summary: { messages: 2, uniqueChats: 2, qualifiedContacts: 0, linkedAppointments: 0 },
+    cohorts: [
+      { weekStart: '2026-11-30', campaignId: null, adId: null, messages: 1, uniqueChats: 1, qualifiedContacts: 0, linkedAppointments: 0 },
+      { weekStart: '2026-11-23', campaignId: null, adId: null, messages: 1, uniqueChats: 1, qualifiedContacts: 0, linkedAppointments: 0 },
+    ], truncated: false, evidence: { visits: 'pending_source', sales: 'pending_dms', adSpend: 'not_connected' },
   })))
   await page.route('**/backend/auth/dealer/profile?**', (route) => route.fulfill(json({ profile: {
     dealerId: 'raster-dealer-id', email: '', phone: '', address: '', countryCode: 'CO', website: '',
@@ -89,6 +92,10 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       expect(await page.locator('.reports-chart-bar:not(.is-empty)').first().evaluate((bar) => getComputedStyle(bar).backgroundColor)).toBe('rgb(17, 18, 20)')
       expect(await page.locator('.reports-breakdown-row > i > b').first().evaluate((bar) => getComputedStyle(bar).backgroundColor)).toBe('rgb(17, 18, 20)')
       await page.locator('.reports-grid').screenshot({ path: testInfo.outputPath('apex-reports-black-bars.png') })
+      const whiteReports = page.locator('.reports-summary .reports-hero, .reports-cohort-metrics article, .reports-cohort-table th, .reports-evidence-gate')
+      await expect(page.locator('.reports-cohort-table th').first()).toBeVisible()
+      expect(new Set(await whiteReports.evaluateAll((elements) => elements.map((element) => getComputedStyle(element).backgroundColor)))).toEqual(new Set(['rgb(255, 255, 255)']))
+      await page.locator('.reports-cohorts').screenshot({ path: testInfo.outputPath('apex-reports-white-cohorts.png') })
     }
     if (section === 'SofIA') {
       await expect(page.getByRole('combobox', { name: 'Dealer de SofIA' })).toHaveCount(0)
