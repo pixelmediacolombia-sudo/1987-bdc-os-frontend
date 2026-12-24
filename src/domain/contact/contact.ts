@@ -1,4 +1,4 @@
-export type ContactDealer = { id: string; name: string | null }
+export type ContactDealer = { id: string; name: string | null; role?: 'manager' | 'advisor' }
 
 export type ContactSummary = {
   id: string

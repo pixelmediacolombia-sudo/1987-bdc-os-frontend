@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Appointment, AppointmentStatus, AvailabilityEntry } from '../../../domain/appointment/appointment'
-import type { ContactSummary, InboxAssignee } from '../../../domain/contact/contact'
+import type { ContactDealer, ContactSummary, InboxAssignee } from '../../../domain/contact/contact'
 import type { Opportunity } from '../../../domain/opportunity/opportunity'
 import { contactLabel } from '../../../domain/contact/contact'
 import { appServices } from '../../../core/container'
@@ -52,7 +52,10 @@ function localMinute(date: Date, timeZone: string) { const [h, m] = localTime(da
 function dayStatus(status: AppointmentStatus) { return `appointment-status-${status}` }
 
 export default function CalendarView({ search }: Props) {
+  const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealerId, setDealerId] = useState('')
+  const selectedDealerRef = useRef('')
+  const canManage = Boolean(dealers.find((dealer) => dealer.id === dealerId && dealer.role !== 'advisor'))
   const [timeZone, setTimeZone] = useState('America/Bogota')
   const [availability, setAvailability] = useState<AvailabilityEntry[]>(defaultAvailability)
   const [weekStart, setWeekStart] = useState('')
@@ -63,6 +66,7 @@ export default function CalendarView({ search }: Props) {
   const [assignees, setAssignees] = useState<InboxAssignee[]>([])
   const [loading, setLoading] = useState(true)
   const [referenceLoading, setReferenceLoading] = useState(true)
+  const [referenceRetry, setReferenceRetry] = useState(0)
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
   const [editingAvailability, setEditingAvailability] = useState(false)
@@ -72,30 +76,35 @@ export default function CalendarView({ search }: Props) {
 
   useEffect(() => {
     let active = true
-    async function loadReferences() {
-      setReferenceLoading(true)
-      try {
-        const dealers = await appServices.contacts.listDealers()
-        const current = dealers[0]?.id ?? ''
-        if (!active) return
-        setDealerId(current)
-        if (!current) { setAvailability([]); setReferenceLoading(false); setLoading(false); return }
-        const [hoursResult, contactsResult, opportunitiesResult, users] = await Promise.all([
-          appServices.appointments.availability(current),
-          appServices.contacts.list(current, { search: '', channel: '', consentState: '', sort: 'name', limit: 100, offset: 0 }),
-          appServices.opportunities.list(current),
-          appServices.contacts.listConversationAssignees(current),
-        ])
-        if (!active) return
-        setTimeZone(hoursResult.timeZone); setAvailability(hoursResult.availability); setContacts(contactsResult.contacts); setOpportunities(opportunitiesResult.filter((item) => !item.archivedAt)); setAssignees(users)
-        const today = dateKeyAt(new Date(), hoursResult.timeZone)
-        setSelectedDay(today); setWeekStart(mondayOf(today))
-      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : 'No pudimos cargar la agenda del dealer.') }
-      finally { if (active) setReferenceLoading(false) }
-    }
-    void loadReferences()
+    appServices.contacts.listDealers().then((items) => {
+      if (!active) return
+      setDealers(items)
+      selectedDealerRef.current = items[0]?.id ?? ''
+      setDealerId(selectedDealerRef.current)
+      if (!items.length) { setAvailability([]); setReferenceLoading(false); setLoading(false) }
+    }).catch((cause: unknown) => { if (active) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar los dealers.'); setReferenceLoading(false); setLoading(false) } })
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    if (!dealerId) return
+    let active = true
+    setReferenceLoading(true); setError('')
+    setAppointments([]); setContacts([]); setOpportunities([]); setAssignees([])
+    Promise.all([
+      appServices.appointments.availability(dealerId),
+      appServices.contacts.list(dealerId, { search: '', channel: '', consentState: '', sort: 'name', limit: 100, offset: 0 }),
+      appServices.opportunities.list(dealerId),
+      appServices.contacts.listConversationAssignees(dealerId),
+    ]).then(([hoursResult, contactsResult, opportunitiesResult, users]) => {
+      if (!active || selectedDealerRef.current !== dealerId) return
+      setTimeZone(hoursResult.timeZone); setAvailability(hoursResult.availability); setContacts(contactsResult.contacts); setOpportunities(opportunitiesResult.filter((item) => !item.archivedAt)); setAssignees(users)
+      const today = dateKeyAt(new Date(), hoursResult.timeZone)
+      setSelectedDay(today); setWeekStart(mondayOf(today))
+    }).catch((cause: unknown) => { if (active) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar la agenda del dealer.'); setLoading(false) } })
+      .finally(() => { if (active) setReferenceLoading(false) })
+    return () => { active = false }
+  }, [dealerId, referenceRetry])
 
   useEffect(() => {
     if (!dealerId || !weekStart) return
@@ -104,8 +113,8 @@ export default function CalendarView({ search }: Props) {
     const from = zonedInstant(`${weekStart}T00:00`, timeZone)
     const to = zonedInstant(`${addDays(weekStart, 7)}T00:00`, timeZone)
     appServices.appointments.list(dealerId, from, to).then((result) => {
-      if (active) { setAppointments(result.appointments); setTimeZone(result.timeZone) }
-    }).catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'No pudimos cargar las citas.') }).finally(() => { if (active) setLoading(false) })
+      if (active && selectedDealerRef.current === dealerId) { setAppointments(result.appointments); setTimeZone(result.timeZone) }
+    }).catch((cause) => { if (active && selectedDealerRef.current === dealerId) setError(cause instanceof Error ? cause.message : 'No pudimos cargar las citas.') }).finally(() => { if (active && selectedDealerRef.current === dealerId) setLoading(false) })
     return () => { active = false }
   }, [dealerId, weekStart, timeZone])
 
@@ -124,13 +133,14 @@ export default function CalendarView({ search }: Props) {
 
   async function refresh() {
     if (!dealerId || !weekStart) return
+    const id = dealerId
     setLoading(true); setError('')
     try {
       const from = zonedInstant(`${weekStart}T00:00`, timeZone), to = zonedInstant(`${addDays(weekStart, 7)}T00:00`, timeZone)
-      const result = await appServices.appointments.list(dealerId, from, to)
-      setAppointments(result.appointments); setTimeZone(result.timeZone)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar las citas.') }
-    finally { setLoading(false) }
+      const result = await appServices.appointments.list(id, from, to)
+      if (selectedDealerRef.current === id) { setAppointments(result.appointments); setTimeZone(result.timeZone) }
+    } catch (cause) { if (selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos cargar las citas.') }
+    finally { if (selectedDealerRef.current === id) setLoading(false) }
   }
   function shiftWeek(delta: number) { const next = addDays(weekStart, delta * 7); setWeekStart(next); setSelectedDay((day) => day ? addDays(day, delta * 7) : next) }
   function jumpToday() { const today = dateKeyAt(new Date(), timeZone); setSelectedDay(today); setWeekStart(mondayOf(today)) }
@@ -138,6 +148,7 @@ export default function CalendarView({ search }: Props) {
   async function createAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!dealerId) return
+    const id = dealerId
     const form = new FormData(event.currentTarget)
     const title = String(form.get('title') ?? '').trim()
     const date = String(form.get('date') ?? selectedDay)
@@ -152,22 +163,23 @@ export default function CalendarView({ search }: Props) {
     if (!contactId && !opportunityId) { setError('Vincula la cita a un contacto o a una oportunidad.'); return }
     setSaving(true); setError('')
     try {
-      const appointment = await appServices.appointments.create({ dealerId, title, contactId, opportunityId, assignedUserId: String(form.get('assignedUserId') ?? '') || null, startsAtLocal: `${date}T${startTime}`, endsAtLocal: `${date}T${endTime}`, location: String(form.get('location') ?? '').trim() || null, notes: String(form.get('notes') ?? '').trim() || null, reminderMinutes: String(form.get('reminderMinutes') ?? '') === '' ? null : Number(form.get('reminderMinutes')) })
-      setAppointments((current) => [...current, appointment].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)))
-      setSelectedDay(date); setCreating(false)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos guardar la cita.') }
+      const appointment = await appServices.appointments.create({ dealerId: id, title, contactId, opportunityId, assignedUserId: String(form.get('assignedUserId') ?? '') || null, startsAtLocal: `${date}T${startTime}`, endsAtLocal: `${date}T${endTime}`, location: String(form.get('location') ?? '').trim() || null, notes: String(form.get('notes') ?? '').trim() || null, reminderMinutes: String(form.get('reminderMinutes') ?? '') === '' ? null : Number(form.get('reminderMinutes')) })
+      if (selectedDealerRef.current === id) { setAppointments((current) => [...current, appointment].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))); setSelectedDay(date); setCreating(false) }
+    } catch (cause) { if (selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos guardar la cita.') }
     finally { setSaving(false) }
   }
   async function changeStatus(appointment: Appointment, status: AppointmentStatus) {
+    const id = dealerId
     try {
-      const updated = await appServices.appointments.update(dealerId, appointment.id, { status })
-      setAppointments((current) => current.map((item) => item.id === updated.id ? updated : item))
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos actualizar la cita.') }
+      const updated = await appServices.appointments.update(id, appointment.id, { status })
+      if (selectedDealerRef.current === id) setAppointments((current) => current.map((item) => item.id === updated.id ? updated : item))
+    } catch (cause) { if (selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos actualizar la cita.') }
   }
   async function saveAvailability(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setError('')
-    try { setAvailability(await appServices.appointments.saveAvailability(dealerId, availabilityDraft)); setEditingAvailability(false) }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos guardar los horarios.') }
+    event.preventDefault(); if (!canManage) return; setSaving(true); setError('')
+    const id = dealerId
+    try { const result = await appServices.appointments.saveAvailability(id, availabilityDraft); if (selectedDealerRef.current === id) { setAvailability(result); setEditingAvailability(false) } }
+    catch (cause) { if (selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos guardar los horarios.') }
     finally { setSaving(false) }
   }
   function toggleAvailability(weekday: number) {
@@ -178,10 +190,10 @@ export default function CalendarView({ search }: Props) {
   }
 
   return <section className="calendar-view">
-    <header className="calendar-heading"><div><p className="eyebrow">AGENDA DEL DEALER · {timeZone}</p><h1>Calendario</h1><p>Programa visitas, llamadas y pruebas de manejo.</p></div><div className="calendar-heading-actions"><button className="secondary" disabled={referenceLoading || !dealerId} onClick={() => { setAvailabilityDraft(availability.map((entry) => ({ ...entry }))); setEditingAvailability(true) }}><Icon name="settings" size={15} /> Disponibilidad</button><button className="primary" disabled={referenceLoading || !dealerId} onClick={() => openCreate()}><Icon name="plus" size={16} /> Nueva cita</button></div></header>
+    <header className="calendar-heading"><div><p className="eyebrow">AGENDA DEL DEALER · {referenceLoading ? 'Cargando zona…' : timeZone}</p><h1>Calendario</h1><p>Programa visitas, llamadas y pruebas de manejo.</p></div><div className="calendar-heading-actions">{dealers.length > 1 && <label className="calendar-dealer-select">Dealer<select aria-label="Dealer de Calendario" value={dealerId} onChange={(event) => { const id = event.target.value; selectedDealerRef.current = id; setDealerId(id); setWeekStart(''); setSelectedDay(''); setAppointments([]); setContacts([]); setOpportunities([]); setAssignees([]); setCreating(false); setEditingAvailability(false); setSaving(false); setReferenceLoading(true); setLoading(true) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}{canManage && <button className="secondary" disabled={referenceLoading || !dealerId} onClick={() => { setAvailabilityDraft(availability.map((entry) => ({ ...entry }))); setEditingAvailability(true) }}><Icon name="settings" size={15} /> Disponibilidad</button>}<button className="primary" disabled={referenceLoading || !dealerId} onClick={() => openCreate()}><Icon name="plus" size={16} /> Nueva cita</button></div></header>
     <div className="calendar-metrics"><article><span className="calendar-metric-icon"><Icon name="calendar" size={16} /></span><div><small>Esta semana</small><strong>{weekActive.length} citas activas</strong></div></article><article><span className="calendar-metric-icon"><Icon name="target" size={16} /></span><div><small>Confirmadas</small><strong>{weekActive.filter((item) => item.status === 'confirmed').length}</strong></div></article><article className="calendar-next-metric"><span className="calendar-metric-icon"><Icon name="clock" size={16} /></span><div><small>Próxima cita</small><strong>{nextAppointment ? `${formatDay(dateKeyAt(new Date(nextAppointment.startsAt), timeZone), timeZone, { weekday: 'short', day: 'numeric', month: 'short' })} · ${timeLabel(nextAppointment.startsAt, timeZone)}` : 'Sin citas próximas'}</strong></div></article></div>
     <div className="calendar-toolbar"><div className="calendar-date-nav"><button className="calendar-nav-button" aria-label="Semana anterior" onClick={() => shiftWeek(-1)}>‹</button><button className="calendar-today" onClick={jumpToday}>Hoy</button><button className="calendar-nav-button" aria-label="Semana siguiente" onClick={() => shiftWeek(1)}>›</button><h2>{rangeLabel}</h2></div><span className="calendar-timezone"><Icon name="clock" size={13} /> {timeZone}</span><button className="icon-button" aria-label="Actualizar agenda" onClick={() => void refresh()}><Icon name="calendar" size={16} /></button></div>
-    {error && <div className="calendar-error" role="alert">{error}<button onClick={() => void refresh()}>Reintentar</button></div>}
+    {error && <div className="calendar-error" role="alert">{error}<button onClick={() => { if (weekStart) void refresh(); else setReferenceRetry((value) => value + 1) }}>Reintentar</button></div>}
     {(loading || referenceLoading) ? <div className="calendar-loading" aria-live="polite">Cargando agenda…</div> : !dealerId ? <div className="calendar-empty"><Icon name="calendar" size={22} /><strong>No hay un dealer disponible</strong><span>La agenda aparecerá cuando tengas acceso a un dealer.</span></div> : <div className="calendar-layout">
       <section className="calendar-board" aria-label="Agenda semanal">
         <div className="calendar-week-header"><span aria-hidden="true" />{days.map((day, index) => <button key={day} className={`calendar-day-heading ${selectedDay === day ? 'is-selected' : ''} ${todayKey === day ? 'is-today' : ''}`} onClick={() => setSelectedDay(day)}><small>{weekdays[index]}</small><strong>{formatDay(day, timeZone, { day: 'numeric' })}</strong></button>)}</div>

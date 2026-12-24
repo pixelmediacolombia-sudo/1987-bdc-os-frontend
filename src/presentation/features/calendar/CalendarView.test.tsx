@@ -11,14 +11,14 @@ const contact: ContactSummary = {
   phone: '+1 555 0140', email: null, preferredLanguage: 'es', consentState: 'unknown', createdAt: '2026-11-26T12:00:00.000Z', updatedAt: '2026-11-26T12:00:00.000Z', conversationCount: 0, lastActivity: null, channels: [],
 }
 
-function localCalendarApi(dealerGate?: Promise<void>) {
+function localCalendarApi(dealerGate?: Promise<void>, role: 'manager' | 'advisor' = 'manager') {
   let appointments: Appointment[] = []
   let availability = Array.from({ length: 7 }, (_, weekday) => ({ weekday, isAvailable: weekday > 0 && weekday < 6, opensAt: weekday > 0 && weekday < 6 ? '09:00:00' : null, closesAt: weekday > 0 && weekday < 6 ? '18:00:00' : null }))
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     if (url.endsWith('/auth/contacts/dealers')) {
       await dealerGate
-      return jsonResponse({ dealers: [{ id: 'dealer-crm04', name: 'Dealer CRM04' }] })
+      return jsonResponse({ dealers: [{ id: 'dealer-crm04', name: 'Dealer CRM04', role }] })
     }
     if (url.includes('/auth/calendar/availability?') && init?.method === 'PUT') {
       const submitted = JSON.parse(String(init.body)).availability as typeof availability
@@ -49,6 +49,12 @@ const jsonResponse = (payload: unknown, status = 200) => ({ ok: status < 400, st
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('Calendario CRM-04', () => {
+  it('oculta la configuración de disponibilidad al asesor del dealer', async () => {
+    vi.stubGlobal('fetch', localCalendarApi(undefined, 'advisor').fetchMock)
+    render(<CalendarView search="" />)
+    await screen.findByRole('heading', { name: 'Agenda semanal' })
+    expect(screen.queryByRole('button', { name: 'Disponibilidad' })).toBeNull()
+  })
   it('carga agenda y crea una cita local enlazada al contacto con recordatorio', async () => {
     const user = userEvent.setup()
     const api = localCalendarApi()
@@ -77,9 +83,9 @@ describe('Calendario CRM-04', () => {
     vi.stubGlobal('fetch', api.fetchMock)
     render(<CalendarView search="" />)
     await screen.findByRole('heading', { name: 'Calendario' })
-    const availabilityButton = screen.getByRole('button', { name: 'Disponibilidad' }) as HTMLButtonElement
-    expect(availabilityButton.disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Disponibilidad' })).toBeNull()
     releaseDealers()
+    const availabilityButton = await screen.findByRole('button', { name: 'Disponibilidad' }) as HTMLButtonElement
     await waitFor(() => expect(availabilityButton.disabled).toBe(false))
     await user.click(availabilityButton)
     const dialog = screen.getByRole('dialog', { name: 'Disponibilidad semanal' })

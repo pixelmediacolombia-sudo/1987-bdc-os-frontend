@@ -146,9 +146,10 @@ export default function AutomationWorkflowsView({ search }: Props) {
     let mounted = true
     appServices.contacts.listDealers().then((result) => {
       if (!mounted) return
-      setDealers(result)
-      if (result[0]) setDealerId(result[0].id)
-      else { setLoading(false); setError('Tu usuario no tiene un dealer activo asignado.') }
+      const manageable = result.filter((dealer) => dealer.role !== 'advisor')
+      setDealers(manageable)
+      if (manageable[0]) setDealerId(manageable[0].id)
+      else { setLoading(false); setError('Tu usuario no tiene un dealer con permisos de gestor para automatizaciones.') }
     }).catch((cause: unknown) => {
       if (mounted) { setLoading(false); setError(cause instanceof Error ? cause.message : 'No pudimos cargar tus dealers.') }
     })

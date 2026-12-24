@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Opportunity, OpportunityStage, OpportunityStageConfig } from '../../../domain/opportunity/opportunity'
-import type { ContactSummary, InboxAssignee } from '../../../domain/contact/contact'
+import type { ContactDealer, ContactSummary, InboxAssignee } from '../../../domain/contact/contact'
 import { contactLabel } from '../../../domain/contact/contact'
 import { appServices } from '../../../core/container'
 import Icon from '../../components/Icon'
@@ -16,7 +16,10 @@ const money = (cents: string, currency: string) => formatCurrencyCents(cents, { 
 type Props = { search: string }
 
 export default function OpportunitiesView({ search }: Props) {
+  const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealerId, setDealerId] = useState('')
+  const selectedDealerRef = useRef('')
+  const requestVersion = useRef(0)
   const [dealerCurrency, setDealerCurrency] = useState('COP')
   const [items, setItems] = useState<Opportunity[]>([])
   const [stages, setStages] = useState<OpportunityStageConfig[]>(defaultStages)
@@ -36,22 +39,35 @@ export default function OpportunitiesView({ search }: Props) {
   const [showArchived, setShowArchived] = useState(false)
   const [configuringStages, setConfiguringStages] = useState(false)
   const [stageDraft, setStageDraft] = useState<OpportunityStageConfig[]>(defaultStages)
+  const canManage = Boolean(dealers.find((dealer) => dealer.id === dealerId && dealer.role !== 'advisor'))
 
-  async function load() {
+  useEffect(() => {
+    let active = true
+    appServices.opportunities.listDealers().then((items) => {
+      if (!active) return
+      setDealers(items)
+      selectedDealerRef.current = items[0]?.id ?? ''
+      setDealerId(selectedDealerRef.current)
+      if (!items.length) setLoading(false)
+    }).catch((cause: unknown) => { if (active) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar los dealers.'); setLoading(false) } })
+    return () => { active = false }
+  }, [])
+
+  async function load(id = dealerId) {
+    if (!id) return
+    const version = ++requestVersion.current
     setLoading(true); setError('')
+    setItems([])
     try {
-      const dealers = await appServices.opportunities.listDealers()
-      const current = dealers[0]?.id ?? ''
-      setDealerId(current)
-      if (!current) { setItems([]); return }
       const [opportunities, availableAssignees, configuredStages, profile] = await Promise.all([
-        appServices.opportunities.list(current, showArchived), appServices.contacts.listConversationAssignees(current), appServices.opportunities.stages(current), appServices.dealerProfile.get(current).catch(() => null),
+        appServices.opportunities.list(id, showArchived), appServices.contacts.listConversationAssignees(id), appServices.opportunities.stages(id), appServices.dealerProfile.get(id).catch(() => null),
       ])
+      if (version !== requestVersion.current || selectedDealerRef.current !== id) return
       setItems(opportunities); setAssignees(availableAssignees); setStages(configuredStages.sort((a, b) => a.position - b.position)); setDealerCurrency(profile?.currency ?? 'COP')
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar las oportunidades.') }
-    finally { setLoading(false) }
+    } catch (cause) { if (version === requestVersion.current && selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos cargar las oportunidades.') }
+    finally { if (version === requestVersion.current && selectedDealerRef.current === id) setLoading(false) }
   }
-  useEffect(() => { void load() }, [showArchived])
+  useEffect(() => { void load(dealerId); return () => { requestVersion.current++ } }, [dealerId, showArchived])
 
   useEffect(() => {
     if (!creating || !dealerId) return
@@ -69,16 +85,19 @@ export default function OpportunitiesView({ search }: Props) {
   const openValue = Object.entries(openValueByCurrency).map(([code, cents]) => money(String(cents), code)).join(' · ')
 
   async function update(item: Opportunity, input: Parameters<typeof appServices.opportunities.update>[2]) {
+    const id = dealerId
     try {
-      const updated = await appServices.opportunities.update(dealerId, item.id, input)
+      const updated = await appServices.opportunities.update(id, item.id, input)
+      if (selectedDealerRef.current !== id) return
       setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
       setActionEditingId(null)
       if (expandedId === item.id) await loadActivity(item.id)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos guardar el cambio.') }
+    } catch (cause) { if (selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos guardar el cambio.') }
   }
   async function loadActivity(id: string) {
-    try { const result = await appServices.opportunities.activity(dealerId, id); setHistory((current) => ({ ...current, [id]: result })) }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos cargar el historial.') }
+    const currentDealer = dealerId
+    try { const result = await appServices.opportunities.activity(currentDealer, id); if (selectedDealerRef.current === currentDealer) setHistory((current) => ({ ...current, [id]: result })) }
+    catch (cause) { if (selectedDealerRef.current === currentDealer) setError(cause instanceof Error ? cause.message : 'No pudimos cargar el historial.') }
   }
   async function toggleActivity(id: string) {
     if (expandedId === id) { setExpandedId(null); return }
@@ -86,25 +105,27 @@ export default function OpportunitiesView({ search }: Props) {
   }
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!dealerId) return
+    const id = dealerId
     const form = new FormData(event.currentTarget)
     const amount = Number(String(form.get('amount') ?? '0').replace(/[^\d]/g, ''))
     const contact = contactChoices.find((candidate) => candidate.id === String(form.get('contactId') ?? ''))
     setSaving(true); setError('')
     try {
-      const created = await appServices.opportunities.create({ dealerId, title: String(form.get('title') ?? '').trim(), contactId: contact?.id ?? null, contactName: contact ? contactLabel(contact) : String(form.get('contactName') ?? '').trim(), contactPhone: contact ? contact.phone : String(form.get('contactPhone') ?? '').trim() || null, amountCents: amount * 100, stage: 'new', nextAction: String(form.get('nextAction') ?? '').trim() || null, nextActionAt: String(form.get('nextActionAt') ?? '') || null, notes: String(form.get('notes') ?? '').trim() || null })
-      setItems((current) => [created, ...current]); setCreating(false)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos guardar la oportunidad.') }
+      const created = await appServices.opportunities.create({ dealerId: id, title: String(form.get('title') ?? '').trim(), contactId: contact?.id ?? null, contactName: contact ? contactLabel(contact) : String(form.get('contactName') ?? '').trim(), contactPhone: contact ? contact.phone : String(form.get('contactPhone') ?? '').trim() || null, amountCents: amount * 100, stage: 'new', nextAction: String(form.get('nextAction') ?? '').trim() || null, nextActionAt: String(form.get('nextActionAt') ?? '') || null, notes: String(form.get('notes') ?? '').trim() || null })
+      if (selectedDealerRef.current === id) { setItems((current) => [created, ...current]); setCreating(false) }
+    } catch (cause) { if (selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos guardar la oportunidad.') }
     finally { setSaving(false) }
   }
   async function saveStageConfig(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true)
-    try { const saved = await appServices.opportunities.saveStages(dealerId, stageDraft); setStages(saved.sort((a, b) => a.position - b.position)); setConfiguringStages(false) }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos guardar las etapas.') }
+    event.preventDefault(); if (!canManage) return; setSaving(true)
+    const id = dealerId
+    try { const saved = await appServices.opportunities.saveStages(id, stageDraft); if (selectedDealerRef.current === id) { setStages(saved.sort((a, b) => a.position - b.position)); setConfiguringStages(false) } }
+    catch (cause) { if (selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos guardar las etapas.') }
     finally { setSaving(false) }
   }
   function openCreate() { setContactSearch(''); setContactChoices([]); setSelectedContactId(''); setContactLoadError(''); setCreating(true) }
   return <section className="opportunities-view">
-    <header className="opportunities-heading"><div><p className="eyebrow">VENTAS DEL DEALER</p><h1>Oportunidades</h1><p>Da seguimiento a cada oportunidad y conserva su historial en este dealer.</p></div><div className="opportunities-toolbar"><button className="secondary" onClick={() => { setStageDraft(stages.map((stage) => ({ ...stage }))); setConfiguringStages(true) }}>Configurar etapas</button><button className="primary" onClick={openCreate}><Icon name="plus" size={16} /> Nueva oportunidad</button></div></header>
+    <header className="opportunities-heading"><div><p className="eyebrow">VENTAS DEL DEALER</p><h1>Oportunidades</h1><p>Da seguimiento a cada oportunidad y conserva su historial en este dealer.</p></div><div className="opportunities-toolbar">{dealers.length > 1 && <label className="opportunities-dealer-select">Dealer<select aria-label="Dealer de Oportunidades" value={dealerId} onChange={(event) => { const id = event.target.value; selectedDealerRef.current = id; requestVersion.current++; setDealerId(id); setLoading(true); setItems([]); setAssignees([]); setExpandedId(null); setHistory({}); setCreating(false); setConfiguringStages(false); setActionEditingId(null) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}{canManage && <button className="secondary" onClick={() => { setStageDraft(stages.map((stage) => ({ ...stage }))); setConfiguringStages(true) }}>Configurar etapas</button>}<button className="primary" onClick={openCreate}><Icon name="plus" size={16} /> Nueva oportunidad</button></div></header>
     <section className="opportunities-summary"><span><strong>{activeCount}</strong> oportunidades activas</span><span><strong>{openValue || '—'}</strong> valor abierto</span><span>Pipeline del dealer</span><label className="archived-filter"><input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} /> Incluir archivadas</label><button className="icon-button" onClick={() => void load()} aria-label="Actualizar oportunidades"><Icon name="clock" size={16} /></button></section>
     {error && <div className="opportunities-error" role="alert">{error}<button onClick={() => void load()}>Reintentar</button></div>}
     {loading ? <div className="opportunities-loading">Cargando oportunidades…</div> : <div className="opportunity-board" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(190px, 1fr))` }}>{stages.map((lane) => {
@@ -113,7 +134,7 @@ export default function OpportunitiesView({ search }: Props) {
         <div className="opportunity-card-title"><strong>{item.title}</strong><button className="history-toggle" aria-expanded={expandedId === item.id} onClick={() => void toggleActivity(item.id)}>{expandedId === item.id ? 'Ocultar historial' : 'Historial'}</button></div>
         <p>{item.contactName}{item.contactPhone ? ` · ${item.contactPhone}` : ''}</p><b>{money(item.amountCents, item.currency ?? 'COP')}</b>{item.expectedCloseDate && <small>Cierre estimado · {item.expectedCloseDate}</small>}{item.notes && <small>{item.notes}</small>}
         {item.nextAction && <small className="next-action-summary"><strong>Próxima acción:</strong> {item.nextAction}{item.nextActionAt ? ` · ${item.nextActionAt}` : ''}</small>}
-        {!item.archivedAt && <><label className="stage-control">Etapa<select value={item.stage} onChange={(event) => void update(item, { stage: event.target.value as OpportunityStage })} aria-label={`Etapa de ${item.title}`}>{stages.map((option) => <option value={option.stageKey} key={option.stageKey}>{option.label}</option>)}</select></label><label className="stage-control">Responsable<select value={item.assignedUserId ?? ''} onChange={(event) => void update(item, { assignedUserId: event.target.value || null })} aria-label={`Responsable de ${item.title}`}><option value="">Sin asignar</option>{assignees.map((assignee) => <option key={assignee.id} value={assignee.id}>{assignee.displayName}</option>)}</select></label>
+        {!item.archivedAt && <><label className="stage-control">Etapa<select value={item.stage} onChange={(event) => void update(item, { stage: event.target.value as OpportunityStage })} aria-label={`Etapa de ${item.title}`}>{stages.map((option) => <option value={option.stageKey} key={option.stageKey}>{option.label}</option>)}</select></label>{canManage && <label className="stage-control">Responsable<select value={item.assignedUserId ?? ''} onChange={(event) => void update(item, { assignedUserId: event.target.value || null })} aria-label={`Responsable de ${item.title}`}><option value="">Sin asignar</option>{assignees.map((assignee) => <option key={assignee.id} value={assignee.id}>{assignee.displayName}</option>)}</select></label>}
           <button className="history-toggle" onClick={() => setActionEditingId(actionEditingId === item.id ? null : item.id)}>{actionEditingId === item.id ? 'Cancelar próxima acción' : 'Editar próxima acción'}</button>
           {actionEditingId === item.id && <form className="next-action-form" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); void update(item, { nextAction: String(form.get('nextAction') ?? '').trim() || null, nextActionAt: String(form.get('nextActionAt') ?? '') || null }) }}><label>Acción<input name="nextAction" maxLength={500} defaultValue={item.nextAction ?? ''} placeholder="Ej. Llamar para confirmar" /></label><label>Fecha<input type="date" name="nextActionAt" defaultValue={item.nextActionAt ?? ''} /></label><button className="secondary">Guardar</button></form>}
         </>}

@@ -31,6 +31,15 @@ La prueba `src/features/identity/presentation/http/po-a01-access.local.e2e.test.
 - Docker Compose: frontend y backend reconstruidos y recreados; ambos saludables al cierre de la validación.
 - `npm run lint`: salida 0, con avisos del analizador en varias vistas; no se añadió una falla de lint.
 
+## Seguimiento local: roles distintos entre dealers
+
+La lista `/auth/contacts/dealers` devuelve ahora el rol de la membresía propia en cada dealer activo. Con el mismo usuario como gestor en A y asesor en B, la navegación conserva acceso a los módulos de gestor para A, pero SofIA, Automatizaciones y Configuración solo permiten elegir dealers donde es gestor. Oportunidades y Calendario permiten cambiar de dealer; muestran sus controles de gestor únicamente en A y descartan las respuestas tardías del dealer anterior. El menú lateral indica «Gestor y asesor según dealer» y usa «Varios dealers» como espacio de trabajo para no atribuir una pantalla al primer dealer por error.
+
+La matriz PostgreSQL/API de PO-A01 se amplió con esa membresía mixta: comprueba los roles que recibe el frontend, la política de edición de A y B y que el usuario no puede reasignar en B. El recorrido Chrome `e2e/po-a01-mixed-roles.spec.ts` prueba el cambio A/B en Oportunidades y Calendario, el acceso de gestor a SofIA, Automatizaciones y Configuración solo en A, y el menú móvil. Se guardaron `output/evidence/po-a01-roles-mixtos-asesor-b-escritorio-qa-2026-12-24.png` y `output/evidence/po-a01-roles-mixtos-gestor-a-movil-qa-2026-12-24.png`. Son capturas con respuestas simuladas, sin datos ni mensajes reales.
+
+- Frontend: compilación aprobada; 138/138 pruebas unitarias aprobadas en 32 archivos y 8/8 pruebas focalizadas tras el ajuste final de Calendario y Configuración. Chrome de roles mixtos y la regresión de inventario, propuesta y navegación aprobados sobre Docker reconstruido.
+- Backend: prueba PostgreSQL/API PO-A01 1/1 aprobada sobre Docker reconstruido.
+
 ## Pendiente para el cierre de producción
 
-La matriz local y las capturas usan datos sintéticos. Falta comprobar permisos y asignaciones de dealers reales en un entorno autorizado antes de declarar aceptación de producción. También queda revisar el uso visual de `dealerRole` global en otras secciones cuando una persona tiene roles distintos entre dealers: la etiqueta del menú lateral aún refleja el rol máximo de la sesión al seleccionar B en Inventario. No concede permisos; la API y el control de Inventario usan el dealer seleccionado.
+La matriz local y las capturas usan datos sintéticos. Falta comprobar permisos y asignaciones de dealers reales en un entorno autorizado antes de declarar aceptación de producción. El rol global de la sesión sigue habilitando las entradas de navegación para usuarios gestores de al menos un dealer; cada vista de gestor filtra los dealers a los que realmente puede administrar y la API aplica el permiso por dealer.

@@ -84,8 +84,10 @@ export default function DealerSettingsView({ language, onLanguageChange, section
     let active = true
     appServices.contacts.listDealers().then((items) => {
       if (!active) return
-      setDealers(items)
-      setDealerId(items[0]?.id ?? '')
+      const manageable = items.filter((dealer) => dealer.role !== 'advisor')
+      setDealers(manageable)
+      setDealerId(manageable[0]?.id ?? '')
+      if (!manageable.length && items.length) setError(language === 'en' ? 'No dealer grants you manager access to settings.' : 'No tienes permisos de gestor para configurar estos dealers.')
     }).catch(() => { if (active) setError(copyRef.current.loadError) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
@@ -124,7 +126,7 @@ export default function DealerSettingsView({ language, onLanguageChange, section
   }
 
   if (loading && dealers.length === 0) return <section className="dealer-settings"><p role="status">{language === 'en' ? 'Loading dealer settings…' : 'Cargando configuración…'}</p></section>
-  if (!loading && dealers.length === 0) return <section className="dealer-settings"><h1>{t.title}</h1><p>{t.noDealers}</p></section>
+  if (!loading && dealers.length === 0) return <section className="dealer-settings"><h1>{t.title}</h1><p>{error || t.noDealers}</p></section>
 
   return <section className="dealer-settings">
     <header className="dealer-settings-heading">

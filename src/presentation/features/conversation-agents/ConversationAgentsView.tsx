@@ -28,8 +28,10 @@ export default function ConversationAgentsView({ language = 'es' }: { language?:
     let active = true
     appServices.contacts.listDealers().then((items) => {
       if (!active) return
-      setDealers(items)
-      setDealerId((current) => current || items[0]?.id || '')
+      const manageable = items.filter((dealer) => dealer.role !== 'advisor')
+      setDealers(manageable)
+      setDealerId(manageable[0]?.id ?? '')
+      if (!manageable.length) setError('No tienes un dealer con permisos de gestor para configurar SofIA.')
     }).catch((cause: unknown) => { if (active) setError(message(cause, 'No pudimos cargar los dealers.')) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -40,6 +42,9 @@ export default function ConversationAgentsView({ language = 'es' }: { language?:
     let active = true
     setLoading(true)
     setError('')
+    setAgents([])
+    setModels([])
+    setProviderConfigured(false)
     Promise.all([appServices.conversationAgents.models(dealerId), appServices.conversationAgents.list(dealerId)]).then(([provider, list]) => {
       if (!active) return
       setModels(provider.models)

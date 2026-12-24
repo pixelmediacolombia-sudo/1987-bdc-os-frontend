@@ -77,6 +77,9 @@ function App() {
   const [homeDealerId, setHomeDealerId] = useState('')
   const [dealers, setDealers] = useState<DealerEntry[]>([])
   const [workspaceName, setWorkspaceName] = useState<string | undefined>()
+  const [multipleDealers, setMultipleDealers] = useState(false)
+  const [dealerRoles, setDealerRoles] = useState<Array<'manager' | 'advisor'>>([])
+  const [dealerRolesResolved, setDealerRolesResolved] = useState(false)
   const [adminLoading, setAdminLoading] = useState(true)
   const [adminError, setAdminError] = useState('')
   const [adminRetryCount, setAdminRetryCount] = useState(0)
@@ -115,6 +118,10 @@ function App() {
       try { window.sessionStorage.removeItem(`${CONFIGURATION_SECTION_KEY}${user.id}`) } catch { /* Ignore unavailable browser storage. */ }
       authUserRef.current = null
       setAuthUser(null)
+      setDealerRoles([])
+      setDealerRolesResolved(false)
+      setMultipleDealers(false)
+      setWorkspaceName(undefined)
       setAuthStatus('signed-out')
       setAuthError('Tu sesión expiró. Inicia sesión nuevamente.')
       setActive('Inicio')
@@ -149,10 +156,19 @@ function App() {
   useEffect(() => {
     if (authUser?.accountType !== 'user') return
     let mounted = true
+    setDealerRoles([])
+    setDealerRolesResolved(false)
     setLanguage('es')
     setWorkspaceName(undefined)
+    setMultipleDealers(false)
     appServices.contacts.listDealers().then((items: ContactDealer[]) => {
-      if (mounted) setWorkspaceName(items[0]?.name?.trim() || undefined)
+      if (mounted) {
+        setWorkspaceName(items.length === 1 ? items[0]?.name?.trim() || undefined : undefined)
+        setMultipleDealers(items.length > 1)
+        setDealerRoles(items.every((item) => item.role === 'manager' || item.role === 'advisor')
+          ? items.map((item) => item.role as 'manager' | 'advisor') : [])
+        setDealerRolesResolved(true)
+      }
       const dealerId = items[0]?.id
       if (!dealerId) return undefined
       return appServices.dealerProfile.get(dealerId)
@@ -175,6 +191,10 @@ function App() {
     try {
       const user = await appServices.auth.signIn.execute(email, password)
       authUserRef.current = user
+      setDealerRoles([])
+      setDealerRolesResolved(false)
+      setMultipleDealers(false)
+      setWorkspaceName(undefined)
       setAuthUser(user)
       setActive(activeSectionFor(user))
       setReturnSection(defaultSectionFor(user))
@@ -192,6 +212,10 @@ function App() {
     }
     authUserRef.current = null
     setAuthUser(null)
+    setDealerRoles([])
+    setDealerRolesResolved(false)
+    setMultipleDealers(false)
+    setWorkspaceName(undefined)
     setAuthStatus('signed-out')
     setAuthError('')
     setActive('Inicio')
@@ -220,7 +244,7 @@ function App() {
     setActive('Bandeja')
   }
   function backFromConfiguration() { setSearch(''); setActive(nav.some((item) => item.name === returnSection) ? returnSection : isAdmin ? 'Resumen' : 'Inicio') }
-  return <AppShell user={authUser} active={active} configurationSection={configurationSection} onConfigurationSectionChange={setConfigurationSection} onConfigurationBack={backFromConfiguration} navigation={nav} search={search} isAdmin={isAdmin} language={language} workspaceName={workspaceName} onNavigate={navigate} onSearch={setSearch} onSignOut={() => void signOut()}>
+  return <AppShell user={authUser} active={active} configurationSection={configurationSection} onConfigurationSectionChange={setConfigurationSection} onConfigurationBack={backFromConfiguration} navigation={nav} search={search} isAdmin={isAdmin} language={language} workspaceName={workspaceName} multipleDealers={multipleDealers} dealerRoles={dealerRoles} dealerRolesResolved={dealerRolesResolved} onNavigate={navigate} onSearch={setSearch} onSignOut={() => void signOut()}>
     {isAdmin ? (
       active === 'Resumen' ? <AdminOverview dealers={dealers} loading={adminLoading} error={adminError} onRetry={retryAdminLoad} onCreateDealer={() => setCreatingDealer(true)} onViewAll={() => { setSearch(''); setDealerStatusFilter('Todos'); setActive('Dealers') }} onSelectDealer={setSelectedDealer} />
         : active === 'Dealers' ? <DealerDirectory key={JSON.stringify([dealerStatusFilter, search])} dealers={visibleDealers} total={dealers.length} loading={adminLoading} error={adminError} onRetry={retryAdminLoad} status={dealerStatusFilter} onStatusChange={setDealerStatusFilter} onCreateDealer={() => setCreatingDealer(true)} onSelectDealer={setSelectedDealer} />
