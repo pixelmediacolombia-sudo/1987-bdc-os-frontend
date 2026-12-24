@@ -25,10 +25,14 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
   await page.route('**/backend/auth/calendar/availability?**', (route) => route.fulfill(json({ availability: [], timeZone: 'America/Bogota' })))
   await page.route('**/backend/auth/appointments?**', (route) => route.fulfill(json({ appointments: [], timeZone: 'America/Bogota' })))
   await page.route('**/backend/auth/reports/contacts?**', (route) => route.fulfill(json({
-    period: { from: '2026-12-01', to: '2026-12-14', timeZone: 'America/Bogota', previousFrom: '2026-11-17', previousTo: '2026-11-30' },
+    period: { from: '2026-11-25', to: '2026-12-24', timeZone: 'America/Bogota', previousFrom: '2026-10-26', previousTo: '2026-11-24' },
     filters: { dealerId: 'raster-dealer-id', channel: '', assignedUserId: '' },
-    summary: { newContacts: 0, previousPeriodContacts: 0, withConversation: 0, reachable: 0, consentGranted: 0, consentDenied: 0, consentUnknown: 0 },
-    daily: [], channels: [], sources: [], consent: [], assignees: [], recentContacts: [],
+    summary: { newContacts: 2, previousPeriodContacts: 0, withConversation: 2, reachable: 2, consentGranted: 1, consentDenied: 0, consentUnknown: 1 },
+    daily: Array.from({ length: 30 }, (_, index) => ({ date: new Date(Date.UTC(2026, 10, 25 + index)).toISOString().slice(0, 10), contacts: index === 0 || index === 6 ? 1 : 0 })),
+    channels: [{ channel: 'messenger', contacts: 1 }, { channel: 'whatsapp', contacts: 1 }],
+    sources: [{ source: 'manual', contacts: 1 }, { source: 'meta', contacts: 1 }],
+    consent: [{ state: 'granted', contacts: 1 }, { state: 'unknown', contacts: 1 }, { state: 'denied', contacts: 0 }],
+    assignees: [], recentContacts: [],
   })))
   await page.route('**/backend/auth/reports/cohorts?**', (route) => route.fulfill(json({
     cutoffAt: '2026-12-23T15:00:00.000Z', period: { from: '2026-12-01', to: '2026-12-23', timeZone: 'America/Bogota' },
@@ -81,6 +85,10 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       await expect(page.locator('.reports-summary article')).toHaveCount(4)
       const backgrounds = await page.locator('.reports-summary article').evaluateAll((cards) => cards.map((card) => getComputedStyle(card).backgroundColor))
       expect(new Set(backgrounds).size).toBe(1)
+      await expect(page.locator('.reports-chart-bar:not(.is-empty)')).toHaveCount(2)
+      expect(await page.locator('.reports-chart-bar:not(.is-empty)').first().evaluate((bar) => getComputedStyle(bar).backgroundColor)).toBe('rgb(17, 18, 20)')
+      expect(await page.locator('.reports-breakdown-row > i > b').first().evaluate((bar) => getComputedStyle(bar).backgroundColor)).toBe('rgb(17, 18, 20)')
+      await page.locator('.reports-grid').screenshot({ path: testInfo.outputPath('apex-reports-black-bars.png') })
     }
     if (section === 'SofIA') {
       await expect(page.getByRole('combobox', { name: 'Dealer de SofIA' })).toHaveCount(0)

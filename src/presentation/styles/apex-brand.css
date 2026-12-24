@@ -149,6 +149,8 @@ html::-webkit-scrollbar-button, body::-webkit-scrollbar-button,
 .app-shell .filters button.selected { background: var(--apex-black); color: #fff; }
 .app-shell .filters button.selected:hover { background: #fff; color: var(--apex-black); }
 .app-shell .title-count > b { background: var(--apex-black); color: #fff; }
+.app-shell .reports-chart-bar:not(.is-empty),
+.app-shell .reports-breakdown-row > i > b { background: var(--apex-black); }
 .app-shell .topbar :is(button, input):focus-visible,
 .app-shell .sidebar :is(button, a):focus-visible,
 .login-screen :is(button, input, a):focus-visible { outline-color: var(--apex-orange) !important; }
