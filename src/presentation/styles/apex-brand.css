@@ -1,0 +1,165 @@
+/* Apex identity on the existing CRM layout. Functional status colors stay semantic. */
+:root {
+  --apex-black: #111214;
+  --apex-orange: #ff6b24;
+  --apex-paper: #fff;
+  --page: var(--apex-paper);
+  --sidebar: var(--apex-black);
+  --ink: #171819;
+  --muted: #686b6c;
+  --line: #dedfdb;
+  --accent: var(--apex-orange);
+  --raster-row: #dedfdb;
+  --raster-muted: #686b6c;
+}
+
+.app-shell .sidebar {
+  background: var(--apex-black);
+  border-right-color: #2b2d30;
+  color: #f7f7f5;
+}
+.app-shell,
+.app-shell .main-column,
+.app-shell .content { background: #fff; }
+.app-shell :is(.page-heading, .inbox-heading, .contacts-heading, .opportunities-heading,
+  .calendar-heading, .reports-heading, .automation-page-heading, .tasks-heading,
+  .dealer-settings-heading) h1,
+.login-screen .login-heading h1 {
+  font-style: italic !important;
+  font-synthesis: style;
+}
+
+/* White thumb on the dark menu; black thumb on light work areas. */
+html, body,
+.app-shell,
+.app-shell * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--apex-black) #fff;
+}
+.app-shell .sidebar { scrollbar-color: #fff var(--apex-black); }
+html::-webkit-scrollbar, body::-webkit-scrollbar,
+.app-shell ::-webkit-scrollbar { width: 8px; height: 8px; }
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track,
+.app-shell ::-webkit-scrollbar-track { background: #fff; }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb,
+.app-shell ::-webkit-scrollbar-thumb { background: var(--apex-black); border: 2px solid #fff; border-radius: 8px; }
+.app-shell .sidebar::-webkit-scrollbar-track { background: var(--apex-black); }
+.app-shell .sidebar::-webkit-scrollbar-thumb { background: #fff; border-color: var(--apex-black); }
+.app-shell ::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover { background: #34363a; }
+.app-shell .sidebar::-webkit-scrollbar-thumb:hover { background: #fff; }
+html::-webkit-scrollbar-button, body::-webkit-scrollbar-button,
+.app-shell ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.app-shell .sidebar > .brand {
+  background: var(--apex-black);
+  border-bottom-color: #2b2d30;
+}
+.app-shell .sidebar > .brand img,
+.login-brand img,
+.login-side-mark { object-fit: contain; mix-blend-mode: normal; }
+.app-shell .workspace {
+  background: #202225;
+  border-color: #393b3f;
+  color: #f7f7f5;
+}
+.app-shell .workspace-mark { background: var(--apex-orange); color: var(--apex-black); }
+.app-shell .workspace small,
+.app-shell .team-line small,
+.app-shell .profile small { color: #b9bbbd; }
+.app-shell .workspace > svg,
+.app-shell .team-line > svg { color: #a9abad; }
+.app-shell .nav-group,
+.app-shell .sidebar-bottom,
+.app-shell .team-line,
+.app-shell .configuration-sidebar nav { border-color: #393b3f; }
+.app-shell .configuration-sidebar nav { background: var(--apex-black); }
+.app-shell .nav-group > p,
+.app-shell .configuration-sidebar nav > p { color: #a9abad; }
+.app-shell .nav-item,
+.app-shell .configuration-nav-item {
+  border-bottom-color: #2f3134;
+  color: #c9cbcc;
+}
+.app-shell .nav-item:hover,
+.app-shell .configuration-nav-item:hover { background: #222427; color: #fff; }
+.app-shell .nav-item.is-active,
+.app-shell .configuration-nav-item.is-active {
+  background: #292b2e !important;
+  color: #fff !important;
+  box-shadow: inset 4px 0 var(--apex-orange) !important;
+}
+.app-shell .nav-item.is-active svg,
+.app-shell .configuration-nav-item.is-active svg { color: var(--apex-orange); }
+.app-shell .nav-item > b { background: #3b3d40; color: #fff; }
+.app-shell .team-faces i { border-color: var(--apex-black); }
+.app-shell .profile { color: #fff; }
+.app-shell .profile > i { background: var(--apex-orange); color: var(--apex-black); }
+.app-shell .profile > .logout-label { color: #b9bbbd; }
+.app-shell .profile:hover > .logout-label { color: var(--apex-orange); }
+.app-shell .configuration-back { border-color: #393b3f; background: #202225; color: #fff; }
+.app-shell .configuration-back small { color: #b9bbbd; }
+
+.app-shell .topbar { background: var(--apex-black); border-bottom-color: #2b2d30; }
+.app-shell .topbar .breadcrumb { color: #a9abad; }
+.app-shell .topbar .breadcrumb strong { color: #fff; }
+.app-shell .topbar .breadcrumb i { color: #77797b; }
+.app-shell .topbar .search { background: #222427; border-color: #4a4c50; color: #bfc1c2; }
+.app-shell .topbar .search input { color: #fff; }
+.app-shell .topbar .search input::placeholder { color: #bfc1c2; }
+.app-shell .topbar .search kbd { background: #303236; border-color: #4a4c50; color: #d0d1d2; }
+.app-shell .topbar .product-tag { color: #e4e4e3; }
+.app-shell .topbar .product-tag i { background: var(--apex-orange); }
+.app-shell .topbar .top-avatar { background: var(--apex-orange); color: var(--apex-black); }
+.app-shell .topbar .mobile-menu { color: #fff; }
+
+/* Every work window keeps the light paper of the Apex reference. */
+.app-shell :is(
+  .panel, .dialog, .drawer, .inbox-commercial-modal, .inbox-inventory-dialog,
+  .inbox-agent-draft-dialog, .calendar-dialog, .automation-create-dialog,
+  .automation-ai-dialog, .automation-ai-result-dialog, .automation-review-dialog,
+  .automation-local-test-dialog, .automation-discard-dialog, .admin-invite-dialog,
+  .admin-dealer-drawer, .contact-drawer, .reports-panel, .dealer-settings-card
+) { background: #fff; color: var(--ink); }
+.app-shell :is(.dialog, .inbox-commercial-modal, .inbox-inventory-dialog,
+  .automation-create-dialog, .automation-ai-dialog, .automation-ai-result-dialog,
+  .automation-review-dialog, .automation-local-test-dialog, .automation-discard-dialog,
+  .admin-invite-dialog) { border-color: #303236; }
+.app-shell :is(.dialog-icon, .drawer-avatar) { background: #fff1e9; color: #a8420d; }
+.app-shell :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--apex-orange); }
+.app-shell :is(.overlay, .drawer-overlay, .automation-modal-backdrop,
+  .inbox-commercial-overlay, .inbox-inventory-overlay) { background: rgb(17 18 20 / 62%); }
+.app-shell .automation-list-view,
+.app-shell .automation-editor { color: var(--ink); }
+.app-shell .automation-list-columns { background: var(--apex-paper); color: var(--muted); }
+.app-shell .automation-list-row { color: #424547; border-bottom-color: var(--line); }
+.app-shell .automation-list-name strong { color: var(--ink); }
+
+.app-shell .primary,
+.login-screen .login-submit {
+  border-color: var(--apex-black);
+  background: var(--apex-black);
+  color: #fff;
+}
+.app-shell .primary:not(:disabled):hover,
+.login-screen .login-submit:hover {
+  border-color: var(--apex-black);
+  background: #fff;
+  color: var(--apex-black);
+}
+.app-shell .filters button.selected { background: var(--apex-black); color: #fff; }
+.app-shell .filters button.selected:hover { background: #fff; color: var(--apex-black); }
+.app-shell .title-count > b { background: var(--apex-black); color: #fff; }
+.app-shell .topbar :is(button, input):focus-visible,
+.app-shell .sidebar :is(button, a):focus-visible,
+.login-screen :is(button, input, a):focus-visible { outline-color: var(--apex-orange) !important; }
+
+.login-screen { background: #fff; }
+.login-screen .login-side { background: var(--apex-black); color: #fff; }
+.login-screen .login-side .login-side-copy p { color: #fff !important; }
+.login-screen .login-side-copy span,
+.login-screen .login-side-index { color: #bfc1c2 !important; }
+.login-screen .login-brand { height: 62px; }
+.login-screen .login-brand img { width: 100%; height: 100%; }
+.login-screen .login-side-mark { width: 230px; height: 48px; }
+.auth-loading { background: var(--apex-paper); color: var(--muted); }
+.auth-loading .auth-logo { width: 230px; height: 48px; object-fit: contain; mix-blend-mode: normal; }

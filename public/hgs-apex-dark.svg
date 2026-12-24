@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 48" role="img" aria-labelledby="title">
+  <title id="title">HGS Apex</title>
+  <g fill="#ff6b24">
+    <path d="M10 9h7L7 39H0z"/>
+    <path d="M21 9h7L18 39h-7z"/>
+    <path d="M32 9h7L29 39h-7z"/>
+  </g>
+  <text x="43" y="36" fill="#111214" font-family="Arial, Helvetica, sans-serif" font-size="39" font-style="italic" font-weight="900" letter-spacing="-3">HGS</text>
+  <text x="158" y="31" fill="#55585a" font-family="Arial, Helvetica, sans-serif" font-size="15" letter-spacing="3">APEX</text>
+</svg>

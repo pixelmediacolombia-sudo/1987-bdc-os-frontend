@@ -42,12 +42,39 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
     metaConnected: false, metaConnectionStatus: 'disabled',
   } })))
   await page.goto('/')
+  await expect(page.locator('.sidebar .brand img')).toHaveAttribute('src', '/hgs-apex-light.svg')
+  await expect.poll(() => page.locator('.sidebar').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
+  await expect.poll(() => page.locator('.content').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
+  expect(await page.locator('.sidebar .profile > i').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 107, 36)')
+  expect(await page.locator('.topbar .top-avatar').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 107, 36)')
+  expect(await page.locator('.sidebar').evaluate((element) => getComputedStyle(element).scrollbarWidth)).toBe('thin')
+  expect(await page.locator('.sidebar').evaluate((element) => getComputedStyle(element).scrollbarColor)).toBe('rgb(255, 255, 255) rgb(17, 18, 20)')
+  expect(await page.locator('.content').evaluate((element) => getComputedStyle(element).scrollbarColor)).toBe('rgb(17, 18, 20) rgb(255, 255, 255)')
+  expect(await page.getByRole('heading', { name: 'Resumen de hoy' }).evaluate((element) => getComputedStyle(element).fontStyle)).toBe('italic')
+  expect(await page.locator('.queue .title-count > b').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
+  expect(await page.locator('.queue .title-count > b').evaluate((element) => getComputedStyle(element).color)).toBe('rgb(255, 255, 255)')
+  const homeAction = page.getByRole('button', { name: 'Nueva oportunidad' })
+  expect(await homeAction.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
+  await homeAction.hover()
+  await expect.poll(() => homeAction.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
+  await expect.poll(() => homeAction.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(17, 18, 20)')
+  const allFilter = page.locator('.filters button.selected')
+  expect(await allFilter.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
+  await allFilter.hover()
+  await expect.poll(() => allFilter.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
   for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Oportunidades', 'Tareas', 'Automatizaciones', 'SofIA', 'Calendario', 'Reportes', 'Configuración']) {
     await page.locator('.sidebar .nav-item').filter({ hasText: section }).click()
     await expect(page.locator('.breadcrumb strong')).toHaveText(section)
     await expect(page.locator('.main-column > .content')).toBeVisible()
     const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(horizontalOverflow, `${section} overflows the browser horizontally`).toBeLessThanOrEqual(1)
+    if (section === 'Contactos') {
+      const dealerLabel = page.locator('.contacts-panel-heading .title-count > b')
+      await expect(dealerLabel).toBeVisible()
+      expect(await dealerLabel.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
+      expect(await dealerLabel.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(255, 255, 255)')
+      await page.screenshot({ path: testInfo.outputPath('apex-contacts-dealer-label.png') })
+    }
     if (section === 'Reportes') {
       await expect(page.getByRole('combobox', { name: 'Dealer del reporte' })).toHaveCount(0)
       await expect(page.locator('.reports-filters > label')).toHaveCount(4)
@@ -77,31 +104,72 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       await expect.poll(() => aiButton.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(255, 255, 255)')
       const createButton = page.getByRole('button', { name: 'Nueva automatización' })
       await expect(createButton).toBeEnabled()
-      await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(23, 23, 23)')
+      await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(17, 18, 20)')
       await createButton.hover()
       await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(255, 255, 255)')
-      await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(23, 23, 23)')
+      await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(17, 18, 20)')
+    }
+    if (section === 'Calendario') {
+      expect(await page.locator('.calendar-scroll').evaluate((element) => getComputedStyle(element).scrollbarColor)).toBe('rgb(17, 18, 20) rgb(255, 255, 255)')
+      await page.screenshot({ path: testInfo.outputPath('apex-calendar-white.png'), fullPage: true })
+      await page.getByRole('button', { name: 'Nueva cita' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Nueva cita' })
+      await expect(dialog).toBeVisible()
+      expect(await dialog.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
+      expect(await dialog.getByRole('button', { name: 'Guardar cita' }).evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
+      await dialog.getByRole('button', { name: 'Guardar cita' }).hover()
+      await expect.poll(() => dialog.getByRole('button', { name: 'Guardar cita' }).evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
+      await page.screenshot({ path: testInfo.outputPath('apex-calendar-dialog.png'), fullPage: true })
+      await dialog.getByRole('button', { name: 'Cerrar' }).click()
     }
     if (['Inicio', 'Bandeja', 'Automatizaciones', 'Reportes', 'Configuración'].includes(section)) {
       await page.screenshot({ path: testInfo.outputPath(`raster-${section.toLowerCase()}.png`) })
     }
   }
+  await page.setViewportSize({ width: 1440, height: 680 })
+  await page.locator('.configuration-back').click()
+  await page.locator('.sidebar .nav-item').filter({ hasText: 'Calendario' }).click()
+  await expect(page.getByRole('heading', { name: 'Calendario' })).toBeVisible()
+  expect(await page.locator('.sidebar').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+  expect(await page.locator('.content').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   expect(pageErrors).toEqual([])
 })
 
-test('Raster grid can be inspected with G without hijacking text input', async ({ page }) => {
+test('Raster grid can be inspected with G without hijacking text input', async ({ page }, testInfo) => {
   await page.route('**/backend/auth/session', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({ authenticated: false }),
   }))
   await page.goto('/')
+  await expect(page.locator('.login-brand img')).toHaveAttribute('src', '/hgs-apex-dark.svg')
+  await expect(page.locator('.login-side-mark')).toHaveAttribute('src', '/hgs-apex-light.svg')
+  expect(await page.getByRole('button', { name: 'Entrar' }).evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
+  await page.screenshot({ path: testInfo.outputPath('apex-login-desktop.png'), fullPage: true })
   await expect(page.locator('.raster-grid-overlay')).not.toHaveClass(/is-visible/)
   await page.keyboard.press('g')
   await expect(page.locator('.raster-grid-overlay')).toHaveClass(/is-visible/)
   await page.getByRole('textbox', { name: 'Correo electrónico' }).fill('g@dealer.test')
   await page.getByRole('textbox', { name: 'Correo electrónico' }).press('g')
   await expect(page.locator('.raster-grid-overlay')).toHaveClass(/is-visible/)
+})
+
+test('Apex shows its new logo while verifying access', async ({ page }, testInfo) => {
+  let releaseSession!: () => void
+  const sessionGate = new Promise<void>((resolve) => { releaseSession = resolve })
+  await page.route('**/backend/auth/session', async (route) => {
+    await sessionGate
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: false }) })
+  })
+  await page.goto('/')
+  const loadingLogo = page.locator('.auth-loading .auth-logo')
+  await expect(loadingLogo).toHaveAttribute('src', '/hgs-apex-dark.svg')
+  await loadingLogo.evaluate(async (element) => { await (element as HTMLImageElement).decode() })
+  await expect(loadingLogo).toBeVisible()
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  await page.screenshot({ path: testInfo.outputPath('apex-loading-desktop.png'), fullPage: true })
+  releaseSession()
+  await expect(page.locator('.login-brand img')).toHaveAttribute('src', '/hgs-apex-dark.svg')
 })
 
 test('Raster details keep the dashboard, pipeline and settings readable', async ({ page }, testInfo) => {

@@ -15,18 +15,18 @@ export default function LoginScreen({ error, onSubmit }: LoginScreenProps) {
 
   return <main className="login-screen">
     <section className="login-panel">
-      <a className="login-brand" href="#login" aria-label="HGS CRM"><img src="/hgs-crm.png" alt="HGS CRM" /></a>
-      <div className="login-heading"><span className="login-kicker">1987 Marketing &amp; Films</span><h1>Inicia sesión</h1><p>Accede al espacio de trabajo de HGS CRM.</p></div>
+      <a className="login-brand" href="#login" aria-label="HGS Apex"><img src="/hgs-apex-dark.svg" alt="HGS Apex" /></a>
+      <div className="login-heading"><span className="login-kicker">1987 Marketing &amp; Films</span><h1>Inicia sesión</h1><p>Accede al espacio de trabajo de HGS Apex.</p></div>
       <form className="login-form" onSubmit={submit}>
         <label>Correo electrónico<input type="email" name="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nombre@empresa.com" /></label>
         <label>Contraseña<input type="password" name="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Ingresa tu contraseña" /></label>
         {error && <p className="login-error" role="alert">{error}</p>}
         <button className="login-submit" type="submit" disabled={submitting}>{submitting ? 'Validando…' : 'Entrar'}<span aria-hidden="true">→</span></button>
       </form>
-      <footer>HGS CRM <span>·</span> 1987 Marketing &amp; Films</footer>
+      <footer>HGS Apex <span>·</span> 1987 Marketing &amp; Films</footer>
     </section>
     <aside className="login-side">
-      <img className="login-side-mark" src="/hgs-crm.png" alt="HGS CRM" />
+      <img className="login-side-mark" src="/hgs-apex-light.svg" alt="HGS Apex" />
       <div className="login-side-copy"><p>Cada contacto merece una respuesta a tiempo.</p><span>Organiza el seguimiento y mantén cada oportunidad en movimiento.</span></div>
       <span className="login-side-index">1987 Marketing &amp; Films</span>
     </aside>

@@ -29,6 +29,7 @@ import ConversationAgentsView from '../features/conversation-agents/Conversation
 import ReportsView from '../features/reports/ReportsView'
 import DealerSettingsView from '../features/dealer-settings/DealerSettingsView'
 import '../styles/raster.css'
+import '../styles/apex-brand.css'
 import type { Language } from '../i18n/strings'
 
 type DealerEntry = Dealer
@@ -223,7 +224,7 @@ function App() {
     setAdminError('')
     await appServices.auth.signOut.execute()
   }
-  if (authStatus === 'checking') return <main className="auth-loading" aria-live="polite"><img className="auth-logo" src="/hgs-crm.png" alt="HGS CRM" /><span>Verificando tu acceso…</span></main>
+  if (authStatus === 'checking') return <main className="auth-loading" aria-live="polite"><img className="auth-logo" src="/hgs-apex-dark.svg" alt="HGS Apex" /><span>Verificando tu acceso…</span></main>
   if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} onSubmit={signIn} />
   const isAdmin = authUser.accountType === 'admin'
   const nav = navigationFor(authUser.accountType, authUser.dealerRole)

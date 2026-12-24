@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 48" role="img" aria-labelledby="title">
+  <title id="title">HGS Apex</title>
+  <rect width="42" height="48" rx="7" fill="#111214"/>
+  <g fill="#ff6b24">
+    <path d="M12 9h7L9 39H2z"/>
+    <path d="M22 9h7L19 39h-7z"/>
+    <path d="M32 9h7L29 39h-7z"/>
+  </g>
+</svg>
