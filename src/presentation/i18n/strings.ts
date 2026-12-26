@@ -3,11 +3,11 @@ import type { Section } from '../app/navigation'
 export type Language = 'es' | 'en'
 
 const sectionLabels: Record<Language, Partial<Record<Section, string>>> = {
-  es: {},
+  es: { Calendario: 'Visitas' },
   en: {
     Resumen: 'Overview', Dealers: 'Dealers', Usuarios: 'Users', Actividad: 'Activity', Salud: 'Health', Controles: 'Controls',
     Inicio: 'Home', Bandeja: 'Inbox', Contactos: 'Contacts', Oportunidades: 'Opportunities', Tareas: 'Tasks',
-    Automatizaciones: 'Automations', SofIA: 'SofIA', Calendario: 'Calendar', Reportes: 'Reports', Configuración: 'Settings',
+    Automatizaciones: 'Automations', SofIA: 'SofIA', Calendario: 'Visits', Reportes: 'Reports', Configuración: 'Settings',
   },
 }
 

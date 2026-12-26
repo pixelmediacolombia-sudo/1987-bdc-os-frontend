@@ -34,4 +34,15 @@ describe('localización de vistas del CRM', () => {
     expect(root.textContent).toContain('No external connection')
     expect(root.textContent).toContain('Run local test')
   })
+
+  it('mantiene explícitas en inglés las fuentes y etapas de APX-06', () => {
+    const root = document.createElement('main')
+    root.innerHTML = '<h1>Visitas</h1><p>Citas, llegadas y ventas son hechos distintos.</p><button>Reprogramar</button><span>Venta sin folio DMS</span><small>Fuentes vigentes</small>'
+    localizeRenderedDom(root, 'en', new WeakMap(), new WeakMap())
+    expect(root.textContent).toContain('Visits')
+    expect(root.textContent).toContain('Appointments, arrivals, and sales are separate facts.')
+    expect(root.textContent).toContain('Reschedule')
+    expect(root.textContent).toContain('Sale has no DMS record')
+    expect(root.textContent).toContain('Current sources')
+  })
 })

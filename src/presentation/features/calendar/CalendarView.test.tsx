@@ -82,7 +82,7 @@ describe('Calendario CRM-04', () => {
     const api = localCalendarApi(new Promise<void>((resolve) => { releaseDealers = resolve }))
     vi.stubGlobal('fetch', api.fetchMock)
     render(<CalendarView search="" />)
-    await screen.findByRole('heading', { name: 'Calendario' })
+    await screen.findByRole('heading', { name: 'Visitas' })
     expect(screen.queryByRole('button', { name: 'Disponibilidad' })).toBeNull()
     releaseDealers()
     const availabilityButton = await screen.findByRole('button', { name: 'Disponibilidad' }) as HTMLButtonElement

@@ -161,6 +161,44 @@ html::-webkit-scrollbar-button, body::-webkit-scrollbar-button,
 .app-shell .automation-list-row { color: #424547; border-bottom-color: var(--line); }
 .app-shell .automation-list-name strong { color: var(--ink); }
 
+.app-shell .calendar-evidence {
+  display: grid;
+  gap: 4px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--apex-orange);
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.app-shell .calendar-evidence strong { font-size: 13px; }
+.app-shell .calendar-evidence span { color: var(--muted); }
+.app-shell .calendar-evidence-steps {
+  display: grid;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.app-shell .calendar-evidence-steps span:first-child { color: var(--ink); font-weight: 700; }
+.app-shell .calendar-evidence-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 8px; }
+.app-shell .calendar-evidence-form label { display: grid; gap: 3px; min-width: min(220px, 100%); font-size: 12px; color: var(--muted); }
+.app-shell .calendar-evidence-form :is(input, select) { width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--ink); font: inherit; }
+.app-shell .calendar-evidence-form button { min-height: 34px; }
+.app-shell .calendar-reschedule { justify-self: start; min-height: 30px; margin-top: 5px; padding: 5px 10px; font-size: 11px; }
+.app-shell .calendar-week-toggle { display: none; min-height: 32px; padding: 5px 10px; font-size: 11px; }
+.app-shell .calendar-day-picker { display: none; }
+@media (max-width: 850px) {
+  .app-shell .calendar-week-toggle { display: inline-flex; }
+  .app-shell .calendar-day-picker { display: grid; gap: 4px; width: 100%; color: var(--muted); font-size: 11px; }
+  .app-shell .calendar-day-picker input { width: 100%; min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--ink); font: inherit; }
+  .app-shell .calendar-board:not(.is-open) { display: none; }
+}
+
 .app-shell .primary,
 .login-screen .login-submit {
   border-color: var(--apex-black);

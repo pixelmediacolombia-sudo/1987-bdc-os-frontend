@@ -5,12 +5,15 @@ import type { InventoryDemandResponse } from '../../../domain/inventory/inventor
 export default function InventoryDemandPanel({ dealerId, refreshSignal }: { dealerId: string; refreshSignal: number }) {
   const [data, setData] = useState<InventoryDemandResponse | null>(null)
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState('')
   const [created, setCreated] = useState<Record<string, boolean>>({})
   async function load() {
+    setLoading(true)
     try { setData(await appServices.inventory.demand(dealerId)); setError('') }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'No pudimos consultar la demanda.') }
+    catch (cause) { setData(null); setError(cause instanceof Error ? cause.message : 'No pudimos consultar la demanda.') }
+    finally { setLoading(false) }
   }
   useEffect(() => { void load() }, [dealerId, refreshSignal])
 
@@ -29,7 +32,7 @@ export default function InventoryDemandPanel({ dealerId, refreshSignal }: { deal
     <div className="inventory-demand-heading"><div><h2>Demanda no cubierta</h2><p>Búsquedas registradas por contacto desde la propuesta de inventario. La alerta consulta stock verificado; no envía mensajes.</p></div><button type="button" className="secondary" onClick={() => void load()}>Actualizar demanda</button></div>
     {error && <p role="alert" className="inventory-alert">{error}</p>}
     {notice && <p role="status" className="inventory-manager-notice">{notice}</p>}
-    {!data ? <p className="inventory-demand-empty">Cargando demanda…</p> : data.items.length === 0
+    {loading ? <p className="inventory-demand-empty">Cargando demanda…</p> : !data ? <p className="inventory-demand-empty">Demanda temporalmente no disponible.</p> : data.items.length === 0
       ? <p className="inventory-demand-empty">Aún no hay búsquedas de modelos sin unidad verificada registradas para este dealer.</p>
       : <><div className="inventory-demand-summary">{data.summary.map(item => <article key={item.model}>
         <strong>{item.model}</strong><span>{item.uniqueContacts} contacto(s) único(s)</span>

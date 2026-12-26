@@ -46,7 +46,7 @@ export const sectionTitles: Record<Section, string> = {
   Tareas: 'Tareas',
   Automatizaciones: 'Automatizaciones',
   SofIA: 'SofIA',
-  Calendario: 'Calendario',
+  Calendario: 'Visitas',
   Reportes: 'Reportes',
   Configuración: 'Configuración',
 }

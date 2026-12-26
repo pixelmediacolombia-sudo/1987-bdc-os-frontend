@@ -62,12 +62,12 @@ test('PO-A01 shows manager controls only for the dealer where the user is manage
   await expect(page.getByRole('button', { name: 'Configurar etapas' })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('advisor-dealer-b-desktop.png'), fullPage: true })
 
-  await page.locator('.sidebar .nav-item').filter({ hasText: 'Calendario' }).click()
-  await expect(page.getByRole('heading', { name: 'Calendario' })).toBeVisible()
+  await page.locator('.sidebar .nav-item').filter({ hasText: 'Visitas' }).click()
+  await expect(page.getByRole('heading', { name: 'Visitas' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Disponibilidad' })).toHaveCount(0)
-  await page.getByRole('combobox', { name: 'Dealer de Calendario' }).selectOption(dealerA)
+  await page.getByRole('combobox', { name: 'Dealer de Visitas' }).selectOption(dealerA)
   await expect(page.getByRole('button', { name: 'Disponibilidad' })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Dealer de Calendario' }).selectOption(dealerB)
+  await page.getByRole('combobox', { name: 'Dealer de Visitas' }).selectOption(dealerB)
   await expect(page.getByRole('button', { name: 'Disponibilidad' })).toHaveCount(0)
 
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Automatizaciones' }).click()

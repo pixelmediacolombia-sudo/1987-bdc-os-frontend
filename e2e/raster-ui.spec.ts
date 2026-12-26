@@ -69,7 +69,7 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
   expect(await allFilter.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
   await allFilter.hover()
   await expect.poll(() => allFilter.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
-  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Oportunidades', 'Tareas', 'Automatizaciones', 'SofIA', 'Calendario', 'Reportes', 'Configuración']) {
+  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Oportunidades', 'Tareas', 'Automatizaciones', 'SofIA', 'Visitas', 'Reportes', 'Configuración']) {
     await page.locator('.sidebar .nav-item').filter({ hasText: section }).click()
     await expect(page.locator('.breadcrumb strong')).toHaveText(section)
     await expect(page.locator('.main-column > .content')).toBeVisible()
@@ -124,7 +124,7 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(255, 255, 255)')
       await expect.poll(() => createButton.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(17, 18, 20)')
     }
-    if (section === 'Calendario') {
+    if (section === 'Visitas') {
       expect(await page.locator('.calendar-scroll').evaluate((element) => getComputedStyle(element).scrollbarColor)).toBe('rgb(17, 18, 20) rgb(255, 255, 255)')
       await page.screenshot({ path: testInfo.outputPath('apex-calendar-white.png'), fullPage: true })
       await page.getByRole('button', { name: 'Nueva cita' }).click()
@@ -143,8 +143,8 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
   }
   await page.setViewportSize({ width: 1440, height: 680 })
   await page.locator('.configuration-back').click()
-  await page.locator('.sidebar .nav-item').filter({ hasText: 'Calendario' }).click()
-  await expect(page.getByRole('heading', { name: 'Calendario' })).toBeVisible()
+  await page.locator('.sidebar .nav-item').filter({ hasText: 'Visitas' }).click()
+  await expect(page.getByRole('heading', { name: 'Visitas' })).toBeVisible()
   expect(await page.locator('.sidebar').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   expect(await page.locator('.content').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   expect(pageErrors).toEqual([])

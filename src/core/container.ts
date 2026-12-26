@@ -159,6 +159,7 @@ export const appServices = {
     list: (dealerId: string, from: Date, to: Date) => appointmentRepository.list(dealerId, from, to),
     create: (input: import('../domain/appointment/appointment').AppointmentInput) => appointmentRepository.create(input),
     update: (dealerId: string, id: string, input: Parameters<typeof appointmentRepository.update>[2]) => appointmentRepository.update(dealerId, id, input),
+    recordEvidence: (dealerId: string, id: string, kind: 'arrival' | 'sale', reference: string) => appointmentRepository.recordEvidence(dealerId, id, kind, reference),
   },
   automationWorkflows: {
     list: (dealerId: string) => automationWorkflowRepository.list(dealerId),

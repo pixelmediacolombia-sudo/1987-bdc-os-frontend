@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { appServices } from '../../../core/container'
 import type { AvailableInventoryResponse, AvailableInventoryUnit, InventorySourceHealth } from '../../../domain/inventory/inventory'
+import { compareInventorySnapshots, type InventoryChange } from '../../../domain/inventory/compare-inventory-snapshots'
 import type { ContactDealer } from '../../../domain/contact/contact'
 import InventoryProposal from './InventoryProposal'
 import InventoryDemandPanel from './InventoryDemandPanel'
@@ -10,9 +11,12 @@ const currency = (cents: number, code: string) => new Intl.NumberFormat('es-CO',
   style: 'currency', currency: code, maximumFractionDigits: 0,
 }).format(cents / 100)
 const dateTime = (value: string) => new Date(value).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
-const sourceStatus = (source: InventorySourceHealth, now: number) => source.status === 'active'
-  && (!source.lastConfirmedAt || now - Date.parse(source.lastConfirmedAt) > 30 * 60 * 1000)
-  ? 'stale' : source.status
+const sourceStatus = (source: InventorySourceHealth, now: number, limitMinutes: number) => {
+  if (source.status !== 'active') return source.status
+  const confirmed = source.lastConfirmedAt ? Date.parse(source.lastConfirmedAt) : NaN
+  return Number.isFinite(confirmed) && confirmed - now <= 60_000 && now - confirmed <= limitMinutes * 60_000
+    ? 'active' : 'stale'
+}
 
 type PendingFeed = { dealerId: string; sourceId: string; units: unknown[]; snapshotComplete?: boolean }
 
@@ -21,6 +25,7 @@ export default function InventoryView({ search }: { search: string }) {
   const [canManage, setCanManage] = useState(false)
   const requestVersion = useRef(0)
   const selectedDealerRef = useRef('')
+  const lastSnapshotRef = useRef<AvailableInventoryResponse | null>(null)
   const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [data, setData] = useState<AvailableInventoryResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -29,6 +34,7 @@ export default function InventoryView({ search }: { search: string }) {
   const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({})
   const [checking, setChecking] = useState('')
   const [checkNotice, setCheckNotice] = useState<Record<string, string>>({})
+  const [changes, setChanges] = useState<InventoryChange[]>([])
   const [pendingFeed, setPendingFeed] = useState<PendingFeed | null>(null)
   const [selectedFileName, setSelectedFileName] = useState('')
   const [confirmComplete, setConfirmComplete] = useState(false)
@@ -42,8 +48,22 @@ export default function InventoryView({ search }: { search: string }) {
     const version = ++requestVersion.current
     try {
       const result = await appServices.inventory.available(id)
-      if (version === requestVersion.current && selectedDealerRef.current === id) { setData(result); setError(''); setNow(Date.now()) }
-    } catch (cause) { if (version === requestVersion.current && selectedDealerRef.current === id) setError(cause instanceof Error ? cause.message : 'No pudimos consultar el inventario.') }
+      if (version === requestVersion.current && selectedDealerRef.current === id) {
+        if (lastSnapshotRef.current) {
+          const detected = compareInventorySnapshots(lastSnapshotRef.current, result)
+          if (detected.length) setChanges((current) => [...detected, ...current.filter((item) => !detected.some((fresh) => fresh.key === item.key))].slice(0, 10))
+        }
+        lastSnapshotRef.current = result
+        setData(result); setError(''); setNow(Date.now())
+      }
+    } catch (cause) {
+      if (version === requestVersion.current && selectedDealerRef.current === id) {
+        setData(null)
+        lastSnapshotRef.current = null
+        setChanges([])
+        setError(cause instanceof Error ? cause.message : 'No pudimos consultar el inventario.')
+      }
+    }
     finally { if (version === requestVersion.current && selectedDealerRef.current === id) setLoading(false) }
   }
 
@@ -77,12 +97,18 @@ export default function InventoryView({ search }: { search: string }) {
   }, [dealerId])
 
   const visible = useMemo(() => (data?.items ?? []).filter((item) => {
+    if (item.proof.vin !== item.vin || item.proof.priceCents !== item.priceCents || item.proof.currency !== item.currency) return false
     const confirmed = Date.parse(item.lastConfirmedAt)
-    if (!Number.isFinite(confirmed) || now - confirmed > 30 * 60 * 1000 || confirmed - now > 60_000) return false
-    if (data?.sources.find((source) => source.sourceId === item.proof.sourceId)?.status !== 'active') return false
+    if (!Number.isFinite(confirmed) || now - confirmed > (data?.confirmationLimitMinutes ?? 30) * 60_000 || confirmed - now > 60_000) return false
+    const source = data?.sources.find((entry) => entry.sourceId === item.proof.sourceId)
+    if (!source || sourceStatus(source, now, data?.confirmationLimitMinutes ?? 30) !== 'active') return false
     const term = search.trim().toLocaleLowerCase('es')
     return !term || `${item.year} ${item.make} ${item.model} ${item.trim ?? ''} ${item.stockNumber} ${item.vin}`.toLocaleLowerCase('es').includes(term)
   }), [data, now, search])
+  const sourceCounts = useMemo(() => ({
+    active: data?.sources.filter((source) => sourceStatus(source, now, data.confirmationLimitMinutes) === 'active').length ?? 0,
+    unavailable: data?.sources.filter((source) => sourceStatus(source, now, data.confirmationLimitMinutes) !== 'active').length ?? 0,
+  }), [data, now])
 
   async function verify(item: AvailableInventoryUnit) {
     const id = dealerId
@@ -145,17 +171,22 @@ export default function InventoryView({ search }: { search: string }) {
 
   return <main className="inventory-view">
     <header className="inventory-heading"><div><p className="eyebrow">UNIDADES DEL DEALER</p><h1>Inventario</h1><p>Se muestran sólo unidades con disponibilidad y fuente verificadas. Comprueba de nuevo antes de ofrecer una unidad.</p></div><button type="button" className="secondary" onClick={() => void refresh()} disabled={!dealerId}>Actualizar</button></header>
-    {dealers.length > 1 && <label className="inventory-dealer-select">Dealer<select value={dealerId} onChange={(event) => { const id = event.target.value; selectedDealerRef.current = id; requestVersion.current++; setCanManage(false); setDealerId(id); setData(null); setPendingFeed(null); setSelectedFileName(''); setConfirmComplete(false); setChecking(''); setCheckNotice({}); setBrokenPhotos({}); setManagerNotice(''); setManagerError(''); setLoading(true) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}
-    {dealerId && <InventoryProposal key={`${dealerId}:proposal`} dealerId={dealerId} />}
-    {dealerId && <InventoryDemandPanel key={`${dealerId}:demand`} dealerId={dealerId} refreshSignal={demandRevision} />}
+    {dealers.length > 1 && <label className="inventory-dealer-select">Dealer<select value={dealerId} onChange={(event) => { const id = event.target.value; selectedDealerRef.current = id; requestVersion.current++; lastSnapshotRef.current = null; setChanges([]); setCanManage(false); setDealerId(id); setData(null); setPendingFeed(null); setSelectedFileName(''); setConfirmComplete(false); setChecking(''); setCheckNotice({}); setBrokenPhotos({}); setManagerNotice(''); setManagerError(''); setLoading(true) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}
+    {!loading && !error && data && <section className="inventory-overview" aria-label="Estado del inventario">
+      <div><small>Unidades mostradas</small><strong>{visible.length}</strong><span>Disponibilidad y precio sujetos a nueva comprobación antes de ofrecer.</span></div>
+      <div><small>Fuentes vigentes</small><strong>{sourceCounts.active}</strong><span>{sourceCounts.unavailable} sin confirmación vigente o interrumpidas.</span></div>
+      <div><small>Origen de la oferta</small><strong>VIN</strong><span>Cada ficha indica fuente, hora de confirmación y versión.</span></div>
+    </section>}
     {canManage && <section className="inventory-manager" aria-label="Administrar inventario del dealer"><div><h2>Administrar inventario</h2><p>Carga un archivo JSON autorizado de este dealer. Revisa el lote antes de confirmar su disponibilidad.</p></div><label className="inventory-file">Archivo JSON<span className="inventory-file-control"><span className="inventory-file-button">Seleccionar archivo</span><span>{selectedFileName || 'Ningún archivo seleccionado'}</span></span><input type="file" accept=".json,application/json" onChange={(event) => void selectFile(event.target.files?.[0])} /></label>
       {pendingFeed && <div className="inventory-file-preview"><strong>Fuente {pendingFeed.sourceId} · {pendingFeed.units.length} filas</strong><label><input type="checkbox" checked={confirmComplete} onChange={(event) => setConfirmComplete(event.target.checked)} /> Confirmo que el archivo representa un lote completo y vigente de la fuente</label><small>Sin esta confirmación, las filas se importan pero no se ofrecen como disponibles.</small><button type="button" className="primary" disabled={importing} onClick={() => void importFile()}>{importing ? 'Importando…' : 'Importar archivo'}</button></div>}
-      {data?.sources.length ? <div className="inventory-source-list">{data.sources.map((source) => <div key={source.sourceId}><span>Fuente {source.sourceId} · {sourceStatus(source, now) === 'active' ? 'Confirmada' : sourceStatus(source, now) === 'interrupted' ? 'Interrumpida' : 'Sin confirmación vigente'}</span><button type="button" className="secondary" disabled={importing || source.status === 'interrupted'} onClick={() => void interrupt(source.sourceId)}>Interrumpir fuente</button></div>)}</div> : null}
+      {data?.sources.length ? <div className="inventory-source-list">{data.sources.map((source) => <div key={source.sourceId}><span>Fuente {source.sourceId} · {sourceStatus(source, now, data.confirmationLimitMinutes) === 'active' ? 'Confirmada' : sourceStatus(source, now, data.confirmationLimitMinutes) === 'interrupted' ? 'Interrumpida' : 'Sin confirmación vigente'}</span><button type="button" className="secondary" disabled={importing || source.status === 'interrupted'} onClick={() => void interrupt(source.sourceId)}>Interrumpir fuente</button></div>)}</div> : null}
       {managerNotice && <p role="status" className="inventory-manager-notice">{managerNotice}</p>}{managerError && <p role="alert" className="inventory-alert">{managerError}</p>}
     </section>}
     {error && <p className="inventory-alert" role="alert">{error}</p>}
-    {loading ? <p className="inventory-empty">Cargando inventario…</p> : <>
-      {data?.sources.some((source) => sourceStatus(source, now) !== 'active') && <div className="inventory-alert" role="status">Una fuente perdió su confirmación o se interrumpió. Sus unidades no se muestran como disponibles.</div>}
+    {changes.length > 0 && <section className="inventory-changes" aria-label="Cambios de inventario detectados"><div><h2>Cambios desde la última consulta</h2><button type="button" className="secondary" onClick={() => setChanges([])}>Marcar revisados</button></div><p>Alertas de esta sesión. Confirma en la fuente antes de ofrecer una unidad o contactar al cliente.</p><ul>{changes.map((change) => <li key={change.key}><strong>{change.vehicle} · VIN {change.vin}</strong><span>{change.kind === 'removed' ? 'Dejó de figurar entre las unidades verificadas. Comprueba stock y fuente.' : <><span>Precio actualizado: </span>{currency(change.oldPriceCents, change.oldCurrency)} → {currency(change.newPriceCents, change.newCurrency)}. <span>Revalida antes de usarlo.</span></>}</span></li>)}</ul></section>}
+    {loading ? <p className="inventory-empty">Cargando inventario…</p> : error ? <p className="inventory-empty">Inventario temporalmente no disponible. Actualiza para volver a consultar la fuente.</p> : <>
+      {data?.sources.some((source) => sourceStatus(source, now, data.confirmationLimitMinutes) !== 'active') && <div className="inventory-alert" role="status">Una fuente perdió su confirmación o se interrumpió. Sus unidades no se muestran como disponibles.</div>}
+      {data?.sources.length ? <div className="inventory-source-health" aria-label="Fuentes de inventario">{data.sources.map((source) => <div key={source.sourceId}><strong>{source.sourceId}</strong><span>{sourceStatus(source, now, data.confirmationLimitMinutes) === 'active' ? 'Vigente' : sourceStatus(source, now, data.confirmationLimitMinutes) === 'interrupted' ? 'Interrumpida' : 'Sin confirmación vigente'}</span><small>{source.lastConfirmedAt ? `Última confirmación ${dateTime(source.lastConfirmedAt)}` : 'Sin hora de confirmación'}</small></div>)}</div> : null}
       {visible.length === 0 && <div className="inventory-empty"><strong>Sin unidades verificadas para mostrar</strong><span>{data?.sources.length ? 'Comprueba la fuente, el estado del stock y la hora de confirmación.' : 'Todavía no hay una fuente de inventario conectada para este dealer.'}</span></div>}
       <div className="inventory-grid">{visible.map((item) => {
         const photo = item.photoUrls[0]
@@ -172,5 +203,7 @@ export default function InventoryView({ search }: { search: string }) {
         </article>
       })}</div>
     </>}
+    {dealerId && !error && <InventoryProposal key={`${dealerId}:proposal`} dealerId={dealerId} />}
+    {dealerId && <InventoryDemandPanel key={`${dealerId}:demand`} dealerId={dealerId} refreshSignal={demandRevision} />}
   </main>
 }
