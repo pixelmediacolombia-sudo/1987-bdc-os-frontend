@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AuthUser } from '../../domain/auth/auth-user'
 import Icon from '../components/Icon'
 import type { ConfigurationSection, NavigationItem, Section } from '../app/navigation'
@@ -28,6 +28,17 @@ type AppShellProps = {
 
 export default function AppShell({ user, active, configurationSection, onConfigurationSectionChange, onConfigurationBack, navigation, search, isAdmin, language, workspaceName, multipleDealers, dealerRoles, dealerRolesResolved, children, onNavigate, onSearch, onSignOut }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const shortcutLabel = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || (!event.ctrlKey && !event.metaKey) || event.altKey) return
+      event.preventDefault()
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', focusSearch)
+    return () => window.removeEventListener('keydown', focusSearch)
+  }, [])
   const userInitials = user.displayName.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD'
   const text = shellText(language)
   const contentRef = useLocalizedRenderedDom(language)
@@ -60,7 +71,7 @@ export default function AppShell({ user, active, configurationSection, onConfigu
       <div className="sidebar-bottom"><div className="team-line"><span className="team-faces"><i>{userInitials}</i><i>+</i></span><span><strong>{isAdmin ? 'Operación HGS Apex' : language === 'en' ? 'Sales team' : 'Equipo comercial'}</strong><small>{isAdmin ? (language === 'en' ? 'All dealers' : 'Todos los dealers') : text.workspace}</small></span><Icon name="dots" size={16} /></div><button className="profile" onClick={onSignOut} aria-label={language === 'en' ? 'Sign out' : 'Cerrar sesión'}><i>{userInitials}</i><span><strong>{user.displayName}</strong><small>{profileRole}</small></span><span className="logout-label">{text.signOut}</span></button></div>
     </aside>
     <div className="main-column">
-      <header className="topbar"><button className="mobile-menu" aria-label={language === 'en' ? 'Open navigation' : 'Abrir navegación'} onClick={() => setMobileNavOpen(true)}><Icon name="menu" /></button><div className="breadcrumb"><span>{isAdmin ? text.administration : text.workspace}</span><i>/</i><strong>{sectionLabel(active, language)}</strong></div><label className="search"><Icon name="search" size={16} /><input value={search} onChange={(event) => onSearch(event.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} /><kbd>⌘ K</kbd></label><span className="product-tag"><i /> {isAdmin ? (language === 'en' ? 'Global panel' : 'Panel global') : 'CRM'}</span>{!isAdmin && <NotificationCenter />}{navigation.some((item) => item.name === 'Configuración') ? <button className="top-avatar" aria-label={`${language === 'en' ? 'Profile of' : 'Perfil de'} ${user.displayName}`} onClick={() => navigate('Configuración')}>{userInitials}</button> : <span className="top-avatar top-avatar--static" aria-label={`${language === 'en' ? 'Profile of' : 'Perfil de'} ${user.displayName}`}>{userInitials}</span>}</header>
+      <header className="topbar"><button className="mobile-menu" aria-label={language === 'en' ? 'Open navigation' : 'Abrir navegación'} onClick={() => setMobileNavOpen(true)}><Icon name="menu" /></button><div className="breadcrumb"><span>{isAdmin ? text.administration : text.workspace}</span><i>/</i><strong>{sectionLabel(active, language)}</strong></div><label className="search"><Icon name="search" size={16} /><input ref={searchRef} value={search} onChange={(event) => onSearch(event.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} aria-keyshortcuts="Control+K Meta+K" /><kbd>{shortcutLabel}</kbd></label><span className="product-tag"><i /> {isAdmin ? (language === 'en' ? 'Global panel' : 'Panel global') : 'CRM'}</span>{!isAdmin && <NotificationCenter />}{navigation.some((item) => item.name === 'Configuración') ? <button className="top-avatar" aria-label={`${language === 'en' ? 'Profile of' : 'Perfil de'} ${user.displayName}`} onClick={() => navigate('Configuración')}>{userInitials}</button> : <span className="top-avatar top-avatar--static" aria-label={`${language === 'en' ? 'Profile of' : 'Perfil de'} ${user.displayName}`}>{userInitials}</span>}</header>
       <main ref={contentRef} className={`content ${active === 'Inicio' ? 'content--home' : ''}`}>{children}</main>
     </div>
   </div>

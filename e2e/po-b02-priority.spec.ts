@@ -17,7 +17,7 @@ test('PO-B02 explains queue priority and next human action without sending', asy
       pending('normal', 'Cliente normal', {}),
       pending('absence', 'Cliente ausente', { appointmentStatus: 'no_show', appointmentTitle: 'Visita QA', appointmentStartsAt: iso(-1440) }),
       pending('unassigned', 'Cliente sin asesor', { assignedUserId: null, assignedUserName: null }),
-      pending('overdue', 'Cliente vencido', { dueAt: iso(-10), waitingSince: iso(-55) }),
+      pending('overdue', 'Cliente vencido', { dueAt: iso(-10), waitingSince: iso(-55), bdcEscalateAfterMinutes: 50 }),
       pending('blocked', 'Cliente con baja', { consentState: 'denied', dueAt: iso(-20) }),
     ], activities: [],
   })))
@@ -28,7 +28,7 @@ test('PO-B02 explains queue priority and next human action without sending', asy
   await expect(rows).toHaveCount(5)
   await expect(rows.first()).toContainText('Cliente con baja')
   await expect(rows.first()).toContainText('Revisar el caso sin enviar mensajes')
-  await expect(rows.nth(1)).toContainText('Escalar y responder manualmente')
+  await expect(rows.nth(1)).toContainText('Revisar escalación con el gestor y responder manualmente')
   await expect(rows.nth(2)).toContainText('Asignar asesor y conservar la espera')
   await expect(rows.nth(3)).toContainText('Ausencia en cita')
   await page.getByRole('button', { name: 'Prioridad', exact: true }).click()

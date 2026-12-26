@@ -228,14 +228,14 @@ function App() {
   if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} onSubmit={signIn} />
   const isAdmin = authUser.accountType === 'admin'
   const nav = navigationFor(authUser.accountType, authUser.dealerRole)
-  function navigate(section: Section, dealerId?: string) {
+  function navigate(section: Section, dealerId?: string, options?: { preserveSearch?: boolean }) {
     if (!nav.some((item) => item.name === section)) return
     if (section === 'Bandeja') { setInboxFocusId(''); setInboxFocusDealerId(dealerId ?? '') }
     if (section === 'Configuración' && active !== 'Configuración') {
       setReturnSection(active)
       setConfigurationSection(isAdmin ? 'meta' : 'profile')
     }
-    if (section !== active) setSearch('')
+    if (section !== active && !options?.preserveSearch) setSearch('')
     setActive(section)
   }
   function openConversation(conversationId: string, dealerId: string) {

@@ -23,10 +23,9 @@ test('QA-018 SofIA proposes verified alternatives, advisor reviews and sends wit
     content: 'Busco una RAV4. Inicial: 1500. También acepto Mazda CX-5 o Honda CR-V. Mi presupuesto total es de 22,000 USD.',
     status: 'received', createdAt: now,
   }]
-  await page.route('**/backend/auth/**', route => route.fulfill(json({})))
   await page.route('**/backend/auth/session', route => route.fulfill(json({ authenticated: true,
     user: { id: userId, email: 'ana@qa.local', displayName: 'Ana QA', accountType: 'user', dealerRole: 'advisor' } })))
-  await page.route('**/backend/auth/contacts/dealers', route => route.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA' }] })))
+  await page.route('**/backend/auth/contacts/dealers', route => route.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA', role: 'advisor' }] })))
   await page.route('**/backend/auth/conversations/assignees?**', route => route.fulfill(json({ assignees: [{ id: userId, displayName: 'Ana QA' }] })))
   await page.route('**/backend/auth/conversation-agents?**', route => route.fulfill(json({ agents: [{
     id: '77777777-7777-4777-8777-777777777777', name: 'SofIA QA', model: 'gpt-6-luna',

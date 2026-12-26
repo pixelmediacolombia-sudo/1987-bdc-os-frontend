@@ -112,6 +112,33 @@ html::-webkit-scrollbar-button, body::-webkit-scrollbar-button,
 .app-shell .topbar .top-avatar { background: var(--apex-orange); color: var(--apex-black); }
 .app-shell .topbar .mobile-menu { color: #fff; }
 
+.home-dashboard .home-data-status {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.home-dashboard .home-refresh {
+  min-height: 42px;
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+.home-dashboard .home-refresh:disabled { opacity: .55; cursor: wait; }
+.home-dashboard .home-queue-scope {
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+@media (max-width: 600px) {
+  .home-dashboard .home-refresh { flex: 1 1 100%; }
+}
+@media (max-width: 900px) {
+  .app-shell .sidebar:not(.sidebar--open) { box-shadow: none; }
+}
+
 /* Every work window keeps the light paper of the Apex reference. */
 .app-shell :is(
   .panel, .dialog, .drawer, .inbox-commercial-modal, .inbox-inventory-dialog,

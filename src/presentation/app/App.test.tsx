@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -15,7 +15,7 @@ const policySettings = {
   effective: { downPayment: { min: null, max: null, currency: 'USD' }, vehicleDownPayments: { sedan: { min: null, target: null }, suv: { min: null, target: null }, truck: { min: null, target: null }, other: [] }, quietHours: { enabled: false, start: null, end: null } }, history: [],
 }
 const dashboardData = {
-  metrics: { unreadConversations: 3, newContacts: 2, activeOpportunities: 1, pipelineValueCents: '2500000000' },
+  metrics: { unreadConversations: 2, pendingResponses: 3, newContacts: 2, activeOpportunities: 1, pipelineValueCents: '2500000000' },
   attention: [
     { id: 'conversation-1', contactId: 'contact-1', name: 'Laura Méndez', channel: 'whatsapp', lastActivity: '2026-11-26T10:00:00.000Z', dueAt: new Date(Date.now() - 10 * 60_000).toISOString(), assignedUserId: 'advisor-1', assignedUserName: 'Ana', summary: 'Consulta por una SUV familiar.' },
     { id: 'conversation-2', contactId: 'contact-2', name: 'Julián Torres', channel: 'messenger', lastActivity: '2026-11-26T09:00:00.000Z', dueAt: new Date(Date.now() + 30 * 60_000).toISOString(), assignedUserId: 'advisor-1', assignedUserName: 'Ana', summary: 'Pregunta por disponibilidad.' },
@@ -79,13 +79,42 @@ async function renderDashboard() {
 describe('HGS CRM first screen', () => {
   it('shows dealer metrics and attention items returned by the API', async () => {
     await renderDashboard()
-    expect(screen.getByText('Conversaciones sin leer')).toBeTruthy()
-    const unreadMetric = screen.getByText('Conversaciones sin leer').closest('.metric') as HTMLElement | null
-    expect(unreadMetric && within(unreadMetric).getByText('3')).toBeTruthy()
+    const responseMetric = screen.getByText('Pendientes de respuesta').closest('.metric') as HTMLElement | null
+    expect(responseMetric && within(responseMetric).getByText('3')).toBeTruthy()
+    expect(responseMetric && within(responseMetric).getByText(/2 sin leer/)).toBeTruthy()
     expect(screen.getByText('Laura Méndez')).toBeTruthy()
     expect(screen.getByText('Asesor Dealer')).toBeTruthy()
     expect(screen.getByText('Dealer de prueba')).toBeTruthy()
     expect(screen.queryByText('1987 Marketing')).toBeNull()
+  })
+
+  it('updates the pending count and queue after a manual refresh', async () => {
+    const user = userEvent.setup()
+    await renderDashboard()
+    const originalFetch = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/auth/dashboard?')) return Promise.resolve(jsonResponse({
+        ...dashboardData,
+        metrics: { ...dashboardData.metrics, pendingResponses: 1, unreadConversations: 0 },
+        attention: dashboardData.attention.slice(0, 1),
+      }))
+      return originalFetch(input, init)
+    }))
+    await user.click(screen.getByRole('button', { name: 'Actualizar datos' }))
+    const responseMetric = screen.getByText('Pendientes de respuesta').closest('.metric') as HTMLElement
+    await waitFor(() => expect(within(responseMetric).getByText('1')).toBeTruthy())
+    expect(within(responseMetric).getByText(/0 sin leer/)).toBeTruthy()
+    expect(screen.getByText('Laura Méndez')).toBeTruthy()
+    expect(screen.queryByText('Julián Torres')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Consultado a las')
+  })
+
+  it('focuses the visible search field with the advertised keyboard shortcut', async () => {
+    await renderDashboard()
+    const search = screen.getByRole('textbox', { name: 'Buscar en el CRM' })
+    expect(search.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(document.activeElement).toBe(search)
   })
 
   it('filters the work queue to cases with an explainable priority', async () => {

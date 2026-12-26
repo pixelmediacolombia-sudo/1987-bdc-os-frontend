@@ -9,9 +9,8 @@ test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox',
   const user = { id: '55555555-5555-4555-8555-555555555555', email: 'ana@qa.local', displayName: 'Ana QA', accountType: 'user', dealerRole: 'advisor' }
   let qualification: Record<string, unknown> | null = null
   let saved: Record<string, unknown> | null = null
-  await page.route('**/backend/auth/**', (route) => route.fulfill(json({})))
   await page.route('**/backend/auth/session', (route) => route.fulfill(json({ authenticated: true, user })))
-  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA' }] })))
+  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA', role: 'advisor' }] })))
   await page.route('**/backend/auth/conversations/assignees?**', (route) => route.fulfill(json({ assignees: [{ id: user.id, displayName: 'Ana QA' }] })))
   await page.route('**/backend/auth/conversation-agents?**', (route) => route.fulfill(json({ agents: [{ id: '66666666-6666-4666-8666-666666666666', dealerId, name: 'Asistente QA', instructions: 'Preparar borradores', model: 'gpt-6-luna', knowledgeBase: '', enabled: true, createdAt: '2026-12-22T12:00:00Z', updatedAt: '2026-12-22T12:00:00Z' }] })))
   await page.route('**/backend/auth/conversations?**', (route) => route.fulfill(json({ conversations: [{ id: conversationId, dealerId, contactId, contactName: 'Comprador QA', phone: '+1 555 0134', channel: 'whatsapp', owner: null, state: 'open', lastActivity: '2026-12-22T14:40:00Z', lastMessage: 'Insisto a las 10:40', lastDirection: 'inbound', assignedUserId: user.id, assignedUserName: 'Ana QA', isRead: true }], total: 1, limit: 100, offset: 0 })))
