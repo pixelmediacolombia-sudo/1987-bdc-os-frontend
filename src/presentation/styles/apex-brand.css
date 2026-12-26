@@ -21,7 +21,7 @@
 .app-shell,
 .app-shell .main-column,
 .app-shell .content { background: #fff; }
-.app-shell :is(.page-heading, .inbox-heading, .contacts-heading, .opportunities-heading,
+.app-shell :is(.page-heading, .inbox-heading, .contacts-heading, .opportunities-heading, .inventory-heading,
   .calendar-heading, .reports-heading, .automation-page-heading, .tasks-heading,
   .dealer-settings-heading) h1,
 .login-screen .login-heading h1 {

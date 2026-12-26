@@ -82,6 +82,9 @@ test('APX-06 blocks stale or unavailable stock and separates appointment from ar
   await page.getByRole('button', { name: 'Actualizar', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Cambios de inventario detectados' })).toContainText('Dejó de figurar')
   await expect(page.getByRole('heading', { name: '2024 Mazda CX-5' })).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.screenshot({ path: 'output/evidence/apx-06-inventario-sin-unidades-escritorio-qa-2026-12-26.png', fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Marcar revisados' }).click()
   await expect(page.getByRole('region', { name: 'Cambios de inventario detectados' })).toHaveCount(0)
 
