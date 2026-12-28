@@ -57,7 +57,7 @@ export function DealerDetails({ dealer, onClose, onInviteMember, onInvited, onRe
       <AttributionReviewPanel dealerId={dealer.id} />
       <DealerPolicyOverridesPanel dealerId={dealer.id} />
       <MemberInviteForm onInvite={onInviteMember} onInvited={onInvited} />
-      <button className="secondary dealer-detail-close" onClick={onClose}>Cerrar ficha</button><button className="dealer-delete-trigger" onClick={() => setConfirmDelete(true)}>Eliminar dealer</button>
+      <div className="dealer-detail-actions"><button className="secondary dealer-detail-close" onClick={onClose}>Cerrar ficha</button><button className="dealer-delete-trigger" onClick={() => setConfirmDelete(true)}>Eliminar dealer</button></div>
       {deleteError && <p className="admin-form-error" role="alert">{deleteError}</p>}
       {confirmDelete && <div className="dealer-delete-confirm" role="alertdialog" aria-labelledby="dealer-delete-title" aria-describedby="dealer-delete-warning"><h3 id="dealer-delete-title">¿Eliminar {dealer.name}?</h3><p id="dealer-delete-warning">Esta acción no se puede deshacer. También eliminará sus invitaciones, membresías y datos asociados al dealer.</p><div><button className="secondary" onClick={() => setConfirmDelete(false)} disabled={deleting}>Cancelar</button><button className="dealer-delete-button" onClick={() => void deleteDealer()} disabled={deleting}>{deleting ? 'Eliminando…' : 'Sí, eliminar dealer'}</button></div></div>}
       </>}

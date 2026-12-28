@@ -36,7 +36,8 @@ describe('DealerConfigurationPanel Meta connection', () => {
     execute.mockResolvedValue(configuration(false))
     render(<DealerConfigurationPanel dealerId="dealer-1" />)
 
-    expect(await screen.findByRole('button', { name: 'OAuth no configurado' })).toHaveProperty('disabled', true)
+    expect((await screen.findByText('OAuth no configurado')).getAttribute('role')).toBe('status')
+    expect(screen.queryByRole('button', { name: 'OAuth no configurado' })).toBeNull()
     expect(screen.getByText(/No se iniciará una conexión externa/)).toBeTruthy()
     expect(screen.queryByRole('link', { name: /conectar con meta/i })).toBeNull()
   })

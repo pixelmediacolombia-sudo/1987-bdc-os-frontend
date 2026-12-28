@@ -194,3 +194,21 @@ Después del cierre y revisión en navegador, el usuario autorizó crear commits
 Backend creado: `9a8589635dc0261733ff4945a194f52e270f1c9a` — `feat(migration): add admin-controlled QA backups and manager notices`. Frontend se prepara con `feat(apex): add APX-G01 QA backup workspace`, incluida esta bitácora; el SHA definitivo se confirma al terminar. Se conservan **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, sus casos visibles y el administrador global existente. **Esta autorización es para commits locales: no se ejecuta push ni despliegue.**
 
 Antes de cerrar frontend, el usuario señaló la diferencia de espacio entre Ficha y las demás pestañas. Se unifica el ancho del panel para Ficha, Resultados, Meta y Respaldo GHL en el mismo `DealerDetails.tsx` ya incluido. Frontend reconstruido/recreado; pruebas dirigidas **4/4** y Chrome real **1/1**, con 16 mediciones ES/EN de escritorio/móvil, posición y ancho iguales, sin desbordamiento y sin cambios en la huella QA. Se añaden 16 capturas locales y un JSON de mediciones, todos excluidos del commit. El inventario sigue en diez archivos backend y diecinueve frontend. [Capturas y mediciones](avance-apx-g01-qa-local-2026-12-28.md).
+
+## Confirmación de commits APX-G01 y corrección posterior de botones en Ficha
+
+Commits locales creados y verificados: backend `9a8589635dc0261733ff4945a194f52e270f1c9a` — `feat(migration): add admin-controlled QA backups and manager notices`; frontend `12d8050d676dde2f39de3790949007700fd026ef` — `feat(apex): add APX-G01 QA backup workspace`. Incluyen diez y diecinueve archivos respectivamente, sin evidencia ni temporales. No hubo push.
+
+Posteriormente el usuario pidió compactar Guardar nombre, Enviar invitación, Cerrar ficha, Eliminar dealer y el control OAuth. Se alinean las acciones a la izquierda y se agrupan cierre/eliminar al pie. OAuth no configurado se muestra como estado informativo; el enlace de conexión conserva su destino cuando está disponible. El ancho uniforme de las pestañas se mantiene. [Archivos, capturas y límites](ajuste-ficha-dealer-botones-local-2026-12-28.md).
+
+Frontend reconstruido/recreado; pruebas dirigidas **7/7**, Chrome real **2/2**, 22 mediciones de controles en escritorio/móvil ES/EN y 21 capturas locales. Lint código 0 con 81 advertencias existentes. Se conserva la huella de cuentas, membresías y casos operativos de **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test** y se reutiliza el administrador global existente. No se guardan nombres, envían invitaciones, eliminan dealers ni activan conexiones externas durante Chrome; el caso OAuth disponible usa solo un GET controlado.
+
+Esta corrección modifica cuatro archivos frontend y dos documentos, sin archivos backend. El usuario reiteró no subir los cambios al terminar: **sin nuevo commit, push ni despliegue**. Capturas, mediciones y recorridos temporales permanecen exclusivamente en local; los commits APX-G01 anteriores siguen intactos.
+
+## Cierre del día · commit local de los botones de Ficha
+
+El usuario aceptó dejar la interfaz corregida como está, autorizó crear un Conventional Commit y pidió terminar las tareas de hoy. Se prepara `fix(admin): compact dealer profile actions` con los cuatro archivos frontend y los dos documentos del [inventario del ajuste](ajuste-ficha-dealer-botones-local-2026-12-28.md). El SHA definitivo se confirma al finalizar. Se excluyen capturas, JSON de evidencia, temporales, credenciales, modificaciones ajenas y eliminaciones preexistentes. **No se ejecuta push ni despliegue.**
+
+El código conserva la validación anterior: build y recreación frontend correctos, pruebas dirigidas **7/7**, Chrome real **2/2**, 22 mediciones y lint sin errores con 81 advertencias existentes. Para preparar el commit solo se actualiza documentación. Se mantienen las cuentas **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, el administrador global existente, sus sesiones anteriores y casos visibles. El backend no recibe cambios nuevos y conserva `9a8589635dc0261733ff4945a194f52e270f1c9a`; el commit previo frontend es `12d8050d676dde2f39de3790949007700fd026ef`.
+
+Se pausan las tareas por hoy. La elección del dealer real de GHL, inventario/exportación real, importación operativa APX-G02 y validación productiva permanecen pendientes. No se inician nuevas tareas ni operaciones externas al cerrar el día.
