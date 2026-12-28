@@ -212,3 +212,11 @@ El usuario aceptó dejar la interfaz corregida como está, autorizó crear un Co
 El código conserva la validación anterior: build y recreación frontend correctos, pruebas dirigidas **7/7**, Chrome real **2/2**, 22 mediciones y lint sin errores con 81 advertencias existentes. Para preparar el commit solo se actualiza documentación. Se mantienen las cuentas **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, el administrador global existente, sus sesiones anteriores y casos visibles. El backend no recibe cambios nuevos y conserva `9a8589635dc0261733ff4945a194f52e270f1c9a`; el commit previo frontend es `12d8050d676dde2f39de3790949007700fd026ef`.
 
 Se pausan las tareas por hoy. La elección del dealer real de GHL, inventario/exportación real, importación operativa APX-G02 y validación productiva permanecen pendientes. No se inician nuevas tareas ni operaciones externas al cerrar el día.
+
+## Publicación posterior autorizada y actualización del PDF de cierre
+
+El usuario autorizó posteriormente subir los commits pendientes de backend y frontend y actualizar el PDF para reflejar la publicación. Se comprobó que los remotos seguían en el cierre APX-Q01 y que los rangos por publicar contenían exclusivamente archivos de la app, pruebas y actualizaciones `.md`, sin evidencia, credenciales ni temporales.
+
+Pushes completados y comprobados mediante `git ls-remote`: backend `master` en `9a8589635dc0261733ff4945a194f52e270f1c9a`; frontend `main` en `28a4cc1116946a5b3f0e2567967e754945dfbeb8`, que incluye también `12d8050d676dde2f39de3790949007700fd026ef`. Esta publicación no requiere reconstruir contenedores porque no cambia el código ya validado. Se prepara además un Conventional Commit de documentación con este registro y se publica antes de entregar el informe actualizado.
+
+El PDF de cierre del 28 y plan del 29 se actualiza para distinguir código publicado de validación QA local. El documento, capturas, JSON de evidencia y temporales permanecen fuera de GitHub. Se conservan **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, el administrador global existente y todos sus casos. No hay despliegue ni migración real de GHL; la prioridad propuesta para el 29 sigue siendo APX-G02 en QA local. La elección del dealer real, exportación real y validación productiva continúan pendientes.
