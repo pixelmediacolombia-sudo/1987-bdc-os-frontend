@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useState } from 'react'
 import type { HomeDashboardData } from '../../../domain/opportunity/opportunity'
 import type { ContactDealer } from '../../../domain/contact/contact'
@@ -8,7 +9,7 @@ import type { IconName } from '../../app/navigation'
 import { formatCurrentDate } from '../../app/current-date'
 import { bdcPlan } from '../../../domain/bdc/bdc-priority'
 
-type Props = { search: string; selectedDealerId?: string; onDealerChange?: (dealerId: string) => void; onNavigate: (section: 'Bandeja' | 'Oportunidades', dealerId?: string, options?: { preserveSearch?: boolean }) => void; onOpenConversation: (conversationId: string, dealerId: string) => void }
+type Props = { search: string; onNavigate: (section: 'Bandeja' | 'Oportunidades', dealerId?: string, options?: { preserveSearch?: boolean }) => void; onOpenConversation: (conversationId: string, dealerId: string) => void }
 type Filter = 'Todo' | 'Prioridad'
 const relativeTime = (value: string) => {
   const elapsed = Math.max(0, Date.now() - new Date(value).getTime())
@@ -35,10 +36,10 @@ const appointmentLabel = (status?: string | null, priorNoShowAt?: string | null)
   ? 'Nueva cita tras ausencia'
   : ({ scheduled: 'Cita programada', confirmed: 'Cita confirmada', no_show: 'Ausencia en cita' }[status ?? ''] ?? '')
 
-export default function HomeDashboard({ search, selectedDealerId = '', onDealerChange = () => {}, onNavigate, onOpenConversation }: Props) {
+export default function HomeDashboard({ search, onNavigate, onOpenConversation }: Props) {
   const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealersLoaded, setDealersLoaded] = useState(false)
-  const [dealerId, setDealerId] = useState(selectedDealerId)
+  const [dealerId, setDealerId] = useState('')
   const [data, setData] = useState<HomeDashboardData | null>(null)
   const [dataDealerId, setDataDealerId] = useState('')
   const [error, setError] = useState('')
@@ -52,7 +53,7 @@ export default function HomeDashboard({ search, selectedDealerId = '', onDealerC
   useEffect(() => {
     let active = true
     setLoading(true); setDealersLoaded(false); setError('')
-    appServices.opportunities.listDealers().then((items) => {
+    appServices.opportunities.listDealers().then(requireSingleDealer).then((items) => {
       if (!active) return
       setDealers(items)
       setDealersLoaded(true)
@@ -90,7 +91,7 @@ export default function HomeDashboard({ search, selectedDealerId = '', onDealerC
   const openInbox = () => onNavigate('Bandeja', dealerId, { preserveSearch: Boolean(searchTerm) })
 
   return <div className="home-dashboard">
-    <div className="page-heading"><div><p className="eyebrow">{formatCurrentDate()}</p><h1>Resumen de hoy</h1><p className="subtitle">Prioriza los mensajes que esperan respuesta humana. Leerlos no detiene la espera.</p><p className="home-data-status" role="status">{displayLoading ? 'Consultando datos del dealer…' : loadedAt && currentData ? `Consultado a las ${new Date(loadedAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}` : 'Sin consulta reciente'}</p></div><div className="home-heading-actions">{dealers.length > 1 && <label className="home-dealer-picker">Dealer del resumen<select aria-label="Dealer del resumen" value={dealerId} onChange={(event) => { setDealerId(event.target.value); onDealerChange(event.target.value) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name || 'Dealer sin nombre'}</option>)}</select></label>}<button className="secondary home-refresh" disabled={displayLoading || !dealerId} onClick={() => setRefreshCount((count) => count + 1)}>Actualizar datos</button><button className="primary" onClick={() => onNavigate('Oportunidades')}><Icon name="plus" size={16} /> Nueva oportunidad</button></div></div>
+    <div className="page-heading"><div><p className="eyebrow">{formatCurrentDate()}</p><h1>Resumen de hoy</h1><p className="subtitle">Prioriza los mensajes que esperan respuesta humana. Leerlos no detiene la espera.</p><p className="home-data-status" role="status">{displayLoading ? 'Consultando datos del dealer…' : loadedAt && currentData ? `Consultado a las ${new Date(loadedAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}` : 'Sin consulta reciente'}</p></div><div className="home-heading-actions"><button className="secondary home-refresh" disabled={displayLoading || !dealerId} onClick={() => setRefreshCount((count) => count + 1)}>Actualizar datos</button><button className="primary" onClick={() => onNavigate('Oportunidades')}><Icon name="plus" size={16} /> Nueva oportunidad</button></div></div>
     {error && <div className="home-data-error" role="alert"><span>{error}</span><button className="secondary" onClick={() => setRetryCount((count) => count + 1)}>Reintentar</button></div>}
     <section className="metrics" aria-label="Indicadores del dealer">
       <article className="metric metric-feature"><span className="metric-icon"><Icon name="inbox" size={16} /></span><strong className="small-number">{displayLoading ? '—' : pendingResponses}</strong><b className="metric-title">Pendientes de respuesta</b><small>{displayLoading ? 'Consultando estado de lectura' : `${metrics?.unreadConversations ?? 0} sin leer · la lectura no cierra la espera`}</small></article>

@@ -26,7 +26,7 @@ HGS CRM administra los dealers, contactos, conversaciones, mensajes y calificaci
 
 ## Identidad de usuarios y empresas
 
-`public.app_users` representa cuentas humanas (`admin` o `user`). Un índice único permite como máximo un `admin` global. Los dealers/empresas siguen siendo `public.tenants`; `public.user_tenant_memberships` relaciona usuarios normales con uno o más dealers. El hash de contraseña nunca se guarda en SQL ni en texto plano.
+`public.app_users` representa cuentas humanas (`admin` o `user`). Un índice único permite como máximo un `admin` global. Los dealers/empresas siguen siendo `public.tenants`; `public.user_tenant_memberships` vincula cada cuenta normal con un único dealer y PostgreSQL impide una segunda membresía. Las contraseñas se almacenan como hashes.
 
 El rol `admin` entra al panel global para revisar el directorio, el estado y los usuarios asociados a todos los dealers. El rol `user` entra a la plantilla comercial del dealer con atención de contactos, oportunidades y pipeline. El admin ya puede crear un dealer desde el directorio: HGS CRM registra la empresa e invita al responsable por correo para que defina su contraseña.
 
@@ -45,6 +45,8 @@ El código de `src` sigue Onion Architecture. Las dependencias apuntan hacia el 
 La presentación accede al backend mediante los casos de uso exportados por `core/container.ts`. Los contratos HTTP y la conversión de DTOs a modelos de dominio quedan dentro de infraestructura.
 
 ## Verificación
+
+Para QA de gestor y asesor, reutilizar siempre las cuentas permanentes `qa.meta.gestor@hgs.test` y `qa.meta.asesor@hgs.test`, dentro de **HGS Apex · DEMO QA permanente**. No crear cuentas sustitutas, borrarlas, regenerarlas ni cambiar sus contraseñas. Los textos, planes y entregables Markdown deben identificar estas mismas cuentas. Credenciales locales en `.env.qa.local`, excluido de Git y Docker; nunca copiar contraseñas a documentación. Consultar la [regla permanente de QA](docs/qa-cuentas-permanentes.md) antes de preparar pruebas o fixtures.
 
     npm run lint
     npm run test

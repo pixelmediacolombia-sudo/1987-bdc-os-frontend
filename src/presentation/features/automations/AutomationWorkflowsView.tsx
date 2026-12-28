@@ -1,6 +1,7 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
-import type { ContactDealer, InboxAssignee } from '../../../domain/contact/contact'
+import type { InboxAssignee } from '../../../domain/contact/contact'
 import { AUTOMATION_EVENTS, validateWorkflow, type AutomationEvent, type AutomationLocalTestEvent, type ConditionField, type WorkflowDefinition, type WorkflowFolder, type WorkflowNodeType, type WorkflowRecord } from '../../../domain/automation/workflow'
 import Icon from '../../components/Icon'
 import AutomationRunHistory from './AutomationRunHistory'
@@ -23,7 +24,6 @@ const NODE_DRAG_MIME = 'application/x-bdc-workflow-node'
 const WORKFLOWS_PAGE_SIZE = 4
 
 export default function AutomationWorkflowsView({ search }: Props) {
-  const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [assignees, setAssignees] = useState<InboxAssignee[]>([])
   const [assigneesLoading, setAssigneesLoading] = useState(false)
   const [assigneesError, setAssigneesError] = useState('')
@@ -144,10 +144,9 @@ export default function AutomationWorkflowsView({ search }: Props) {
 
   useEffect(() => {
     let mounted = true
-    appServices.contacts.listDealers().then((result) => {
+    appServices.contacts.listDealers().then(requireSingleDealer).then((result) => {
       if (!mounted) return
       const manageable = result.filter((dealer) => dealer.role !== 'advisor')
-      setDealers(manageable)
       if (manageable[0]) setDealerId(manageable[0].id)
       else { setLoading(false); setError('Tu usuario no tiene un dealer con permisos de gestor para automatizaciones.') }
     }).catch((cause: unknown) => {
@@ -444,7 +443,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
   </section>
 
   return <section className="automation-list-view">
-    <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions">{dealers.length > 1 && <label className="automation-dealer-select">Dealer<select value={dealerId} onChange={(event) => setDealerId(event.target.value)}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name}</option>)}</select></label>}<button type="button" className="secondary automation-ai-create" onClick={() => { setShowAiBuilder(true); setAiPrompt(''); setAiConsent(false); setAiOutcome(null); setError('') }} disabled={!dealerId}>Crear con IA</button><button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
+    <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions"><button type="button" className="secondary automation-ai-create" onClick={() => { setShowAiBuilder(true); setAiPrompt(''); setAiConsent(false); setAiOutcome(null); setError('') }} disabled={!dealerId}>Crear con IA</button><button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
     {error && <div className="automation-alert" role="alert">{error}<button className="secondary" onClick={() => { setError(''); setLoading(true); void Promise.all([appServices.automationWorkflows.list(dealerId), appServices.automationWorkflows.listFolders(dealerId)]).then(([workflows, loadedFolders]) => { setItems(workflows); setFolders(loadedFolders) }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No pudimos cargar las automatizaciones.')).finally(() => setLoading(false)) }}>Reintentar</button></div>}
     <div className="automation-library-toolbar">
       <form className="automation-library-search" role="search" onSubmit={(event) => event.preventDefault()}>

@@ -1,7 +1,7 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useState, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
 import type { ConversationAgent, ConversationAgentInput } from '../../../domain/conversation-agent/conversation-agent'
-import type { ContactDealer } from '../../../domain/contact/contact'
 import { HttpError } from '../../../infrastructure/http/http-client'
 import type { Language } from '../../i18n/strings'
 import { DealerPolicyOverridesPanel } from '../admin/DealerPolicyOverridesPanel'
@@ -11,7 +11,6 @@ import './conversation-agents.css'
 const blank = { name: '', instructions: '', model: '', knowledgeBase: '' }
 
 export default function ConversationAgentsView({ language = 'es' }: { language?: Language }) {
-  const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealerId, setDealerId] = useState('')
   const [agents, setAgents] = useState<ConversationAgent[]>([])
   const [models, setModels] = useState<string[]>([])
@@ -26,10 +25,9 @@ export default function ConversationAgentsView({ language = 'es' }: { language?:
 
   useEffect(() => {
     let active = true
-    appServices.contacts.listDealers().then((items) => {
+    appServices.contacts.listDealers().then(requireSingleDealer).then((items) => {
       if (!active) return
       const manageable = items.filter((dealer) => dealer.role !== 'advisor')
-      setDealers(manageable)
       setDealerId(manageable[0]?.id ?? '')
       if (!manageable.length) setError('No tienes un dealer con permisos de gestor para configurar SofIA.')
     }).catch((cause: unknown) => { if (active) setError(message(cause, 'No pudimos cargar los dealers.')) })
@@ -91,7 +89,7 @@ export default function ConversationAgentsView({ language = 'es' }: { language?:
   }
 
   return <section className="conversation-agents-view" aria-labelledby="conversation-agents-title">
-    <header className="conversation-agents-heading"><div><span className="eyebrow">CONVERSACIONES DEL DEALER</span><h1 id="conversation-agents-title">SofIA</h1><p>Revisa la política de respuesta y prepara borradores para tu equipo.</p></div>{dealers.length > 1 && <label>Dealer<select aria-label="Dealer de SofIA" value={dealerId} onChange={(event) => { setDealerId(event.target.value); setEditingId(''); setForm(blank); setNotice('') }} disabled={loading}><option value="">Selecciona un dealer</option>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name || 'Dealer sin nombre'}</option>)}</select></label>}</header>
+    <header className="conversation-agents-heading"><div><span className="eyebrow">CONVERSACIONES DEL DEALER</span><h1 id="conversation-agents-title">SofIA</h1><p>Revisa la política de respuesta y prepara borradores para tu equipo.</p></div></header>
     <div className="conversation-agents-tabs" role="tablist" aria-label="Funciones de SofIA">
       <button id="sofia-drafts-tab" type="button" role="tab" aria-selected={tab === 'drafts'} aria-controls="sofia-drafts-panel" onClick={() => setTab('drafts')}>Agentes de borrador</button>
       <button id="sofia-policy-tab" type="button" role="tab" aria-selected={tab === 'policy'} aria-controls="sofia-policy-panel" onClick={() => setTab('policy')}>Política de SofIA</button>

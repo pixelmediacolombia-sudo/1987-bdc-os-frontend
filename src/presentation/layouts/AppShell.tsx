@@ -17,7 +17,6 @@ type AppShellProps = {
   isAdmin: boolean
   language: Language
   workspaceName?: string
-  multipleDealers: boolean
   dealerRoles: Array<'manager' | 'advisor'>
   dealerRolesResolved: boolean
   children: ReactNode
@@ -26,7 +25,7 @@ type AppShellProps = {
   onSignOut: () => void
 }
 
-export default function AppShell({ user, active, configurationSection, onConfigurationSectionChange, onConfigurationBack, navigation, search, isAdmin, language, workspaceName, multipleDealers, dealerRoles, dealerRolesResolved, children, onNavigate, onSearch, onSignOut }: AppShellProps) {
+export default function AppShell({ user, active, configurationSection, onConfigurationSectionChange, onConfigurationBack, navigation, search, isAdmin, language, workspaceName, dealerRoles, dealerRolesResolved, children, onNavigate, onSearch, onSignOut }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const shortcutLabel = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
@@ -45,12 +44,9 @@ export default function AppShell({ user, active, configurationSection, onConfigu
   const groupLabel = (group: string) => group === 'Trabajo' ? text.work : group === 'Gestión' ? text.management : group === 'Administración' ? text.administration : group === 'Plataforma' ? text.platform : group
   const searchPlaceholder = isAdmin ? text.globalSearch : active === 'Bandeja' ? text.conversationsSearch : active === 'Contactos' ? text.contactsSearch : text.search
   const inConfiguration = active === 'Configuración'
-  const workspaceLabel = isAdmin ? 'HGS Apex' : multipleDealers ? language === 'en' ? 'Multiple dealers' : 'Varios dealers' : workspaceName || text.workspace
-  const workspaceInitials = isAdmin ? 'HGS' : multipleDealers ? language === 'en' ? 'MD' : 'VD' : workspaceName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD'
-  const mixedDealerRoles = dealerRoles.includes('manager') && dealerRoles.includes('advisor')
-  const profileRole = isAdmin ? text.globalAdmin : !dealerRolesResolved ? text.dealerUser : mixedDealerRoles
-    ? language === 'en' ? 'Manager and advisor by dealer' : 'Gestor y asesor según dealer'
-    : dealerRoles[0] === 'advisor' ? text.dealerAdvisor : dealerRoles[0] === 'manager' ? text.dealerManager
+  const workspaceLabel = isAdmin ? 'HGS Apex' : workspaceName || text.workspace
+  const workspaceInitials = isAdmin ? 'HGS' : workspaceName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD'
+  const profileRole = isAdmin ? text.globalAdmin : !dealerRolesResolved ? text.dealerUser : dealerRoles[0] === 'advisor' ? text.dealerAdvisor : dealerRoles[0] === 'manager' ? text.dealerManager
       : user.dealerRole === 'advisor' ? text.dealerAdvisor : user.dealerRole === 'manager' ? text.dealerManager : text.dealerUser
   const configurationItems: { id: ConfigurationSection; label: string; icon: 'settings' | 'users' | 'clock' | 'checklist' | 'mail-check' }[] = isAdmin
     ? [{ id: 'meta', label: 'Meta API', icon: 'settings' }, { id: 'dealers', label: language === 'en' ? 'Dealers' : 'Dealers', icon: 'users' }]

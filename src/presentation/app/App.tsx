@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../domain/contact/single-dealer'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import LoginScreen from '../features/auth/LoginScreen'
 import AdminDealerManager from '../features/admin/AdminDealerManager'
@@ -27,6 +28,7 @@ import AutomationWorkflowsView from '../features/automations/AutomationWorkflows
 import TasksView from '../features/tasks/TasksView'
 import ConversationAgentsView from '../features/conversation-agents/ConversationAgentsView'
 import ReportsView from '../features/reports/ReportsView'
+import MetaView from '../features/meta/MetaView'
 import DealerSettingsView from '../features/dealer-settings/DealerSettingsView'
 import '../styles/raster.css'
 import '../styles/apex-brand.css'
@@ -75,10 +77,8 @@ function App() {
   const [search, setSearch] = useState('')
   const [inboxFocusId, setInboxFocusId] = useState('')
   const [inboxFocusDealerId, setInboxFocusDealerId] = useState('')
-  const [homeDealerId, setHomeDealerId] = useState('')
   const [dealers, setDealers] = useState<DealerEntry[]>([])
   const [workspaceName, setWorkspaceName] = useState<string | undefined>()
-  const [multipleDealers, setMultipleDealers] = useState(false)
   const [dealerRoles, setDealerRoles] = useState<Array<'manager' | 'advisor'>>([])
   const [dealerRolesResolved, setDealerRolesResolved] = useState(false)
   const [adminLoading, setAdminLoading] = useState(true)
@@ -121,7 +121,7 @@ function App() {
       setAuthUser(null)
       setDealerRoles([])
       setDealerRolesResolved(false)
-      setMultipleDealers(false)
+
       setWorkspaceName(undefined)
       setAuthStatus('signed-out')
       setAuthError('Tu sesión expiró. Inicia sesión nuevamente.')
@@ -161,11 +161,11 @@ function App() {
     setDealerRolesResolved(false)
     setLanguage('es')
     setWorkspaceName(undefined)
-    setMultipleDealers(false)
-    appServices.contacts.listDealers().then((items: ContactDealer[]) => {
+
+    appServices.contacts.listDealers().then(requireSingleDealer).then((items: ContactDealer[]) => {
       if (mounted) {
-        setWorkspaceName(items.length === 1 ? items[0]?.name?.trim() || undefined : undefined)
-        setMultipleDealers(items.length > 1)
+        setWorkspaceName(items[0]?.name?.trim() || undefined)
+
         setDealerRoles(items.every((item) => item.role === 'manager' || item.role === 'advisor')
           ? items.map((item) => item.role as 'manager' | 'advisor') : [])
         setDealerRolesResolved(true)
@@ -194,7 +194,7 @@ function App() {
       authUserRef.current = user
       setDealerRoles([])
       setDealerRolesResolved(false)
-      setMultipleDealers(false)
+
       setWorkspaceName(undefined)
       setAuthUser(user)
       setActive(activeSectionFor(user))
@@ -215,7 +215,7 @@ function App() {
     setAuthUser(null)
     setDealerRoles([])
     setDealerRolesResolved(false)
-    setMultipleDealers(false)
+
     setWorkspaceName(undefined)
     setAuthStatus('signed-out')
     setAuthError('')
@@ -245,7 +245,7 @@ function App() {
     setActive('Bandeja')
   }
   function backFromConfiguration() { setSearch(''); setActive(nav.some((item) => item.name === returnSection) ? returnSection : isAdmin ? 'Resumen' : 'Inicio') }
-  return <AppShell user={authUser} active={active} configurationSection={configurationSection} onConfigurationSectionChange={setConfigurationSection} onConfigurationBack={backFromConfiguration} navigation={nav} search={search} isAdmin={isAdmin} language={language} workspaceName={workspaceName} multipleDealers={multipleDealers} dealerRoles={dealerRoles} dealerRolesResolved={dealerRolesResolved} onNavigate={navigate} onSearch={setSearch} onSignOut={() => void signOut()}>
+  return <AppShell user={authUser} active={active} configurationSection={configurationSection} onConfigurationSectionChange={setConfigurationSection} onConfigurationBack={backFromConfiguration} navigation={nav} search={search} isAdmin={isAdmin} language={language} workspaceName={workspaceName} dealerRoles={dealerRoles} dealerRolesResolved={dealerRolesResolved} onNavigate={navigate} onSearch={setSearch} onSignOut={() => void signOut()}>
     {isAdmin ? (
       active === 'Resumen' ? <AdminOverview dealers={dealers} loading={adminLoading} error={adminError} onRetry={retryAdminLoad} onCreateDealer={() => setCreatingDealer(true)} onViewAll={() => { setSearch(''); setDealerStatusFilter('Todos'); setActive('Dealers') }} onSelectDealer={setSelectedDealer} />
         : active === 'Dealers' ? <DealerDirectory key={JSON.stringify([dealerStatusFilter, search])} dealers={visibleDealers} total={dealers.length} loading={adminLoading} error={adminError} onRetry={retryAdminLoad} status={dealerStatusFilter} onStatusChange={setDealerStatusFilter} onCreateDealer={() => setCreatingDealer(true)} onSelectDealer={setSelectedDealer} />
@@ -255,7 +255,7 @@ function App() {
                 : active === 'Controles' ? <AdminControls />
                   : active === 'Configuración' ? <AdminGlobalConfiguration section={configurationSection} dealers={filterDealers(dealers, { status: 'Todos', query: search })} loading={adminLoading} error={adminError} search={search} onRetry={retryAdminLoad} onSelectDealer={setSelectedDealer} />
                     : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">ADMINISTRACIÓN HGS CRM</p><h1>{sectionTitles[active]}</h1><p>Esta vista se habilitará al conectar los servicios de administración del backend.</p><button className="secondary" onClick={() => setActive('Resumen')}>Volver al resumen</button></section>
-    ) : active === 'Inicio' ? <HomeDashboard search={search} selectedDealerId={homeDealerId} onDealerChange={setHomeDealerId} onNavigate={navigate} onOpenConversation={openConversation} />
+    ) : active === 'Inicio' ? <HomeDashboard search={search} onNavigate={navigate} onOpenConversation={openConversation} />
       : active === 'Bandeja' ? <InboxView search={search} onSearch={setSearch} focusConversationId={inboxFocusId} focusDealerId={inboxFocusDealerId} onShowAll={() => { setInboxFocusId(''); setInboxFocusDealerId('') }} />
         : active === 'Contactos' ? <ContactsView search={search} />
           : active === 'Oportunidades' ? <OpportunitiesView search={search} />
@@ -265,6 +265,7 @@ function App() {
                 : active === 'Automatizaciones' ? <AutomationWorkflowsView search={search} />
                   : active === 'SofIA' ? <ConversationAgentsView language={language} />
                     : active === 'Reportes' ? <ReportsView />
+                      : active === 'Meta' ? <MetaView onOpenConversation={openConversation} />
                       : active === 'Configuración' ? <DealerSettingsView language={language} onLanguageChange={changeLanguage} section={['preferences', 'meta', 'policies', 'tokens'].includes(configurationSection) ? configurationSection as 'preferences' | 'meta' | 'policies' | 'tokens' : 'profile'} />
                         : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">HGS CRM · PRIMERA ENTREGA</p><h1>{sectionTitles[active]}</h1><p>Esta sección se construirá por etapas, según los requerimientos de cada flujo y su contrato con el backend.</p><button className="secondary" onClick={() => navigate('Inicio')}>Volver al inicio</button></section>}
     {isAdmin && creatingDealer && <AdminDealerManager onClose={() => setCreatingDealer(false)} onCreate={(input: CreateDealerInput) => appServices.dealers.createWithInvitation.execute(input)} onCreated={({ dealer }) => { setDealers((items) => [dealer, ...items]); retryAdminLoad() }} />}

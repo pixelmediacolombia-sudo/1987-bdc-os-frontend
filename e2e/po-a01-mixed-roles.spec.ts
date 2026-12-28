@@ -1,8 +1,7 @@
 import { expect, test } from './fixtures'
 
-test('PO-A01 shows manager controls only for the dealer where the user is manager', async ({ page }, testInfo) => {
+test('PO-A01 manager controls stay within the account single dealer', async ({ page }, testInfo) => {
   const dealerA = '11111111-1111-4111-8111-111111111111'
-  const dealerB = '22222222-2222-4222-8222-222222222222'
   const json = (body: object) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
   const managerRequests: string[] = []
   const profileRequests: string[] = []
@@ -11,7 +10,6 @@ test('PO-A01 shows manager controls only for the dealer where the user is manage
     accountType: 'user', dealerRole: 'manager',
   } })))
   await page.route('**/backend/auth/contacts/dealers', route => route.fulfill(json({ dealers: [
-    { id: dealerB, name: 'Dealer B', role: 'advisor' },
     { id: dealerA, name: 'Dealer A', role: 'manager' },
   ] })))
   await page.route('**/backend/auth/dealer/policies/**', route => route.fulfill(json({
@@ -52,23 +50,17 @@ test('PO-A01 shows manager controls only for the dealer where the user is manage
   })
 
   await page.goto('/')
-  await expect(page.locator('.sidebar .profile small')).toHaveText('Gestor y asesor según dealer')
+  await expect(page.locator('.sidebar .profile small')).toHaveText('Gestor del dealer')
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Oportunidades' }).click()
   await expect(page.getByRole('heading', { name: 'Oportunidades' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Configurar etapas' })).toHaveCount(0)
-  await page.getByRole('combobox', { name: 'Dealer de Oportunidades' }).selectOption(dealerA)
   await expect(page.getByRole('button', { name: 'Configurar etapas' })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Dealer de Oportunidades' }).selectOption(dealerB)
-  await expect(page.getByRole('button', { name: 'Configurar etapas' })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Dealer de Oportunidades' })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('advisor-dealer-b-desktop.png'), fullPage: true })
 
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Visitas' }).click()
   await expect(page.getByRole('heading', { name: 'Visitas' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Disponibilidad' })).toHaveCount(0)
-  await page.getByRole('combobox', { name: 'Dealer de Visitas' }).selectOption(dealerA)
   await expect(page.getByRole('button', { name: 'Disponibilidad' })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Dealer de Visitas' }).selectOption(dealerB)
-  await expect(page.getByRole('button', { name: 'Disponibilidad' })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Dealer de Visitas' })).toHaveCount(0)
 
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Automatizaciones' }).click()
   await expect(page.getByRole('heading', { name: 'Automatizaciones' })).toBeVisible()
@@ -89,7 +81,7 @@ test('PO-A01 shows manager controls only for the dealer where the user is manage
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Abrir navegación' }).click()
-  await expect(page.locator('.sidebar .profile small')).toHaveText('Gestor y asesor según dealer')
-  await expect(page.locator('.workspace strong')).toHaveText('Varios dealers')
+  await expect(page.locator('.sidebar .profile small')).toHaveText('Gestor del dealer')
+  await expect(page.locator('.workspace strong')).toHaveText('Dealer A')
   await page.screenshot({ path: testInfo.outputPath('manager-dealer-a-mobile.png'), fullPage: true })
 })

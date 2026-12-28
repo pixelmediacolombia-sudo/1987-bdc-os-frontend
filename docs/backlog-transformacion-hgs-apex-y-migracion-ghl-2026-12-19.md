@@ -114,6 +114,10 @@ La [bitácora del día](bitacora-hgs-crm-2026-12-26.md) separa lo ejecutado de l
 
 ## Secuencia de migración y reglas de reversión
 
+### Continuidad local · 28 de diciembre de 2026
+
+APX-07 incorporó [Resultados con procedencia](avance-apx-07-resultados-local-2026-12-28.md) y la [vista Meta de consulta y trazabilidad](avance-apx-07-meta-local-2026-12-28.md). Meta distingue emisor actual e histórico y liga la señal a su anuncio/mensaje, contacto, oportunidad, citas y evidencia visible por rol. Su validación local no acredita gasto, una venta DMS, un VIN anunciado que aún no se persiste ni una entrega real a Meta/GHL. APX-07 conserva abiertos esos criterios de fuente/proveedor y la aprobación productiva; los detalles y resultados finales de la tarea están en su documento de avance.
+
 1. **Preparar datos propios:** inventario GHL por dealer; exportación y copia; importación idempotente de contactos, mensajes, consentimientos, citas, inventario y procedencia; conciliación con identificadores y restauración de prueba. Mantener GHL como origen operativo.
 2. **Operar en Apex sin salida externa nueva:** web y app sobre HGS con datos QA; BDC atiende/reasigna, SofIA prepara borradores, se verifican unidades y citas. Una intervención humana detiene respuestas automáticas. Comparar comportamiento con GHL y cerrar brechas.
 3. **Migrar canales y eventos uno por uno:** cada número/página/activo tiene dueño, fecha de corte, estado en vuelo y plan de reversión. Primero GHL emite CAPI y HGS compara; pausar GHL, conciliar pendientes y activar HGS directo solo con autorización. Un evento mantiene ID y dueño originales; ante acuse incierto investigar antes de reenviar. Las dos implementaciones siguen disponibles, pero solo una activa por dealer/canal/evento.

@@ -57,4 +57,4 @@ El usuario autorizó publicar esta tarea en GitHub, backend y frontend, con Conv
 
 ## Siguiente tarea
 
-Vista Meta de consulta con emisor seleccionado y acuses respaldados; continuar QA-018 desde anuncio B, oportunidad y cita, distinguiendo vehículo anunciado y VIN alternativo. Mantener manuales pendientes de conciliación y no declarar completados D-02/D-07, aprobación visual del PO ni aceptación productiva.
+La [segunda parte local de Meta y trazabilidad](avance-apx-07-meta-local-2026-12-28.md) implementa la consulta de emisores y señales sobre backend/PostgreSQL, con pruebas propias. Conserva anuncio B, contacto, oportunidad, cita y VIN registrados. La atribución no dispone del VIN anunciado: se explica esa ausencia y los manuales siguen pendientes de conciliación. D-02/D-03/D-07, aprobación visual del PO y aceptación productiva permanecen abiertos.

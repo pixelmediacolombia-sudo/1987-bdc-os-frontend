@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useState } from 'react'
 import { appServices } from '../../../core/container'
 import type { TaskRecord, TaskStatus } from '../../../domain/task/task'
@@ -21,7 +22,7 @@ export default function TasksView({ search }: { search: string }) {
   async function load(nextStatus = status) {
     setLoading(true); setError('')
     try {
-      const dealers = await appServices.opportunities.listDealers()
+      const dealers = await appServices.opportunities.listDealers().then(requireSingleDealer)
       const currentDealerId = dealers[0]?.id ?? ''
       setDealerId(currentDealerId)
       setItems(currentDealerId ? await appServices.tasks.list(currentDealerId, nextStatus) : [])

@@ -59,7 +59,6 @@ test('Apex Hoy keeps pending responses distinct from unread and refreshes the de
 
 test('Hoy explains the eight-case preview and carries a search into the full dealer inbox', async ({ page }) => {
   const json = (value: object) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(value) })
-  const dealerA = '11111111-1111-4111-8111-111111111111'
   const dealerB = '22222222-2222-4222-8222-222222222222'
   const now = new Date().toISOString()
   const searchedRequests: URL[] = []
@@ -67,7 +66,7 @@ test('Hoy explains the eight-case preview and carries a search into the full dea
     user: { id: 'manager-qa', email: 'manager@qa.local', displayName: 'Gestor QA', accountType: 'user', dealerRole: 'manager' },
   })))
   await page.route('**/backend/auth/contacts/dealers', route => route.fulfill(json({ dealers: [
-    { id: dealerA, name: 'Dealer A', role: 'manager' }, { id: dealerB, name: 'Dealer B', role: 'manager' },
+    { id: dealerB, name: 'Dealer B', role: 'manager' },
   ] })))
   await page.route('**/backend/auth/dashboard?**', route => {
     const isB = new URL(route.request().url()).searchParams.get('dealerId') === dealerB
@@ -92,7 +91,7 @@ test('Hoy explains the eight-case preview and carries a search into the full dea
 
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await page.getByRole('combobox', { name: 'Dealer del resumen' }).selectOption(dealerB)
+  await expect(page.getByRole('combobox', { name: 'Dealer del resumen' })).toHaveCount(0)
   await expect(page.locator('.lead-row')).toHaveCount(8)
   await expect(page.locator('.home-queue-scope')).toContainText('primeras 8 de 10')
   await page.screenshot({ path: 'output/evidence/apx-hoy-ocho-pendientes-corregido-qa-2026-12-26.png', fullPage: true })
@@ -118,7 +117,7 @@ test('Hoy explains the eight-case preview and carries a search into the full dea
   await page.locator('.lead-list').getByRole('button', { name: 'Buscar en Bandeja' }).click()
   await expect(page.getByRole('heading', { name: 'Bandeja' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Buscar conversaciones' })).toHaveValue('Zoe')
-  await expect(page.getByRole('combobox', { name: 'Dealer de la bandeja' })).toHaveValue(dealerB)
+  await expect(page.getByRole('combobox', { name: 'Dealer de la bandeja' })).toHaveCount(0)
   await expect(page.getByText('Zoe QA')).toBeVisible()
   expect(searchedRequests.some(url => url.searchParams.get('dealerId') === dealerB && url.searchParams.get('search') === 'Zoe')).toBe(true)
   await page.screenshot({ path: 'output/evidence/apx-bandeja-busqueda-completa-movil-qa-2026-12-26.png', fullPage: true })

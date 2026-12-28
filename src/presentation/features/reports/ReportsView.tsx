@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useState } from 'react'
 import type { ContactReport } from '../../../domain/reports/contact-report'
 import type { ContactDealer } from '../../../domain/contact/contact'
@@ -60,7 +61,7 @@ export default function ReportsView() {
     let mounted = true
     setDealersLoading(true)
     setDealersError('')
-    appServices.reports.listContactDealers().then((result) => {
+    appServices.reports.listContactDealers().then(requireSingleDealer).then((result) => {
       if (!mounted) return
       setDealers(result)
       setDealerId(result[0]?.id ?? '')
@@ -92,10 +93,8 @@ export default function ReportsView() {
       <button className="secondary" disabled={!canQuery || loading} onClick={() => setRetryCount(value => value + 1)}>Actualizar resultados</button>
     </header>
 
-    <section className={`reports-filters${dealers.length <= 1 ? ' reports-filters--single-dealer' : ''}`} aria-label="Filtros del reporte">
-      {dealers.length > 1 && <label>Dealer<select aria-label="Dealer del reporte" value={dealerId} onChange={(event) => { setDealerId(event.target.value); setAssignedUserId('') }}>
-        {dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name || 'Dealer sin nombre'}</option>)}
-      </select></label>}
+    <section className="reports-filters reports-filters--single-dealer" aria-label="Filtros del reporte">
+
       <label>Desde<input aria-label="Desde" type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
       <label>Hasta<input aria-label="Hasta" type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} /></label>
       <label>Canal<select aria-label="Filtrar por canal" value={channel} onChange={(event) => setChannel(event.target.value)}>

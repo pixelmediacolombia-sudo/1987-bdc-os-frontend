@@ -1,8 +1,8 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { appServices } from '../../../core/container'
 import type { AvailableInventoryResponse, AvailableInventoryUnit, InventorySourceHealth } from '../../../domain/inventory/inventory'
 import { compareInventorySnapshots, type InventoryChange } from '../../../domain/inventory/compare-inventory-snapshots'
-import type { ContactDealer } from '../../../domain/contact/contact'
 import InventoryProposal from './InventoryProposal'
 import InventoryDemandPanel from './InventoryDemandPanel'
 import './inventory.css'
@@ -26,7 +26,6 @@ export default function InventoryView({ search }: { search: string }) {
   const requestVersion = useRef(0)
   const selectedDealerRef = useRef('')
   const lastSnapshotRef = useRef<AvailableInventoryResponse | null>(null)
-  const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [data, setData] = useState<AvailableInventoryResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -69,9 +68,8 @@ export default function InventoryView({ search }: { search: string }) {
 
   useEffect(() => {
     let active = true
-    appServices.contacts.listDealers().then((dealers) => {
+    appServices.contacts.listDealers().then(requireSingleDealer).then((dealers) => {
       if (!active) return
-      setDealers(dealers)
       const id = dealers[0]?.id ?? ''
       selectedDealerRef.current = id
       setDealerId(id)
@@ -171,7 +169,7 @@ export default function InventoryView({ search }: { search: string }) {
 
   return <main className="inventory-view">
     <header className="inventory-heading"><div><p className="eyebrow">UNIDADES DEL DEALER</p><h1>Inventario</h1><p>Se muestran sólo unidades con disponibilidad y fuente verificadas. Comprueba de nuevo antes de ofrecer una unidad.</p></div><button type="button" className="secondary" onClick={() => void refresh()} disabled={!dealerId}>Actualizar</button></header>
-    {dealers.length > 1 && <label className="inventory-dealer-select">Dealer<select value={dealerId} onChange={(event) => { const id = event.target.value; selectedDealerRef.current = id; requestVersion.current++; lastSnapshotRef.current = null; setChanges([]); setCanManage(false); setDealerId(id); setData(null); setPendingFeed(null); setSelectedFileName(''); setConfirmComplete(false); setChecking(''); setCheckNotice({}); setBrokenPhotos({}); setManagerNotice(''); setManagerError(''); setLoading(true) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}
+
     {!loading && !error && data && <section className="inventory-overview" aria-label="Estado del inventario">
       <div><small>Unidades mostradas</small><strong>{visible.length}</strong><span>Disponibilidad y precio sujetos a nueva comprobación antes de ofrecer.</span></div>
       <div><small>Fuentes vigentes</small><strong>{sourceCounts.active}</strong><span>{sourceCounts.unavailable} sin confirmación vigente o interrumpidas.</span></div>

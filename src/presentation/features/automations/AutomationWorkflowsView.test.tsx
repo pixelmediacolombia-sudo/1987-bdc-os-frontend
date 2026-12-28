@@ -64,20 +64,18 @@ describe('automation workflow canvas', () => {
     }
   })
 
-  it('allows switching workflow scope when the user has multiple dealers', async () => {
-    const firstDealerId = '30000000-0000-4000-8000-000000000001'
+  it('rejects multiple dealer memberships without exposing workflows', async () => {
     mocks.listDealers.mockResolvedValue([
-      { id: firstDealerId, name: 'Stafford Motors' },
+      { id: '30000000-0000-4000-8000-000000000001', name: 'Stafford Motors' },
       { id: '30000000-0000-4000-8000-000000000003', name: 'Segundo dealer' },
     ])
     render(<AutomationWorkflowsView search="" />)
-
-    await waitFor(() => expect(mocks.list).toHaveBeenCalledWith(firstDealerId))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Dealer' }), { target: { value: '30000000-0000-4000-8000-000000000003' } })
-    await waitFor(() => expect(mocks.list).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000003'))
-    fireEvent.click(screen.getByRole('button', { name: 'Crear con IA' }))
-    expect(screen.getByRole('textbox', { name: 'Describe el flujo' })).toBeTruthy()
+    expect(await screen.findByText(/un solo dealer/)).toBeTruthy()
+    expect(screen.queryByRole('combobox', { name: 'Dealer' })).toBeNull()
+    expect(mocks.list).not.toHaveBeenCalled()
+    expect((screen.getByRole('button', { name: 'Nueva automatización' }) as HTMLButtonElement).disabled).toBe(true)
   })
+
 
   it('keeps a valid complex AI proposal transient and reopens its branches only after explicit save', async () => {
     const user = userEvent.setup()

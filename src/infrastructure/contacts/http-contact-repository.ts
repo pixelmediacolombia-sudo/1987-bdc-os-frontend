@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../domain/contact/single-dealer'
 import type { CommercialQualification, CommercialQualificationDetail, CommercialQualificationInput, CommercialSignal, CommercialSignalComparison, ContactDealer, ContactDetail, ContactInput, ContactMessage, ContactSummary, InboxAssignee, InboxConversation } from '../../domain/contact/contact'
 import { HttpClient } from '../http/http-client'
 
@@ -20,7 +21,7 @@ export class HttpContactRepository {
 
   async listDealers(): Promise<ContactDealer[]> {
     const result = await this.http.get<DealerResponse>('/auth/contacts/dealers')
-    return result.dealers
+    return requireSingleDealer(result.dealers)
   }
 
   list(dealerId: string, filters: ContactFilters): Promise<ContactListResponse> {

@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../domain/contact/single-dealer'
 import type { HomeDashboardData, Opportunity, OpportunityActivity, OpportunityInput, OpportunityStage, OpportunityStageConfig } from '../../domain/opportunity/opportunity'
 import type { ContactDealer } from '../../domain/contact/contact'
 import { HttpClient } from '../http/http-client'
@@ -11,7 +12,7 @@ export class HttpOpportunityRepository {
 
   async listDealers(): Promise<ContactDealer[]> {
     const result = await this.http.get<{ dealers: ContactDealer[] }>('/auth/contacts/dealers')
-    return result.dealers
+    return requireSingleDealer(result.dealers)
   }
 
   async dashboard(dealerId: string): Promise<HomeDashboardData> {

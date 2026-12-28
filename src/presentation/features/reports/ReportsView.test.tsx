@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { appServices } from '../../../core/container'
@@ -49,31 +49,16 @@ describe('Resultados', () => {
     expect(screen.getByText(/No se calcula una tasa de conversión/)).toBeTruthy()
   })
 
-  it('hides the previous dealer immediately and ignores a late response after switching again', async () => {
-    const user = userEvent.setup()
+  it('rejects a second dealer and never queries its reports', async () => {
     const { dealers, contacts, cohorts } = setup()
     dealers.mockResolvedValue([{ id: 'dealer-a', name: 'Dealer A QA' }, { id: 'dealer-b', name: 'Dealer B QA' }])
-    let resolveContacts!: (value: ContactReport) => void
-    let resolveCohorts!: (value: CohortReport) => void
-    contacts.mockImplementation(filters => filters.dealerId === 'dealer-b'
-      ? new Promise(resolve => { resolveContacts = resolve }) : Promise.resolve(contactReport()))
-    cohorts.mockImplementation(filters => filters.dealerId === 'dealer-b'
-      ? new Promise(resolve => { resolveCohorts = resolve }) : Promise.resolve(cohortReport()))
     render(<ReportsView />)
-    await screen.findByText('Contacto A QA')
-    await screen.findByText('Anuncio A QA')
-    await user.selectOptions(screen.getByLabelText('Dealer del reporte'), 'dealer-b')
-    expect(screen.queryByText('Contacto A QA')).toBeNull()
-    expect(screen.queryByText('Anuncio A QA')).toBeNull()
-    expect(screen.queryByText(/Corte de entradas:/)).toBeNull()
-    await user.selectOptions(screen.getByLabelText('Dealer del reporte'), 'dealer-a')
-    await screen.findByText('Contacto A QA')
-    resolveContacts(contactReport('dealer-b', 'Contacto B QA'))
-    resolveCohorts(cohortReport('dealer-b', 'Anuncio B QA'))
-    await waitFor(() => expect(screen.getByText('Anuncio A QA')).toBeTruthy())
-    expect(screen.queryByText('Contacto B QA')).toBeNull()
-    expect(screen.queryByText('Anuncio B QA')).toBeNull()
+    expect((await screen.findByRole('alert')).textContent).toContain('un solo dealer')
+    expect(screen.queryByRole('combobox', { name: 'Dealer del reporte' })).toBeNull()
+    expect(contacts).not.toHaveBeenCalled()
+    expect(cohorts).not.toHaveBeenCalled()
   })
+
 
   it('clears both sets of figures on refresh failure and recovers each request', async () => {
     const user = userEvent.setup()

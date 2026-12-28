@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { ContactDealer, ContactDetail, ContactInput, ContactSummary } from '../../../domain/contact/contact'
 import type { Opportunity, OpportunityActivity } from '../../../domain/opportunity/opportunity'
@@ -63,7 +64,7 @@ export default function ContactsView({ search }: { search: string }) {
 
   useEffect(() => {
     let active = true
-    appServices.contacts.listDealers().then((items) => {
+    appServices.contacts.listDealers().then(requireSingleDealer).then((items) => {
       if (!active) return
       setDealers(items)
       setDealerId((current) => current && items.some((item) => item.id === current) ? current : items.length === 1 ? items[0].id : '')
@@ -137,7 +138,7 @@ export default function ContactsView({ search }: { search: string }) {
     <header className="page-heading">
       <div><p className="eyebrow">ESPACIO DEL DEALER</p><h1>Contactos</h1><p className="subtitle">Administra los datos y revisa el historial de cada persona.</p></div>
       <div className="contacts-heading-actions">
-        {dealers.length > 1 && <label className="contacts-dealer-select">Dealer<select aria-label="Dealer" value={dealerId} onChange={(event) => { setDealerId(event.target.value); setOffset(0); setSelected(null); setEditing(null) }}><option value="">Selecciona un dealer</option>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name || 'Dealer sin nombre'}</option>)}</select></label>}
+
         {dealerId && <button className="primary" onClick={() => { setError(''); setCreating(true) }}><Icon name="plus" size={15} /> Nuevo contacto</button>}
       </div>
     </header>
@@ -146,7 +147,7 @@ export default function ContactsView({ search }: { search: string }) {
     {notice && <div className="contacts-success" role="status"><span>{notice}</span><button className="icon-button" aria-label="Cerrar aviso" onClick={() => setNotice('')}><Icon name="close" size={14} /></button></div>}
     {loadingDealers && <section className="panel contacts-state" aria-live="polite"><span className="loading-indicator" /><strong>Cargando el espacio de trabajo…</strong></section>}
     {!loadingDealers && !dealers.length && !error && <section className="panel contacts-state"><span className="contacts-state-icon"><Icon name="users" size={18} /></span><strong>No hay un dealer asociado</strong><p>Tu cuenta necesita una membresía activa para consultar contactos.</p></section>}
-    {!loadingDealers && dealers.length > 1 && !dealerId && <section className="panel contacts-state"><span className="contacts-state-icon"><Icon name="users" size={18} /></span><strong>Selecciona un dealer</strong><p>Los contactos se consultan por separado para proteger los datos de cada empresa.</p></section>}
+
 
     {!loadingDealers && dealerId && <section className="panel contacts-panel" aria-labelledby="contacts-table-title">
       <div className="contacts-panel-heading"><div><div className="title-count"><h2 id="contacts-table-title">Directorio de contactos</h2><b>{selectedDealer?.name || 'Dealer sin nombre'}</b></div><p>Busca por nombre, teléfono, correo o referencia de Meta.</p></div><span className="contacts-count" aria-live="polite">{loadingContacts ? 'Cargando…' : `${total} ${total === 1 ? 'contacto' : 'contactos'}`}</span></div>

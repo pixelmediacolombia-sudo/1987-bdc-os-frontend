@@ -76,6 +76,12 @@ export const appServices = {
     preview: (choice: import('../domain/dealer/commercial-signal-route').CommercialSignalRouteChoice) => http.post<import('../domain/dealer/commercial-signal-route').CommercialSignalRoutePreview>('/auth/commercial-signal-routes/preview', choice),
     stage: (choice: import('../domain/dealer/commercial-signal-route').CommercialSignalRouteChoice) => http.put<{ route: import('../domain/dealer/commercial-signal-route').CommercialSignalRoute; replayed: boolean }>('/auth/commercial-signal-routes', choice),
   },
+  metaSignals: {
+    get: (filters: import('../domain/reports/meta-signals').MetaSignalFilters) => {
+      const query = new URLSearchParams({ dealerId: filters.dealerId, channel: filters.channel ?? '', status: filters.status ?? '', offset: String(filters.offset ?? 0) })
+      return http.get<import('../domain/reports/meta-signals').MetaSignalsReport>(`/auth/reports/meta-signals?${query}`)
+    },
+  },
   inventory: {
     available: (dealerId: string) => http.get<import('../domain/inventory/inventory').AvailableInventoryResponse>(`/auth/inventory/available?dealerId=${encodeURIComponent(dealerId)}`),
     demand: (dealerId: string) => http.get<import('../domain/inventory/inventory').InventoryDemandResponse>(`/auth/inventory/demand?dealerId=${encodeURIComponent(dealerId)}`),

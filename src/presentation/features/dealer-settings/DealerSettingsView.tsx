@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
 import type { ContactDealer } from '../../../domain/contact/contact'
@@ -82,7 +83,7 @@ export default function DealerSettingsView({ language, onLanguageChange, section
 
   useEffect(() => {
     let active = true
-    appServices.contacts.listDealers().then((items) => {
+    appServices.contacts.listDealers().then(requireSingleDealer).then((items) => {
       if (!active) return
       const manageable = items.filter((dealer) => dealer.role !== 'advisor')
       setDealers(manageable)

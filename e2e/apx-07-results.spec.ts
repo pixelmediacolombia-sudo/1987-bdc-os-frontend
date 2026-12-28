@@ -2,18 +2,17 @@ import { expect, test } from './fixtures'
 
 const json = (body: object, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
 const dealerA = '11111111-1111-4111-8111-111111111111'
-const dealerB = '22222222-2222-4222-8222-222222222222'
 
-test('APX-07 Resultados shows provenance, pending evidence and recovers without retaining another dealer', async ({ page }) => {
-  let state: 'ready' | 'error' = 'ready'
+test('APX-07 Resultados shows provenance, pending evidence and recovers and filters within its single dealer', async ({ page }) => {
+  let state: 'ready' | 'error' | 'empty' = 'ready'
   let delayB = false
   let finishB!: () => void
   await page.route('**/backend/auth/session', route => route.fulfill(json({ authenticated: true, user: { id: 'apx07-qa-user', email: 'apx07@example.test', displayName: 'Gestor APX07 QA', accountType: 'user', dealerRole: 'manager' } })))
-  await page.route('**/backend/auth/contacts/dealers', route => route.fulfill(json({ dealers: [{ id: dealerA, name: 'Dealer A · datos QA', role: 'manager' }, { id: dealerB, name: 'Dealer B · datos QA', role: 'manager' }] })))
+  await page.route('**/backend/auth/contacts/dealers', route => route.fulfill(json({ dealers: [{ id: dealerA, name: 'Dealer A · datos QA', role: 'manager' }] })))
   await page.route('**/backend/auth/reports/*?**', async route => {
     const url = new URL(route.request().url())
     const dealerId = url.searchParams.get('dealerId')!
-    const empty = dealerId === dealerB
+    const empty = state === 'empty'
     const period = { from: url.searchParams.get('from'), to: url.searchParams.get('to'), timeZone: 'America/Bogota', previousFrom: '2026-11-01', previousTo: '2026-11-30' }
     const filters = { dealerId, channel: '', assignedUserId: '' }
     if (empty && delayB && url.pathname.endsWith('/contacts')) await new Promise<void>(resolve => { finishB = resolve })
@@ -67,7 +66,9 @@ test('APX-07 Resultados shows provenance, pending evidence and recovers without 
   await expect(page.getByText('QA-018 · contacto sintético')).toBeVisible()
 
   delayB = true
-  await page.getByLabel('Dealer del reporte').selectOption(dealerB)
+  state = 'empty'
+  await expect(page.getByRole('combobox', { name: 'Dealer del reporte' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Actualizar resultados' }).click()
   await expect(page.getByText('QA-018 · contacto sintético')).toHaveCount(0)
   await expect(page.getByText('Anuncio B QA', { exact: true })).toHaveCount(0)
   await expect(page.getByText('No hay mensajes entrantes en el período seleccionado.')).toBeVisible()

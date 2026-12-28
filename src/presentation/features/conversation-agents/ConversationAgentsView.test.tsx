@@ -29,13 +29,11 @@ describe("conversation agent settings", () => {
     expect(await screen.findByText("Primer contacto")).toBeTruthy();
   });
 
-  it("keeps the dealer selector when the user can manage multiple dealers", async () => {
+  it("rejects multiple dealer memberships without loading another dealer", async () => {
     mocks.listDealers.mockResolvedValue([{ id: "dealer-test", name: "Dealer de prueba" }, { id: "dealer-other", name: "Otro dealer" }]);
     render(<ConversationAgentsView />);
-    const dealerSelect = await screen.findByRole("combobox", { name: "Dealer de SofIA" });
-    fireEvent.change(dealerSelect, { target: { value: "dealer-other" } });
-    await waitFor(() => expect(mocks.list).toHaveBeenCalledWith("dealer-other"));
-    fireEvent.click(screen.getByRole("tab", { name: "Política de SofIA" }));
-    expect(await screen.findByText("Política cargada para dealer-other")).toBeTruthy();
+    expect(await screen.findByText(/un solo dealer/)).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Dealer de SofIA" })).toBeNull();
+    expect(mocks.list).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,4 @@
+import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Opportunity, OpportunityStage, OpportunityStageConfig } from '../../../domain/opportunity/opportunity'
 import type { ContactDealer, ContactSummary, InboxAssignee } from '../../../domain/contact/contact'
@@ -43,7 +44,7 @@ export default function OpportunitiesView({ search }: Props) {
 
   useEffect(() => {
     let active = true
-    appServices.opportunities.listDealers().then((items) => {
+    appServices.opportunities.listDealers().then(requireSingleDealer).then((items) => {
       if (!active) return
       setDealers(items)
       selectedDealerRef.current = items[0]?.id ?? ''
@@ -125,7 +126,7 @@ export default function OpportunitiesView({ search }: Props) {
   }
   function openCreate() { setContactSearch(''); setContactChoices([]); setSelectedContactId(''); setContactLoadError(''); setCreating(true) }
   return <section className="opportunities-view">
-    <header className="opportunities-heading"><div><p className="eyebrow">VENTAS DEL DEALER</p><h1>Oportunidades</h1><p>Da seguimiento a cada oportunidad y conserva su historial en este dealer.</p></div><div className="opportunities-toolbar">{dealers.length > 1 && <label className="opportunities-dealer-select">Dealer<select aria-label="Dealer de Oportunidades" value={dealerId} onChange={(event) => { const id = event.target.value; selectedDealerRef.current = id; requestVersion.current++; setDealerId(id); setLoading(true); setItems([]); setAssignees([]); setExpandedId(null); setHistory({}); setCreating(false); setConfiguringStages(false); setActionEditingId(null) }}>{dealers.map((dealer) => <option key={dealer.id} value={dealer.id}>{dealer.name ?? dealer.id}</option>)}</select></label>}{canManage && <button className="secondary" onClick={() => { setStageDraft(stages.map((stage) => ({ ...stage }))); setConfiguringStages(true) }}>Configurar etapas</button>}<button className="primary" onClick={openCreate}><Icon name="plus" size={16} /> Nueva oportunidad</button></div></header>
+    <header className="opportunities-heading"><div><p className="eyebrow">VENTAS DEL DEALER</p><h1>Oportunidades</h1><p>Da seguimiento a cada oportunidad y conserva su historial en este dealer.</p></div><div className="opportunities-toolbar">{canManage && <button className="secondary" onClick={() => { setStageDraft(stages.map((stage) => ({ ...stage }))); setConfiguringStages(true) }}>Configurar etapas</button>}<button className="primary" onClick={openCreate}><Icon name="plus" size={16} /> Nueva oportunidad</button></div></header>
     <section className="opportunities-summary"><span><strong>{activeCount}</strong> oportunidades activas</span><span><strong>{openValue || '—'}</strong> valor abierto</span><span>Pipeline del dealer</span><label className="archived-filter"><input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} /> Incluir archivadas</label><button className="icon-button" onClick={() => void load()} aria-label="Actualizar oportunidades"><Icon name="clock" size={16} /></button></section>
     {error && <div className="opportunities-error" role="alert">{error}<button onClick={() => void load()}>Reintentar</button></div>}
     {loading ? <div className="opportunities-loading">Cargando oportunidades…</div> : <div className="opportunity-board" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(190px, 1fr))` }}>{stages.map((lane) => {
