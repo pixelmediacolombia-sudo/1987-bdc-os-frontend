@@ -55,6 +55,6 @@ export const sectionTitles: Record<Section, string> = {
 
 export function navigationFor(accountType: AccountType, dealerRole?: 'manager' | 'advisor'): NavigationItem[] {
   return accountType === 'admin' ? adminNavigation : dealerRole === 'advisor'
-    ? dealerNavigation.filter((item) => !['Automatizaciones', 'SofIA', 'Configuración'].includes(item.name))
+    ? dealerNavigation.filter((item) => !['Automatizaciones', 'SofIA', 'Configuración', 'Reportes', 'Meta'].includes(item.name))
     : dealerNavigation
 }

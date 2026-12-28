@@ -112,3 +112,35 @@ El usuario autorizó subir APX-08 a GitHub, pidió detener la publicación para 
 QA siempre con `qa.meta.gestor@hgs.test` y `qa.meta.asesor@hgs.test`. Pruebas finales: frontend **176/176**, editor **34/34**, backend **3/3**, Chrome gestión **1/1** y demo de zoom **2/2** en escritorio/móvil, sin escrituras ni cambio de revisión. Frontend reconstruido/recreado; credenciales, membresías y demostraciones permanentes conservadas. Lint: código 0 con 81 advertencias.
 
 Se prepara la publicación únicamente de APX-08, sus pruebas, documentación y capturas. Backend: `6f2762d` — `feat(crm): scope linked records and support opportunity notes`. Frontend: `feat(apex): complete APX-08 workspace integration`, que incluye esta bitácora. Las credenciales QA, `.env*`, `tmp/`, imágenes ajenas y PDF eliminados preexistentes se excluyen de los commits. La confirmación de los SHA remotos se entrega al terminar los pushes; no se acredita aceptación productiva mediante esta publicación.
+
+## APX-W01 · web responsive de Hoy, BDC y Visitas
+
+Después de la publicación de APX-08 (frontend `abb60d2`, backend `6f2762d`), el usuario autorizó iniciar APX-W01 solo en local. Se compactaron los indicadores de Hoy, se ajustó el hilo BDC al espacio de la ventana con editor accesible y se mejoraron tipografía, controles táctiles, formularios y scroll semanal de Visitas. Se mantiene Raster + Apex y se reutilizan los datos y permisos del backend. [Informe, archivos y capturas](avance-apx-w01-responsive-local-2026-12-28.md).
+
+QA real siempre con **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**. Se conservaron sus contraseñas, membresía única, sesiones y datos demo anteriores. No hubo envíos, generación externa de IA ni publicación de workflows. Solo se limpiaron registros y tokens temporales identificados de la prueba.
+
+Resultados: frontend **176/176**, regresión Visitas **3/3**, Chrome real con backend local **1/1**, regresiones Chrome con respuestas controladas **5/5**. Se probaron 320, 390, 768 y 1440 px, pantalla horizontal y espacio reducido; error/reintento de agenda, agenda vacía, sesión, permisos y cita creada/reprogramada/cancelada. La emulación de ventana no acredita teclado de teléfono real ni producción. Frontend reconstruido/recreado tras cada lote de código y seis servicios saludables; backend sin archivos modificados. Lint código 0 con 81 advertencias existentes. Auditorías: cero contactos/dealers temporales; tareas, agente y workflow permanentes conservados.
+
+APX-W01 queda cerrada en su alcance local. El historial conserva el contrato existente de diez mensajes recientes; no se implementa paginación anterior. La aceptación visual del PO y producción permanecen separadas. No se prepararon archivos en Git ni se hicieron commits o pushes; siguen `abb60d2` y `6f2762d`.
+
+## APX-W01 · conservar los casos visibles en los perfiles QA
+
+El usuario pidió no eliminar los casos de prueba de la vista y mantenerlos en los mismos perfiles. Los escenarios aislados de volumen se habían limpiado; se preparó la demostración permanente **APX-W01 QA-018 · caso móvil** para **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**, con conversación de 38 mensajes, dos oportunidades y tres citas del 28/12/2026. El asesor mantiene dos citas propias y el gestor su cita privada. No se alteran las demostraciones previas ni credenciales, membresías o sesiones.
+
+Se agregó una preparación local idempotente que reutiliza IDs, sin reiniciar registros o cambios manuales, y una prueba Chrome que conserva estos datos al terminar. La regla queda en [cuentas QA permanentes](qa-cuentas-permanentes.md). El recorrido responsive asegura que la demostración exista antes de crear sus registros aislados. Sin cambios de backend, commits ni push; se actualiza el contenedor frontend y se verifica la visibilidad real con ambas cuentas.
+
+## Reportes y Meta para gestor y administrador global, por dealer
+
+El usuario decidió reservar los reportes de Meta al gestor y al administrador global, agrupados por dealer. Se retiran Reportes/Resultados y Meta del menú del asesor, se bloquean las tres APIs de reportes para ese rol y se incorporan las pestañas Resultados/Meta a la ficha global de cada dealer. Se mantiene la cuenta de gestor con un solo dealer y el administrador global sin membresías adicionales. [Detalle y archivos por repositorio](ajuste-reportes-meta-roles-local-2026-12-28.md).
+
+QA siempre con **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test** y el administrador global existente para validar su vista. La demostración APX-W01 queda permanente en ambos perfiles operativos y se respetan sus cambios manuales. Backend y frontend se reconstruyen y recrean antes de validar. La suite frontend conserva 176/176 casos aprobados. Trabajo local, sin commits ni push.
+
+Cierre: Chrome de permisos **1/1** (18 respuestas de API y las tres vistas por rol), Meta HTTP/PostgreSQL **1/1**, Chrome de demostración permanente **1/1** y responsive APX-W01 **1/1**. Se corrigió el desbordamiento móvil del directorio global y se inspeccionaron sus capturas por dealer. Lint sin errores y 81 advertencias existentes. Se conservan contacto, conversación, 38 mensajes, dos oportunidades y tres citas de la demostración permanente, además de APX-07/APX-08. Las capturas `apx-w01-demo-permanente-*` corresponden a los datos que puede abrir el usuario desde el navegador. Seis servicios saludables; sin commit ni push.
+
+## Publicación autorizada: APX-W01, QA permanente y Reportes/Meta por rol
+
+El usuario autorizó expresamente hacer commit y push de backend y frontend. Se revisó el alcance completo y se confirmó que ambas ramas coincidían con su remoto antes de preparar los commits. Se publican únicamente los seis archivos revisados del backend y los 19 archivos de código, pruebas y documentación más 52 capturas del frontend. Se excluyen credenciales, `.env*`, `tmp/`, cambios ajenos anteriores y PDF eliminados preexistentes.
+
+Backend: `e89d242ace31879c4b9a8e60a9b4b22d131defd4` — `feat(reports): restrict reporting to managers and global admins`. Frontend: `feat(apex): complete APX-W01 and dealer-scoped reporting`, que incluye esta bitácora. La confirmación del SHA de frontend y de ambos remotos se entrega después de los pushes; este registro describe el alcance autorizado y preparado.
+
+La validación de código ya consta arriba: frontend 176/176, Meta HTTP/PostgreSQL 1/1 y recorridos Chrome de responsive, demostración permanente y permisos aprobados. Publicar no modifica los contenedores ni borra los casos visibles: se conservan **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, sus credenciales y la demostración APX-W01. La publicación en GitHub no acredita despliegue, aceptación del PO ni pruebas productivas.

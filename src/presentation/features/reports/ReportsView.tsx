@@ -35,7 +35,9 @@ function chartDay(value: string): string {
 
 const channelNames: Record<string, string> = { messenger: 'Messenger', facebook: 'Facebook', instagram: 'Instagram', whatsapp: 'WhatsApp' }
 
-export default function ReportsView() {
+export default function ReportsView({ dealer }: { dealer?: { id: string; name: string } } = {}) {
+  const scopeId = dealer?.id
+  const scopeName = dealer?.name
   const initialRange = useMemo(dateRange, [])
   const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealerId, setDealerId] = useState('')
@@ -58,6 +60,13 @@ export default function ReportsView() {
   const error = canQuery ? current?.error ?? '' : ''
 
   useEffect(() => {
+    if (scopeId && scopeName) {
+      setDealers([{ id: scopeId, name: scopeName, role: 'manager' }])
+      setDealerId(scopeId)
+      setDealersLoading(false)
+      setDealersError('')
+      return
+    }
     let mounted = true
     setDealersLoading(true)
     setDealersError('')
@@ -69,7 +78,7 @@ export default function ReportsView() {
       if (mounted) setDealersError(cause instanceof Error ? cause.message : 'No pudimos cargar tus dealers.')
     }).finally(() => { if (mounted) setDealersLoading(false) })
     return () => { mounted = false }
-  }, [dealersRetry])
+  }, [dealersRetry, scopeId, scopeName])
 
   useEffect(() => {
     if (!canQuery) return

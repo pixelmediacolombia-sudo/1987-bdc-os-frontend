@@ -27,6 +27,19 @@ type AppShellProps = {
 
 export default function AppShell({ user, active, configurationSection, onConfigurationSectionChange, onConfigurationBack, navigation, search, isAdmin, language, workspaceName, dealerRoles, dealerRolesResolved, children, onNavigate, onSearch, onSignOut }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const shellRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // The visual viewport also shrinks when an on-screen keyboard is opened.
+    const viewport = window.visualViewport
+    const resize = () => shellRef.current?.style.setProperty('--app-viewport-height', `${viewport?.height ?? window.innerHeight}px`)
+    resize()
+    viewport?.addEventListener('resize', resize)
+    window.addEventListener('resize', resize)
+    return () => {
+      viewport?.removeEventListener('resize', resize)
+      window.removeEventListener('resize', resize)
+    }
+  }, [])
   const searchRef = useRef<HTMLInputElement>(null)
   const shortcutLabel = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
   useEffect(() => {
@@ -58,7 +71,7 @@ export default function AppShell({ user, active, configurationSection, onConfigu
     setMobileNavOpen(false)
   }
 
-  return <div className={`app-shell ${active === 'Inicio' ? 'app-shell--home' : ''}`}>
+  return <div ref={shellRef} className={`app-shell ${active === 'Inicio' ? 'app-shell--home' : ''}`}>
     {mobileNavOpen && <button className="scrim" aria-label="Cerrar navegación" onClick={() => setMobileNavOpen(false)} />}
     <aside className={`sidebar ${mobileNavOpen ? 'sidebar--open' : ''}`}>
       <a href="#inicio" className="brand" onClick={(event) => { event.preventDefault(); navigate(isAdmin ? 'Resumen' : 'Inicio') }} aria-label="HGS Apex, inicio"><img src="/hgs-apex-light.svg" alt="HGS Apex" /></a>

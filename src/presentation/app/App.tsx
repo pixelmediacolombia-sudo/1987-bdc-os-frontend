@@ -35,6 +35,7 @@ import MetaView from '../features/meta/MetaView'
 import DealerSettingsView from '../features/dealer-settings/DealerSettingsView'
 import '../styles/raster.css'
 import '../styles/apex-brand.css'
+import '../styles/apx-responsive.css'
 import type { Language } from '../i18n/strings'
 
 type DealerEntry = Dealer

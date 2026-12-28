@@ -14,9 +14,11 @@ const states: Record<string, string> = { excluded: 'Excluida', pending: 'Pendien
 const appointmentStates: Record<string, string> = { scheduled: 'Programada', confirmed: 'Confirmada', cancelled: 'Cancelada', completed: 'Atendida', no_show: 'No asistió' }
 const acknowledged = (item: MetaSignalItem) => Boolean(item.providerAckId?.trim() && item.emitter && ['sent', 'confirmed'].includes(item.status) && item.deliveredAt && Number.isFinite(Date.parse(item.deliveredAt)))
 
-type Props = { onOpenConversation: (conversationId: string, dealerId: string) => void }
+type Props = { onOpenConversation?: (conversationId: string, dealerId: string) => void; dealer?: { id: string; name: string } }
 
-export default function MetaView({ onOpenConversation }: Props) {
+export default function MetaView({ onOpenConversation, dealer }: Props) {
+  const scopeId = dealer?.id
+  const scopeName = dealer?.name
   const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealerId, setDealerId] = useState('')
   const [channel, setChannel] = useState('')
@@ -27,6 +29,14 @@ export default function MetaView({ onOpenConversation }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   useEffect(() => {
+    if (scopeId && scopeName) {
+      setDealers([{ id: scopeId, name: scopeName, role: 'manager' }])
+      setDealerId(scopeId)
+      setLoading(false)
+      setError('')
+      setOffset(0)
+      return
+    }
     let active = true
     setLoading(true); setError('')
     appServices.contacts.listDealers().then(requireSingleDealer).then(items => {
@@ -34,7 +44,7 @@ export default function MetaView({ onOpenConversation }: Props) {
     }).catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'No pudimos cargar tus dealers.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [dealersRetry])
+  }, [dealersRetry, scopeId, scopeName])
   const filters = { dealerId, channel, status, offset }
 
   return <section className="reports-view meta-view">
@@ -88,7 +98,7 @@ function MetaQuery({ filters, onRetry, onPage, onOpenConversation }: { filters: 
 }
 
 function SignalTrace({ item, dealerId, timeZone, onOpenConversation }: { item: MetaSignalItem; dealerId: string; timeZone: string } & Props) {
-  return <section className="meta-trace" aria-label="Trazabilidad de la señal"><header><div><h2>Trazabilidad de la señal</h2><p>{item.opportunity.title}</p></div>{item.origin?.conversationId && <button className="secondary" onClick={() => onOpenConversation(item.origin!.conversationId, dealerId)}>Abrir conversación</button>}</header>
+  return <section className="meta-trace" aria-label="Trazabilidad de la señal"><header><div><h2>Trazabilidad de la señal</h2><p>{item.opportunity.title}</p></div>{onOpenConversation && item.origin?.conversationId && <button className="secondary" onClick={() => onOpenConversation(item.origin!.conversationId, dealerId)}>Abrir conversación</button>}</header>
     <div className="meta-trace-grid"><section><h3>Entrada del anuncio</h3><dl><dt>Anuncio de origen</dt><dd>{item.origin?.adId || 'Sin atribución comprobada'}</dd><dt>Campaña</dt><dd>{item.origin?.campaignId || 'Sin dato comprobado'}</dd><dt>Mensaje de origen</dt><dd>{item.origin?.messageId || 'Sin mensaje vinculado'}</dd><dt>Recibido</dt><dd>{reportTimestamp(item.origin?.receivedAt, timeZone)}</dd><dt>Procedencia</dt><dd>{item.origin?.provenance || 'Pendiente de fuente'}</dd><dt>Vehículo anunciado</dt><dd>Pendiente de fuente: la atribución no registra su VIN.</dd></dl></section>
       <section><h3>Contacto y oportunidad</h3><dl><dt>Contacto</dt><dd>{item.contact.name}</dd><dt>ID de contacto</dt><dd>{item.contact.id}</dd><dt>Oportunidad</dt><dd>{item.opportunity.title}</dd><dt>ID de oportunidad</dt><dd>{item.opportunity.id}</dd><dt>Señal</dt><dd>{item.id}</dd><dt>Comparación</dt><dd>{reportTimestamp(item.comparedAt, timeZone)}</dd></dl></section>
       <section><h3>Registro de entrega</h3><dl><dt>Estado</dt><dd>{states[item.status] ?? item.status}</dd><dt>Emisor de esta señal</dt><dd>{emitterName(item.emitter)}</dd><dt>Versión de ruta registrada</dt><dd>{item.routeVersion ?? 'Pendiente'}</dd><dt>Acuse del emisor</dt><dd>{acknowledged(item) ? item.providerAckId : 'Sin acuse conciliado con emisor, estado y fecha'}</dd><dt>Fecha registrada de envío</dt><dd>{reportTimestamp(item.deliveredAt ?? undefined, timeZone)}</dd><dt>Motivo o error</dt><dd>{item.deliveryError || item.reasonCode}</dd></dl></section></div>

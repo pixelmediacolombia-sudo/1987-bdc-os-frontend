@@ -6,6 +6,9 @@ import { DealerConfigurationPanel } from './DealerConfigurationPanel'
 import { DealerPolicyOverridesPanel } from './DealerPolicyOverridesPanel'
 import { AttributionReviewPanel } from './AttributionReviewPanel'
 import { MemberInviteForm } from './MemberInviteForm'
+import ReportsView from '../reports/ReportsView'
+import MetaView from '../meta/MetaView'
+import './dealer-reporting.css'
 
 export function DealerDetails({ dealer, onClose, onInviteMember, onInvited, onRename, onDelete }: {
   dealer: Dealer; onClose: () => void; onInviteMember: (name: string, email: string) => Promise<DealerInvitation>; onInvited: () => void; onRename: (name: string) => Promise<void>; onDelete: (dealerId: string) => Promise<void>
@@ -17,6 +20,7 @@ export function DealerDetails({ dealer, onClose, onInviteMember, onInvited, onRe
   const [savingName, setSavingName] = useState(false)
   const [nameError, setNameError] = useState('')
   const [nameSaved, setNameSaved] = useState(false)
+  const [view, setView] = useState<'profile' | 'results' | 'meta'>('profile')
 
   async function deleteDealer() {
     setDeleting(true)
@@ -39,9 +43,12 @@ export function DealerDetails({ dealer, onClose, onInviteMember, onInvited, onRe
   }
 
   return <div className="overlay drawer-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !confirmDelete) onClose() }}>
-    <aside className="drawer admin-dealer-drawer" role="dialog" aria-modal="true" aria-labelledby="dealer-detail-title">
+    <aside className={`drawer admin-dealer-drawer ${view !== 'profile' ? 'admin-dealer-drawer--reporting' : ''}`} role="dialog" aria-modal="true" aria-labelledby="dealer-detail-title">
       <div className="drawer-top"><span className="eyebrow">RESUMEN DE CUENTA</span><button className="icon-button" aria-label="Cerrar detalle del dealer" onClick={onClose}><Icon name="close" /></button></div>
       <span className="dealer-detail-avatar">{dealer.initials}</span><h2 id="dealer-detail-title">{dealer.name}</h2><p className="dealer-id">ID · {dealer.id}</p><DealerStatusBadge status={dealer.status} />
+      <div className="dealer-reporting-tabs" role="tablist" aria-label="Secciones del dealer">{([['profile', 'Ficha'], ['results', 'Resultados'], ['meta', 'Meta']] as const).map(([id, label]) => <button type="button" role="tab" key={id} id={`dealer-tab-${id}`} aria-controls={`dealer-panel-${id}`} aria-selected={view === id} onClick={() => setView(id)}>{label}</button>)}</div>
+      <section key={`${dealer.id}:${view}`} role="tabpanel" id={`dealer-panel-${view}`} aria-labelledby={`dealer-tab-${view}`}>
+      {view === 'results' ? <ReportsView dealer={dealer} /> : view === 'meta' ? <MetaView dealer={dealer} /> : <>
       <section className="admin-member-invite" aria-label="Editar nombre del dealer"><h3>Nombre del dealer</h3><form onSubmit={(event) => void saveDealerName(event)}><label>Nombre visible<input required maxLength={160} value={dealerName} onChange={(event) => { setDealerName(event.target.value); setNameSaved(false) }} /></label>{nameError && <p className="admin-form-error" role="alert">{nameError}</p>}{nameSaved && <p className="admin-success" role="status">Nombre guardado en la ficha del dealer.</p>}<button className="primary" disabled={savingName}>{savingName ? 'Guardando…' : 'Guardar nombre'}</button></form></section>
       <div className="dealer-detail-facts"><div><small>Miembros activos</small><strong>{dealer.users}</strong></div><div><small>Invitaciones pendientes</small><strong>{dealer.pendingInvitations}</strong></div></div>
       <div className="dealer-detail-note">Los miembros se cuentan después de aceptar la invitación y crear su contraseña. El estado se actualizará a Activo al completar ese proceso.</div>
@@ -52,6 +59,8 @@ export function DealerDetails({ dealer, onClose, onInviteMember, onInvited, onRe
       <button className="secondary dealer-detail-close" onClick={onClose}>Cerrar ficha</button><button className="dealer-delete-trigger" onClick={() => setConfirmDelete(true)}>Eliminar dealer</button>
       {deleteError && <p className="admin-form-error" role="alert">{deleteError}</p>}
       {confirmDelete && <div className="dealer-delete-confirm" role="alertdialog" aria-labelledby="dealer-delete-title" aria-describedby="dealer-delete-warning"><h3 id="dealer-delete-title">¿Eliminar {dealer.name}?</h3><p id="dealer-delete-warning">Esta acción no se puede deshacer. También eliminará sus invitaciones, membresías y datos asociados al dealer.</p><div><button className="secondary" onClick={() => setConfirmDelete(false)} disabled={deleting}>Cancelar</button><button className="dealer-delete-button" onClick={() => void deleteDealer()} disabled={deleting}>{deleting ? 'Eliminando…' : 'Sí, eliminar dealer'}</button></div></div>}
+      </>}
+      </section>
     </aside>
   </div>
 }

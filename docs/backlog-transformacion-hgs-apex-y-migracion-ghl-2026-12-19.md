@@ -151,3 +151,11 @@ Autorización posterior de publicación: el usuario pidió subir APX-08 después
 | AX-D04 | Para la **fase futura** de app instalable: tecnología, distribución, dispositivos mínimos, necesidad de push, cámara y offline. | No bloquea la web responsive ni el piloto; no se declara app instalable terminada por tener la web móvil. |
 | AX-D05 | Fuente de inventario/visita/venta y acceso QA; proveedor de SMS/voz si aplica; alternativa de formularios/páginas. | GHL permanece en el flujo que aún dependa de ello. |
 | AX-D06 | Contratos de cada emisor CAPI y autorización de corte por dealer, canal y evento. | HGS directo sigue apagado; no se arriesga doble conversión. |
+
+## Estado local de APX-W01 · 28 de diciembre de 2026
+
+APX-W01 completada y validada localmente para Hoy, BDC y Visitas, manteniendo Raster + Apex, los datos compartidos y los permisos existentes. QA real con **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**, sin cambiar cuentas, credenciales ni dealer. [Alcance, resultados, limitaciones, archivos y capturas Chrome](avance-apx-w01-responsive-local-2026-12-28.md).
+
+Decisión posterior para AX-D02: **Reportes/Resultados y Meta** se reservan al **gestor** y al **administrador global**, con datos separados por dealer dentro de su ficha global. El asesor conserva su operación diaria; no accede a esos reportes por menú ni API. QA con **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test** y el administrador global existente para ese alcance exclusivo. [Implementación, archivos y validación](ajuste-reportes-meta-roles-local-2026-12-28.md). Esta decisión concreta no resuelve los demás permisos de líder/ventas ni la aceptación productiva.
+
+Frontend reconstruido/recreado con cada lote de código; backend sin cambios en el alcance responsive original. Pruebas: frontend 176/176, Visitas 3/3, Chrome real 1/1 y regresiones Chrome con respuestas controladas 5/5. Al cerrar esa validación todavía no había commit ni push; el usuario autorizó después publicar APX-W01, sus casos QA permanentes y el ajuste de Reportes/Meta. Ver [preparación de publicación en bitácora](bitacora-hgs-crm-2026-12-28.md). La aprobación visual del PO, pruebas en teléfonos reales, proveedores y producción siguen abiertas. La siguiente tarea de regresión general es APX-Q01; no se ejecuta ni se declara cerrada mediante APX-W01.

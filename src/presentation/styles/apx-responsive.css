@@ -1,0 +1,135 @@
+/* APX-W01: shared Hoy, BDC and Visitas data in a usable mobile workspace. */
+.calendar-scroll-hint { display: none; }
+
+@media (max-width: 900px) {
+  /* Native scrollbars consume part of a 320px window's available width. */
+  body:has(.app-shell) { min-width: 0; }
+  .app-shell .topbar .mobile-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #555;
+    background: transparent;
+    color: #fff;
+  }
+  .app-shell .sidebar {
+    max-width: calc(100vw - 48px);
+    height: var(--app-viewport-height, 100dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 850px) {
+  /* Only an open thread owns the viewport; other pages retain document scroll. */
+  .app-shell:has(.inbox-view--detail) {
+    height: var(--app-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-shell:has(.inbox-view--detail) .main-column {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-shell:has(.inbox-view--detail) .topbar { flex: 0 0 58px; }
+  .content:has(> .inbox-view--detail) {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+  .inbox-view.inbox-view--detail { height: 100%; min-height: 0; }
+  .inbox-view--detail .inbox-heading {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 0 0 8px;
+  }
+  .inbox-view--detail .inbox-heading .eyebrow,
+  .inbox-view--detail .inbox-heading p { display: none; }
+  .inbox-view--detail .inbox-heading h1 { margin: 0; font-size: 26px !important; }
+  .inbox-view--detail .inbox-back-button { width: auto; min-height: 44px; padding-inline: 14px; }
+  .inbox-view--detail .inbox-workspace { flex: 1; min-height: 0; }
+  .inbox-workspace.is-detail .inbox-thread-panel { min-height: 0; overflow: auto; }
+  .inbox-workspace.is-detail .inbox-thread-heading { flex-shrink: 0; padding: 10px 12px; }
+  .inbox-workspace.is-detail .inbox-thread-heading h2 { white-space: normal; overflow-wrap: anywhere; }
+  .inbox-view--detail .inbox-assignment-controls { flex-shrink: 0; padding: 8px 12px; align-items: end; }
+  .inbox-view--detail .inbox-assignment-controls label { display: grid; min-width: 0; flex: 1; font-size: 12px; }
+  .inbox-view--detail .inbox-assignment-controls select { width: 100%; max-width: none; min-width: 0; min-height: 44px; font-size: 16px; }
+  .inbox-view--detail .inbox-assignment-controls button { min-height: 44px; max-width: 45%; font-size: 12px; }
+  .inbox-view--detail .inbox-thread-content { min-height: 110px; overflow: auto; overscroll-behavior: contain; }
+  .inbox-workspace.is-detail .inbox-thread-messages { flex: 1 0 110px; min-height: 110px; padding: 12px; overscroll-behavior: contain; }
+  .inbox-view--detail .inbox-message { flex-shrink: 0; }
+  .inbox-view--detail .inbox-message p { font-size: 14px; }
+  .inbox-workspace.is-detail .inbox-reply-area { position: sticky; bottom: 0; padding: 8px 12px; flex-shrink: 0; }
+  .inbox-view--detail .inbox-reply-label-row { align-items: start; gap: 8px; }
+  .inbox-view--detail .inbox-reply-tools { flex-wrap: wrap; justify-content: end; }
+  .inbox-view--detail .inbox-reply-tools button { min-height: 36px; font-size: 12px; }
+  .inbox-view--detail .inbox-reply-form textarea { min-height: 60px; height: 60px; resize: none; font-size: 16px; }
+  .inbox-view--detail .inbox-reply-form .primary { min-height: 44px; font-size: 14px; }
+  .inbox-view--detail .inbox-reply-form > footer > span { font-size: 11px; }
+
+  .calendar-heading > div:first-child { min-width: 0; }
+  .calendar-heading, .calendar-heading-actions, .calendar-toolbar { flex-wrap: wrap; }
+  .calendar-heading { align-items: start; }
+  .calendar-heading h1 { font-size: 32px; }
+  .calendar-heading-actions button, .calendar-toolbar button { min-height: 44px; }
+  .calendar-date-nav { flex-wrap: wrap; }
+  .calendar-date-nav h2 { overflow-wrap: anywhere; }
+  .calendar-date-nav button { min-width: 44px; }
+  .calendar-layout { grid-template-columns: minmax(0, 1fr); }
+  .calendar-layout:has(.calendar-board.is-open) .calendar-board { grid-row: 1; }
+  .calendar-layout:has(.calendar-board.is-open) .calendar-agenda { grid-row: 2; }
+  .calendar-board.is-open { overflow: hidden; }
+  .calendar-scroll-hint { display: block; margin: 0; padding: 12px; font-size: 12px; color: var(--muted); }
+  .calendar-week-header { position: sticky; top: 0; }
+  .calendar-scroll { overflow: auto; overscroll-behavior: contain; }
+  .calendar-agenda > header { padding: 16px; }
+  .calendar-agenda h2 { font-size: 17px; }
+  .calendar-agenda-list { padding-inline: 16px; }
+  .calendar-agenda-item { grid-template-columns: 1fr; gap: 10px; padding-block: 18px; }
+  .calendar-agenda-time { justify-self: start; height: auto; padding: 6px 9px; font-size: 13px; }
+  .calendar-agenda-copy { gap: 8px; overflow-wrap: anywhere; }
+  .calendar-agenda-copy > strong { font-size: 16px; }
+  .calendar-agenda-copy > span, .calendar-agenda-copy > small { white-space: normal; font-size: 13px; line-height: 1.5; }
+  .calendar-status-control { font-size: 13px; }
+  .calendar-status-control select, .app-shell .calendar-evidence-form input { min-height: 44px; font-size: 16px; min-width: 0; width: 100%; }
+  .app-shell .calendar-evidence-form label { width: 100%; min-width: 0; font-size: 13px; }
+  .app-shell .calendar-evidence-form button, .app-shell .calendar-reschedule { min-height: 44px; font-size: 14px; }
+  .app-shell .calendar-day-picker input { min-height: 44px; font-size: 16px; }
+  .calendar-agenda .secondary { min-height: 44px; font-size: 14px; white-space: normal; }
+  .calendar-evidence-steps span { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+  .overlay:has(> .calendar-dialog) { bottom: auto; height: var(--app-viewport-height, 100dvh); padding: 12px; }
+  .calendar-dialog { max-height: calc(var(--app-viewport-height, 100dvh) - 24px); }
+  .calendar-dialog input:not([type=checkbox]), .calendar-dialog select, .calendar-dialog textarea { font-size: 16px; min-height: 44px; min-width: 0; }
+  .calendar-dialog .dialog-actions { flex-wrap: wrap; }
+  .calendar-dialog .dialog-actions button { min-height: 44px; }
+  .availability-row { grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr); }
+  .availability-row .availability-day { grid-column: 1 / -1; min-height: 44px; font-size: 14px !important; }
+}
+
+@media (max-width: 600px) {
+  .home-dashboard .page-heading { gap: 12px; }
+  .home-dashboard .home-heading-actions { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-dashboard .home-heading-actions button { min-height: 44px; white-space: normal; padding: 8px; font-size: 14px; }
+  .home-dashboard .metrics { gap: 10px; }
+  .home-dashboard .metric { grid-column: span 1; min-height: 112px; padding: 12px; }
+  .home-dashboard .small-number { font-size: 30px !important; overflow-wrap: anywhere; }
+  .home-dashboard .metric-title { font-size: 13px; }
+  .home-dashboard .metric small { font-size: 12px; line-height: 1.4; }
+  .home-dashboard .panel-heading { flex-wrap: wrap; gap: 12px; }
+  .home-dashboard .lead-row { min-height: 80px; }
+  .home-dashboard .lead-name { flex-wrap: wrap; }
+  .home-dashboard .lead-name strong { font-size: 15px; }
+  .home-dashboard .lead-summary, .home-dashboard .lead-meta, .home-dashboard .lead-next-action { font-size: 13px; line-height: 1.5; }
+  .home-dashboard .filters button { min-height: 44px; padding-inline: 12px; }
+  .home-dashboard .pipeline-metric .small-number { font-size: 24px !important; }
+}

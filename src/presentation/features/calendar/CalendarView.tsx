@@ -271,8 +271,10 @@ export default function CalendarView({ search }: Props) {
     {error && <div className="calendar-error" role="alert">{error}<button onClick={() => { if (weekStart) void refresh(); else setReferenceRetry((value) => value + 1) }}>Reintentar</button></div>}
     {(loading || referenceLoading) ? <div className="calendar-loading" aria-live="polite">Cargando agenda…</div> : !dealerId ? <div className="calendar-empty"><Icon name="calendar" size={22} /><strong>No hay un dealer disponible</strong><span>La agenda aparecerá cuando tengas acceso a un dealer.</span></div> : <div className="calendar-layout">
       <section id="calendar-week-board" className={`calendar-board ${weekGridOpen ? 'is-open' : ''}`} aria-label="Agenda semanal">
+        <p id="calendar-scroll-hint" className="calendar-scroll-hint">Desliza la semana para ver todos los días.</p>
+        <div className="calendar-scroll" role="region" aria-label="Calendario semanal desplazable" aria-describedby="calendar-scroll-hint" tabIndex={0}>
         <div className="calendar-week-header"><span aria-hidden="true" />{days.map((day, index) => <button key={day} className={`calendar-day-heading ${selectedDay === day ? 'is-selected' : ''} ${todayKey === day ? 'is-today' : ''}`} onClick={() => setSelectedDay(day)}><small>{weekdays[index]}</small><strong>{formatDay(day, timeZone, { day: 'numeric' })}</strong></button>)}</div>
-        <div className="calendar-scroll"><div className="calendar-week-grid"><div className="calendar-hour-axis">{hours.map((hour) => <span key={hour}>{String(hour).padStart(2, '0')}:00</span>)}</div>{days.map((day) => {
+        <div className="calendar-week-grid"><div className="calendar-hour-axis">{hours.map((hour) => <span key={hour}>{String(hour).padStart(2, '0')}:00</span>)}</div>{days.map((day) => {
           const dayItems = visibleAppointments.filter((item) => dateKeyAt(new Date(item.startsAt), timeZone) === day)
           const isToday = day === todayKey
           const markerTop = ((localMinute(now, timeZone) - 8 * 60) / (12 * 60)) * 100

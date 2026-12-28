@@ -15,7 +15,7 @@ Acceso local: `http://localhost:4173`. Ambas cuentas pertenecen únicamente a **
 2. No crear cuentas alternativas, eliminar o recrear estas cuentas, cambiar sus contraseñas ni añadirles otros dealers.
 3. Conservar sus roles, datos demo y sesiones anteriores del navegador. Si el acceso falla, recuperar la cuenta original antes de continuar; no reemplazarla silenciosamente.
 4. Consultar las contraseñas en `.env.qa.local`, excluido de Git y Docker. No escribir contraseñas en Markdown, memoria, capturas ni archivos publicables.
-5. Crear registros temporales identificables dentro de su único dealer cuando una prueba lo requiera. Limpiar solo los IDs y tokens generados por esa prueba; preservar los datos de demostración y las sesiones anteriores.
+5. Conservar los casos de prueba visibles para revisión del usuario dentro de su único dealer. La limpieza de pruebas aisladas no debe eliminar la demostración visible: debe existir un caso permanente equivalente en los mismos perfiles. No limpiar contactos, conversaciones, mensajes, oportunidades ni citas de demostración; respetar las modificaciones manuales del usuario. Solo limpiar IDs y tokens de escenarios aislados que no sean la demostración conservada, y preservar sesiones anteriores.
 6. Para probar aislamiento, un dealer ajeno temporal no debe recibir membresías de estas cuentas. No borrar el volumen PostgreSQL ni reinicializar la base para limpiar pruebas.
 7. Adaptar cualquier prueba heredada que cree identidades alternativas antes de volver a utilizarla para QA real. Los objetos simulados de pruebas unitarias no son cuentas de acceso ni credenciales que deban entregarse al usuario.
 
@@ -30,3 +30,17 @@ Para la revisión directa con `qa.meta.gestor@hgs.test` se conservan el agente *
 Los IDs de la demostración están en `tmp/apx08/management-demo.json`. Las preparaciones posteriores deben reutilizarlos y respetar las modificaciones manuales del usuario: no reiniciar estados ni borrar estos registros como limpieza de QA. [Cierre local de APX-08, pruebas y archivos](avance-apx-08-sofia-automatizaciones-configuracion-local-2026-12-28.md). Esta continuación sigue local y sin publicar; la autorización histórica de APX-07 no autoriza su push.
 
 Actualización posterior: el usuario autorizó expresamente publicar APX-08 después del [ajuste del zoom y las pruebas finales](ajuste-apx-08-zoom-canvas-local-2026-12-28.md). Esa autorización no cambia estas cuentas, contraseñas, sesiones, membresías ni datos permanentes. `.env.qa.local` y los scripts privados continúan excluidos de Git.
+
+## Casos visibles de APX-W01 · conservar para revisión
+
+El usuario reiteró: «No elimines los tests de la vista, quiero mantenerlos en los mismos perfiles de test». La demostración **APX-W01 QA-018 · caso móvil** permanece en `qa.meta.gestor@hgs.test` y `qa.meta.asesor@hgs.test`: contacto, conversación con 38 mensajes, dos oportunidades y tres citas del 28 de diciembre de 2026. El asesor ve sus dos citas; la cita privada del gestor conserva su restricción por rol. La llegada y el folio de la cita con VIN son evidencia manual pendiente de verificación, sin envío a proveedores.
+
+Preparación local: `node scripts/seed-apx-w01-qa.cjs`. Comprobación sin cambios: `node scripts/seed-apx-w01-qa.cjs --check`. Se reutilizan IDs fijos, se insertan solo los registros ausentes y no se reinician nombres, asignaciones, estados, fechas ni mensajes ya existentes. No se usan credenciales nuevas. La prueba `e2e/apx-w01-permanent-demo-local.spec.ts` valida ambos perfiles sin eliminar estos datos al terminar; el recorrido responsive también asegura su existencia antes de iniciar.
+
+Para ver los resultados: abrir **Bandeja → APX-W01 QA-018 · caso móvil**; en **Visitas**, seleccionar **28/12/2026**. Se mantienen además todas las demostraciones previas de APX-07/APX-08. Estos registros quedan protegidos de la limpieza por el identificador `manual:qa-permanent:apx-w01`, distinto de los prefijos temporales.
+
+## Reportes y Meta: decisión posterior del usuario
+
+Las secciones Reportes/Resultados y Meta corresponden al gestor **qa.meta.gestor@hgs.test** y al administrador global existente, con consultas separadas dentro de cada dealer. El asesor **qa.meta.asesor@hgs.test** conserva su operación diaria y sus datos demo, pero deja de ver esas dos secciones y sus consultas directas se rechazan en el backend. El administrador global consulta **Dealers → ficha del dealer → Resultados / Meta**; no requiere membresías de dealer ni nuevas cuentas. [Detalle del cambio local](ajuste-reportes-meta-roles-local-2026-12-28.md).
+
+Publicación autorizada posteriormente: el usuario indicó hacer commit y push de backend y frontend para estas tareas. Se conserva la demostración local y la regla de reutilización de **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**. Publicar los scripts y las pruebas no borra ni exporta la base de datos local. Contraseñas, sesiones y archivos `.env*` no forman parte de los commits. [Registro de publicación](bitacora-hgs-crm-2026-12-28.md).
