@@ -1,3 +1,5 @@
+import DealerManagementLinks, { type ManagementDestination } from '../../components/DealerManagementLinks'
+import { useUnsavedWorkspaceChanges } from '../../app/WorkspaceNavigation'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
@@ -18,12 +20,13 @@ import { APPOINTMENT_STATUS_OPTIONS, canvasSize, createWorkflowNode, EDITOR_WORK
 import { useAutomationCanvasInteractions } from './useAutomationCanvasInteractions'
 import { useAutomationWorkflowActions } from './useAutomationWorkflowActions'
 import './automation-workflows.css'
+import './automation-interactions.css'
 
-type Props = { search: string }
+type Props = { search: string; onOpenManagement?: (destination: ManagementDestination) => void }
 const NODE_DRAG_MIME = 'application/x-bdc-workflow-node'
 const WORKFLOWS_PAGE_SIZE = 4
 
-export default function AutomationWorkflowsView({ search }: Props) {
+export default function AutomationWorkflowsView({ search, onOpenManagement }: Props) {
   const [assignees, setAssignees] = useState<InboxAssignee[]>([])
   const [assigneesLoading, setAssigneesLoading] = useState(false)
   const [assigneesError, setAssigneesError] = useState('')
@@ -58,6 +61,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const [showAiResult, setShowAiResult] = useState(false)
   const [pendingAiWorkflow, setPendingAiWorkflow] = useState<WorkflowRecord | null>(null)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
+  const [mobilePane, setMobilePane] = useState<'canvas' | 'nodes' | 'inspector'>('canvas')
   const [zoom, setZoom] = useState(0.9)
   const [savedNotice, setSavedNotice] = useState('')
   const [showRuns, setShowRuns] = useState(false)
@@ -211,6 +215,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
   const visibleNodes = NODE_PALETTE.filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase('es').includes(nodeSearch.trim().toLocaleLowerCase('es')))
   const isGeneratedWorkflow = Boolean(workflow?.id.startsWith('generated:'))
   const hasUnsavedDraft = Boolean(workflow && definition && (isGeneratedWorkflow || JSON.stringify(definition) !== JSON.stringify(workflow.draft.definition)))
+  useUnsavedWorkspaceChanges({ dirty: hasUnsavedDraft || Boolean(pendingAiWorkflow) || (showCreate && Boolean(nameDraft.trim())) || (showAiBuilder && Boolean(aiPrompt.trim())) || (showCreateFolder && Boolean(folderNameDraft.trim())), busy: saving || publishing || aiBusy || localTestBusy || creatingFolder || Boolean(movingWorkflowId), label: 'Flow Builder' })
   const hasImplementedAction = Boolean(definition?.nodes.some((node) => node.type === 'opportunity.update_stage' || node.type === 'opportunity.assign' || node.type === 'appointment.update_status' || node.type === 'contact.manage_tag' || node.type === 'contact.update_field' || node.type === 'conversation.assign' || node.type === 'conversation.assign_round_robin' || node.type === 'conversation.update_read_status' || node.type === 'conversation.evaluate_messages' || node.type === 'conversation.classify_intent' || node.type === 'task.create' || node.type === 'notification.create' || node.type === 'message.send'))
   const isPublished = Boolean(workflow && workflow.published?.revision === workflow.draft.revision)
   const triggerEvent = definition?.nodes.find((node) => node.type === 'trigger.event')?.config.eventType
@@ -338,22 +343,24 @@ export default function AutomationWorkflowsView({ search }: Props) {
 
   if (workflow && definition) return <section className="automation-editor automation-editor--fullscreen">
     <header className="automation-editor-header">
-      <button className="automation-back" onClick={requestReturnToList} aria-label="Volver a automatizaciones"><Icon name="arrow-left" size={16} /><span>Volver</span></button>
+      <button className="automation-back" disabled={saving || publishing || localTestBusy} onClick={requestReturnToList} aria-label="Volver a automatizaciones"><Icon name="arrow-left" size={16} /><span>Volver</span></button>
       <div className="automation-title-group"><label className="automation-name-label" htmlFor="workflow-name">Nombre del borrador</label><input id="workflow-name" value={definition.name} maxLength={120} onChange={(event) => setDefinition((current) => current ? { ...current, name: event.target.value } : current)} /></div>
       <span className="automation-draft-badge">Borrador · v{workflow.draft.revision}</span>
       <button className="automation-view-toggle" onClick={() => setShowRuns((current) => !current)} aria-pressed={showRuns}>{showRuns ? 'Volver al canvas' : 'Ejecuciones'}</button>
-      <div className="automation-save-actions"><span role="status">{saving || publishing ? 'Guardando…' : savedNotice}</span><button className="secondary" disabled={!canRunLocalTest} title={hasUnsavedDraft ? 'Guarda el borrador antes de ejecutar QA.' : !triggerEvent || !isLocalTestEvent(triggerEvent) ? 'Las pruebas QA admiten contacto creado, contacto actualizado o mensaje entrante.' : localIssues.length ? 'Corrige la validación del workflow antes de ejecutar QA.' : 'Crea una ejecución persistida con el fixture QA local y el motor backend.'} onClick={() => { setLocalTestError(''); setLocalTestEvent(triggerEvent && isLocalTestEvent(triggerEvent) ? triggerEvent : null); setShowLocalTest(true) }}>Ejecutar con QA</button><AutomationWorkflowLocalReview draft={definition} draftRevision={workflow.draft.revision} published={workflow.published} assignees={assignees} /><button className="primary" disabled={saving || publishing || !definition.name.trim()} onClick={() => void saveDraft()}>Guardar borrador</button><button className="secondary" disabled={!canPublish} title={hasUnsavedDraft ? 'Guarda el borrador antes de publicarlo.' : !hasImplementedAction ? 'Añade una acción CRM implementada para publicar.' : localIssues.length ? 'Corrige la validación del workflow antes de publicarlo.' : workflow.published?.revision === workflow.draft.revision ? 'Esta revisión ya está publicada.' : 'Publica la última revisión guardada para ejecutar las acciones CRM soportadas.'} onClick={() => void publishWorkflow()}>{workflow.published?.revision === workflow.draft.revision ? `Publicado · v${workflow.draft.revision}` : 'Publicar'}</button></div>
+      <div className="automation-save-actions"><span role="status">{saving || publishing ? 'Guardando…' : hasUnsavedDraft ? 'Cambios sin guardar' : savedNotice || 'Sin cambios pendientes'}</span><button className="secondary" disabled={!canRunLocalTest} title={hasUnsavedDraft ? 'Guarda el borrador antes de ejecutar QA.' : !triggerEvent || !isLocalTestEvent(triggerEvent) ? 'Las pruebas QA admiten contacto creado, contacto actualizado o mensaje entrante.' : localIssues.length ? 'Corrige la validación del workflow antes de ejecutar QA.' : 'Crea una ejecución persistida con el fixture QA local y el motor backend.'} onClick={() => { setLocalTestError(''); setLocalTestEvent(triggerEvent && isLocalTestEvent(triggerEvent) ? triggerEvent : null); setShowLocalTest(true) }}>Ejecutar con QA</button><AutomationWorkflowLocalReview draft={definition} draftRevision={workflow.draft.revision} published={workflow.published} assignees={assignees} /><button className="primary" disabled={saving || publishing || !hasUnsavedDraft || !definition.name.trim()} onClick={() => void saveDraft()}>Guardar borrador</button><button className="secondary" disabled={!canPublish} title={hasUnsavedDraft ? 'Guarda el borrador antes de publicarlo.' : !hasImplementedAction ? 'Añade una acción CRM implementada para publicar.' : localIssues.length ? 'Corrige la validación del workflow antes de publicarlo.' : workflow.published?.revision === workflow.draft.revision ? 'Esta revisión ya está publicada.' : 'Publica la última revisión guardada para ejecutar las acciones CRM soportadas.'} onClick={() => void publishWorkflow()}>{workflow.published?.revision === workflow.draft.revision ? `Publicado · v${workflow.draft.revision}` : 'Publicar'}</button></div>
     </header>
+    {onOpenManagement && <nav className="automation-editor-links" aria-label="Herramientas del workflow"><button className="secondary" onClick={() => onOpenManagement({ section: 'SofIA' })}>Configurar SofIA</button><button className="secondary" onClick={() => onOpenManagement({ section: 'Configuración', configurationSection: 'policies' })}>Políticas del dealer</button></nav>}
     {showLocalTest && <LocalAutomationTestDialog revision={workflow.draft.revision} triggerEvent={triggerEvent && isLocalTestEvent(triggerEvent) ? triggerEvent : null} triggerDescription={triggerEvent && isLocalTestEvent(triggerEvent) ? EVENT_DESCRIPTIONS[triggerEvent] : undefined} selectedEvent={localTestEvent} canRun={canRunLocalTest} busy={localTestBusy} error={localTestError} onEventChange={setLocalTestEvent} onCancel={() => setShowLocalTest(false)} onSubmit={() => void submitLocalTest()} />}
     {error && <div className="automation-alert" role="alert">{error}</div>}
+    {!showRuns && <nav className="automation-mobile-panels" aria-label="Paneles del editor">{([{ id: 'canvas', label: 'Canvas' }, { id: 'nodes', label: 'Nodos' }, { id: 'inspector', label: 'Configuración del nodo' }] as const).map(pane => <button key={pane.id} type="button" aria-pressed={mobilePane === pane.id} onClick={() => setMobilePane(pane.id)}>{pane.label}</button>)}</nav>}
     {showRuns ? <AutomationRunHistory dealerId={dealerId} workflowId={workflow.id} /> : <>
-    <div className="automation-editor-body">
+    <div className="automation-editor-body" data-mobile-pane={mobilePane}>
       <aside className="automation-palette" aria-label="Agregar nodos"><p className="eyebrow">NODOS DEL CANVAS</p><h2>Agregar nodo</h2>
         <input className="automation-node-search" aria-label="Buscar nodo" placeholder="Buscar nodo" value={nodeSearch} onChange={(event) => setNodeSearch(event.target.value)} />
         <p className="automation-node-drag-hint">Arrastra un nodo al canvas o pulsa + para añadirlo.</p>
         {visibleNodes.map((item) => {
           const disabled = item.type === 'trigger.event' && definition.nodes.some((node) => node.type === 'trigger.event')
-          return <button key={item.type} className="automation-node-palette-item" draggable={!disabled} onDragStart={(event) => startPaletteDrag(event, item.type)} onDragEnd={() => setIsCanvasDropTarget(false)} onClick={() => addNode(item.type)} disabled={disabled}><span className={`palette-symbol palette-symbol--${item.tone}`}><Icon name={item.icon} size={18} /></span><span><strong>{item.title}</strong><small>{item.description}</small></span><Icon name="plus" size={15} /></button>
+          return <button key={item.type} className="automation-node-palette-item" draggable={!disabled} onDragStart={(event) => startPaletteDrag(event, item.type)} onDragEnd={() => setIsCanvasDropTarget(false)} onClick={() => { addNode(item.type); setMobilePane('canvas') }} disabled={disabled}><span className={`palette-symbol palette-symbol--${item.tone}`}><Icon name={item.icon} size={18} /></span><span><strong>{item.title}</strong><small>{item.description}</small></span><Icon name="plus" size={15} /></button>
         })}
         {visibleNodes.length === 0 && <p className="automation-node-search-empty">No se encontraron nodos.</p>}
         <div className="automation-palette-note"><Icon name="clock" size={15} /><span>Las acciones CRM modifican solo el registro que originó el evento y dentro del dealer del workflow.</span></div>
@@ -382,8 +389,8 @@ export default function AutomationWorkflowsView({ search }: Props) {
               connected={definition.edges.some((edge) => edge.target === node.id)}
               connectFrom={connectFrom}
               onPointerDown={startMove}
-              onSelect={(selectedNode) => { setSelectedNodeId(selectedNode.id); if (!selectedNodeIds.includes(selectedNode.id)) setSelectedNodeIds([selectedNode.id]) }}
-              onMenuSelect={(selectedNode) => { setSelectedNodeId(selectedNode.id); setSelectedNodeIds([selectedNode.id]) }}
+              onSelect={(selectedNode) => { setMobilePane('inspector'); setSelectedNodeId(selectedNode.id); if (!selectedNodeIds.includes(selectedNode.id)) setSelectedNodeIds([selectedNode.id]) }}
+              onMenuSelect={(selectedNode) => { setMobilePane('inspector'); setSelectedNodeId(selectedNode.id); setSelectedNodeIds([selectedNode.id]) }}
               onInputClick={clickInput}
               onOutputClick={clickOutput}
             />)}
@@ -444,6 +451,7 @@ export default function AutomationWorkflowsView({ search }: Props) {
 
   return <section className="automation-list-view">
     <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions"><button type="button" className="secondary automation-ai-create" onClick={() => { setShowAiBuilder(true); setAiPrompt(''); setAiConsent(false); setAiOutcome(null); setError('') }} disabled={!dealerId}>Crear con IA</button><button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
+    <DealerManagementLinks active="Automatizaciones" onOpen={onOpenManagement} />
     {error && <div className="automation-alert" role="alert">{error}<button className="secondary" onClick={() => { setError(''); setLoading(true); void Promise.all([appServices.automationWorkflows.list(dealerId), appServices.automationWorkflows.listFolders(dealerId)]).then(([workflows, loadedFolders]) => { setItems(workflows); setFolders(loadedFolders) }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No pudimos cargar las automatizaciones.')).finally(() => setLoading(false)) }}>Reintentar</button></div>}
     <div className="automation-library-toolbar">
       <form className="automation-library-search" role="search" onSubmit={(event) => event.preventDefault()}>

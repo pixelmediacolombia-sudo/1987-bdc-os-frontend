@@ -53,6 +53,24 @@ function Harness({ section = 'profile' }: { section?: 'profile' | 'preferences' 
 import React from 'react'
 
 describe('configuración regional del dealer', () => {
+  it('does not expose a blank editable profile after a failed request and recovers on retry', async () => {
+    const api = persistentProfileApi({ phone: '+15550180100' })
+    let interrupted = true
+    vi.stubGlobal('fetch', vi.fn((input, init) => String(input).includes('/auth/dealer/profile?') && interrupted ? Promise.resolve(response({ error: 'offline' }, 503)) : api.fetchMock(input, init)))
+    const user = userEvent.setup()
+    render(<Harness />)
+    await screen.findByRole('button', { name: 'Reintentar configuración' })
+    expect(screen.queryByLabelText('Teléfono de contacto')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull()
+    interrupted = false
+    await user.click(screen.getByRole('button', { name: 'Reintentar configuración' }))
+    expect(await screen.findByLabelText('Teléfono de contacto')).toHaveProperty('value', '+15550180100')
+    await user.clear(screen.getByLabelText('Teléfono de contacto'))
+    await user.type(screen.getByLabelText('Teléfono de contacto'), '+15550180200')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await screen.findByText('Cambios guardados.')
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toHaveProperty('disabled', true)
+  })
   it('previews and stages one commercial emitter without enabling delivery', async () => {
     const user = userEvent.setup()
     const api = persistentProfileApi()

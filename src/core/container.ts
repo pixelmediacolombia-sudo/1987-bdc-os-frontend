@@ -152,12 +152,12 @@ export const appServices = {
   opportunities: {
     listDealers: () => opportunityRepository.listDealers(),
     dashboard: (dealerId: string) => opportunityRepository.dashboard(dealerId),
-    list: (dealerId: string, includeArchived?: boolean) => opportunityRepository.list(dealerId, includeArchived),
+    list: (dealerId: string, includeArchived?: boolean, filters?: import('../domain/contact/record-scope').RecordFilters) => opportunityRepository.list(dealerId, includeArchived, filters),
     stages: (dealerId: string) => opportunityRepository.stages(dealerId),
     saveStages: (dealerId: string, stages: import('../domain/opportunity/opportunity').OpportunityStageConfig[]) => opportunityRepository.saveStages(dealerId, stages),
     activity: (dealerId: string, id: string) => opportunityRepository.activity(dealerId, id),
     create: (input: import('../domain/opportunity/opportunity').OpportunityInput) => opportunityRepository.create(input),
-    update: (dealerId: string, id: string, input: { stage?: import('../domain/opportunity/opportunity').OpportunityStage; assignedUserId?: string | null; nextAction?: string | null; nextActionAt?: string | null; archived?: boolean }) => opportunityRepository.update(dealerId, id, input),
+    update: (dealerId: string, id: string, input: { stage?: import('../domain/opportunity/opportunity').OpportunityStage; assignedUserId?: string | null; nextAction?: string | null; nextActionAt?: string | null; notes?: string | null; archived?: boolean }) => opportunityRepository.update(dealerId, id, input),
   },
   appointments: {
     availability: (dealerId: string) => appointmentRepository.availability(dealerId),
@@ -191,7 +191,7 @@ export const appServices = {
     resolveDelivery: (dealerId: string, deliveryId: string) => automationWorkflowRepository.resolveDelivery(dealerId, deliveryId),
   },
   tasks: {
-    list: (dealerId: string, status: import('../domain/task/task').TaskStatus | 'all' = 'all') => taskRepository.list(dealerId, status),
+    list: (dealerId: string, status: import('../domain/task/task').TaskStatus | 'all' = 'all', filters?: import('../domain/contact/record-scope').RecordFilters) => taskRepository.list(dealerId, status, filters),
     updateStatus: (dealerId: string, taskId: string, status: import('../domain/task/task').TaskStatus) => taskRepository.updateStatus(dealerId, taskId, status),
   },
   notifications: {

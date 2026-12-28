@@ -86,7 +86,7 @@ export function useAutomationWorkflowActions(options: Options) {
   }
 
   async function saveDraft() {
-    if (!workflow || !definition || !dealerId) return
+    if (!workflow || !definition || !dealerId || !hasUnsavedDraft) return
     setSaving(true)
     setError('')
     setSavedNotice('')

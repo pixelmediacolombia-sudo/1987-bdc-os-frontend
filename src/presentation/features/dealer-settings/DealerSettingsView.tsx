@@ -1,3 +1,5 @@
+import DealerManagementLinks, { type ManagementDestination } from '../../components/DealerManagementLinks'
+import { useUnsavedWorkspaceChanges } from '../../app/WorkspaceNavigation'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
@@ -12,7 +14,7 @@ import { DealerAdvisorInvitePanel } from './DealerAdvisorInvitePanel'
 import { CommercialSignalRoutesPanel } from './CommercialSignalRoutesPanel'
 import './dealer-settings.css'
 
-type Props = { language: Language; onLanguageChange: (language: Language) => void; section?: SettingsSection }
+type Props = { language: Language; onLanguageChange: (language: Language) => void; section?: SettingsSection; onOpenManagement?: (destination: ManagementDestination) => void }
 type SettingsSection = 'profile' | 'preferences' | 'policies' | 'meta' | 'tokens'
 type Copy = {
   title: string; description: string; dealer: string; profile: string; profileHint: string; contactEmail: string; phone: string
@@ -62,7 +64,10 @@ const blankProfile: DealerProfileUpdate = {
   email: '', phone: '', address: '', countryCode: '', website: '', timezone: 'America/New_York', currency: 'USD', language: 'es',
 }
 
-export default function DealerSettingsView({ language, onLanguageChange, section = 'profile' }: Props) {
+export default function DealerSettingsView({ language, onLanguageChange, section = 'profile', onOpenManagement }: Props) {
+  const [retry, setRetry] = useState(0)
+  const [loaded, setLoaded] = useState(false)
+  const [baseline, setBaseline] = useState<DealerProfileUpdate>(blankProfile)
   const t = copy[language]
   const copyRef = useRef(t)
   copyRef.current = t
@@ -91,53 +96,62 @@ export default function DealerSettingsView({ language, onLanguageChange, section
       if (!manageable.length && items.length) setError(language === 'en' ? 'No dealer grants you manager access to settings.' : 'No tienes permisos de gestor para configurar estos dealers.')
     }).catch(() => { if (active) setError(copyRef.current.loadError) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [retry])
 
   useEffect(() => {
     if (!dealerId) return
     let active = true
     setLoading(true)
+    setLoaded(false)
     setError('')
     setNotice('')
     appServices.dealerProfile.get(dealerId).then((result) => {
       if (!active) return
       setProfile(toUpdate(result))
+      setBaseline(toUpdate(result))
+      setLoaded(true)
       setMetaConnectionStatus(result.metaConnectionStatus)
       onLanguageChange(result.language)
     }).catch(() => { if (active) setError(copyRef.current.loadError) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [dealerId, onLanguageChange])
+  }, [dealerId, onLanguageChange, retry])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!dealerId) return
+    if (!dealerId || !loaded || saving) return
     setSaving(true)
     setError('')
     setNotice('')
     try {
       const result = await appServices.dealerProfile.save(dealerId, profile)
       setProfile(toUpdate(result))
+      setBaseline(toUpdate(result))
       onLanguageChange(result.language)
       setNotice(copy[result.language].saved)
     } catch { setError(t.saveError) } finally { setSaving(false) }
   }
+
+  const dirty = loaded && JSON.stringify(profile) !== JSON.stringify(baseline)
+  useUnsavedWorkspaceChanges({ dirty, busy: saving, label: language === 'en' ? 'dealer settings' : 'Configuración', discard: () => { setProfile(baseline); setError('') } })
 
   function update<K extends keyof DealerProfileUpdate>(key: K, value: DealerProfileUpdate[K]) {
     setProfile((current) => ({ ...current, [key]: value }))
   }
 
   if (loading && dealers.length === 0) return <section className="dealer-settings"><p role="status">{language === 'en' ? 'Loading dealer settings…' : 'Cargando configuración…'}</p></section>
-  if (!loading && dealers.length === 0) return <section className="dealer-settings"><h1>{t.title}</h1><p>{error || t.noDealers}</p></section>
+  if (!loading && dealers.length === 0) return <section className="dealer-settings"><h1>{t.title}</h1><p role={error ? 'alert' : undefined}>{error || t.noDealers}</p>{error && <button className="secondary" onClick={() => setRetry(value => value + 1)}>{language === 'en' ? 'Retry settings' : 'Reintentar configuración'}</button>}</section>
 
   return <section className="dealer-settings">
     <header className="dealer-settings-heading">
       <div><p className="eyebrow">HGS CRM</p><h1>{t.title}</h1><p>{t.description}</p></div>
+      <p className="dealer-settings-section-label">{({ profile: t.profile, preferences: t.preferences, policies: language === 'en' ? 'Dealer policies' : 'Políticas del dealer', meta: t.meta, tokens: language === 'en' ? 'API integration' : 'Integración API' })[section]} · {selectedDealer?.name}</p>
     </header>
+    <DealerManagementLinks active="Configuración" onOpen={onOpenManagement} language={language} />
 
     {error && <p className="dealer-settings-message is-error" role="alert">{error}</p>}
     {notice && <p className="dealer-settings-message is-success" role="status">{notice}</p>}
-    {loading ? <p className="dealer-settings-loading" role="status">{language === 'en' ? 'Loading settings…' : 'Cargando ajustes…'}</p> : <div className="dealer-settings-section-content">
-        {section === 'profile' && <form className="dealer-settings-form" onSubmit={(event) => void save(event)}>
+    {loading ? <p className="dealer-settings-loading" role="status">{language === 'en' ? 'Loading settings…' : 'Cargando ajustes…'}</p> : !loaded ? <div className="dealer-settings-recovery"><p>{t.loadError}</p><button className="secondary" onClick={() => setRetry(value => value + 1)}>{language === 'en' ? 'Retry settings' : 'Reintentar configuración'}</button></div> : <div className="dealer-settings-section-content">
+        {section === 'profile' && <form className="dealer-settings-form" onSubmit={(event) => void save(event)}><fieldset className="dealer-settings-edit-fields" disabled={saving}>
           <section className="dealer-settings-card" aria-labelledby="dealer-profile-title">
             <div className="dealer-settings-section-heading"><div><h2 id="dealer-profile-title">{t.profile}</h2><p>{t.profileHint}</p></div><Icon name="settings" size={18} /></div>
             <div className="dealer-settings-row">
@@ -150,11 +164,11 @@ export default function DealerSettingsView({ language, onLanguageChange, section
               <label>{t.timezone}<input type="text" name="timezone" value={profile.timezone} onChange={(event) => update('timezone', event.target.value)} maxLength={64} /></label>
             </div>
             <label>{t.website}<input type="url" name="website" autoComplete="url" value={profile.website} onChange={(event) => update('website', event.target.value)} maxLength={240} placeholder="https://" /></label>
-            <div className="dealer-settings-actions"><button type="submit" className="primary" disabled={saving}>{saving ? t.saving : t.save}</button></div>
+            <div className="dealer-settings-actions"><button type="submit" className="primary" disabled={saving || !dirty}>{saving ? t.saving : t.save}</button></div>
           </section>
-        </form>}
+        </fieldset></form>}
         {section === 'profile' && <DealerAdvisorInvitePanel dealerId={dealerId} language={language} />}
-        {section === 'preferences' && <form className="dealer-settings-form" onSubmit={(event) => void save(event)}>
+        {section === 'preferences' && <form className="dealer-settings-form" onSubmit={(event) => void save(event)}><fieldset className="dealer-settings-edit-fields" disabled={saving}>
           <section className="dealer-settings-card" aria-labelledby="dealer-preferences-title">
             <div className="dealer-settings-section-heading"><div><h2 id="dealer-preferences-title">{t.preferences}</h2><p>{t.currencyHint}</p></div><Icon name="clock" size={18} /></div>
             <div className="dealer-settings-row">
@@ -165,14 +179,14 @@ export default function DealerSettingsView({ language, onLanguageChange, section
                 <option value="es">{t.spanish}</option><option value="en">{t.english}</option>
               </select></label>
             </div>
-            <div className="dealer-settings-actions"><button type="submit" className="primary" disabled={saving}>{saving ? t.saving : t.save}</button></div>
+            <div className="dealer-settings-actions"><button type="submit" className="primary" disabled={saving || !dirty}>{saving ? t.saving : t.save}</button></div>
           </section>
           <section className="dealer-settings-card dealer-settings-preview" aria-labelledby="dealer-preview-title">
             <p className="eyebrow">{t.preview}</p><h2 id="dealer-preview-title">{selectedDealer?.name || t.dealer}</h2>
             <strong>{new Intl.NumberFormat(profile.language === 'en' ? 'en-US' : 'es-CO', { style: 'currency', currency: profile.currency, maximumFractionDigits: 0 }).format(12345)}</strong>
             <span>{t.previewLanguage}: {profile.language === 'en' ? t.english : t.spanish}</span>
           </section>
-        </form>}
+        </fieldset></form>}
         {section === 'meta' && <><section className="dealer-settings-card dealer-settings-meta" aria-labelledby="dealer-meta-title">
           <div className="dealer-settings-section-heading"><div><h2 id="dealer-meta-title">{t.meta}</h2><p>{t.metaHint}</p></div><Icon name="settings" size={18} /></div>
           <div className={`dealer-settings-meta-status is-${metaStatus.key}`} role="status" aria-label={`${t.meta}: ${metaStatus.label}`}><i /><div><strong>{metaStatus.label}</strong><span>{metaStatus.hint}</span></div></div>

@@ -76,3 +76,5 @@ export type HomeDashboardData = {
     createdAt: string
   }>
 }
+
+export type OpportunityUpdate = { stage?: OpportunityStage; assignedUserId?: string | null; nextAction?: string | null; nextActionAt?: string | null; notes?: string | null; archived?: boolean }

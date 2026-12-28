@@ -1,5 +1,7 @@
+import type { RecordLink, RecordScope } from '../../../domain/contact/record-scope'
+import '../../components/record-navigation.css'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { ContactDealer, ContactDetail, ContactInput, ContactSummary } from '../../../domain/contact/contact'
 import type { Opportunity, OpportunityActivity } from '../../../domain/opportunity/opportunity'
 import { contactInitials, contactLabel, contactReference } from '../../../domain/contact/contact'
@@ -10,7 +12,9 @@ import './contact-tags.css'
 const channelNames: Record<string, string> = { messenger: 'Messenger', facebook: 'Messenger', fb: 'Messenger', instagram: 'Instagram', ig: 'Instagram', whatsapp: 'WhatsApp' }
 const PAGE_SIZE = 4
 
-export default function ContactsView({ search }: { search: string }) {
+type Props = { search: string; focus?: RecordLink | null; onOpenOpportunity?: (record: RecordLink) => void; onOpenOpportunities?: (record: RecordLink) => void; onOpenTasks?: (scope: RecordScope) => void; onOpenConversation?: (id: string, dealerId: string) => void }
+
+export default function ContactsView({ search, focus, onOpenOpportunity, onOpenOpportunities, onOpenTasks, onOpenConversation }: Props) {
   const [dealers, setDealers] = useState<ContactDealer[]>([])
   const [dealerId, setDealerId] = useState('')
   const [contacts, setContacts] = useState<ContactSummary[]>([])
@@ -33,6 +37,8 @@ export default function ContactsView({ search }: { search: string }) {
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const detailVersion = useRef(0)
+  const [failedContact, setFailedContact] = useState<Pick<ContactSummary, 'dealerId' | 'id'> | null>(null)
   const [notice, setNotice] = useState('')
   const [retry, setRetry] = useState(0)
   const selectedDealer = dealers.find((dealer) => dealer.id === dealerId)
@@ -44,7 +50,7 @@ export default function ContactsView({ search }: { search: string }) {
     setRelatedOpportunitiesError('')
     setOpportunityActivities([])
     setOpportunityActivitiesError(false)
-    appServices.opportunities.list(selected.dealerId).then(async (items) => {
+    appServices.opportunities.list(selected.dealerId, true, { contactId: selected.id }).then(async (items) => {
       const linked = items.filter((item) => item.contactId === selected.id)
       if (!active) return
       setRelatedOpportunities(linked)
@@ -77,9 +83,9 @@ export default function ContactsView({ search }: { search: string }) {
   useEffect(() => {
     if (!dealerId) return
     let active = true
+    setLoadingContacts(true)
+    setError('')
     const timer = window.setTimeout(() => {
-      setLoadingContacts(true)
-      setError('')
       appServices.contacts.list(dealerId, { search, channel, consentState, sort, limit: PAGE_SIZE, offset }).then((result) => {
         if (!active) return
         setContacts(result.contacts)
@@ -92,14 +98,28 @@ export default function ContactsView({ search }: { search: string }) {
 
   useEffect(() => { setOffset(0) }, [search])
 
-  async function openContact(contact: ContactSummary) {
-    setSelected(null)
-    setLoadingDetail(true)
-    setError('')
-    try { setSelected(await appServices.contacts.get(contact.dealerId, contact.id)) }
-    catch { setError('No pudimos cargar el detalle del contacto.') }
-    finally { setLoadingDetail(false) }
-  }
+  const openContact = useCallback(async (contact: Pick<ContactSummary, 'dealerId' | 'id'>) => {
+    const version = ++detailVersion.current
+    setSelected(null); setLoadingDetail(true); setError(''); setFailedContact(null)
+    try { const detail = await appServices.contacts.get(contact.dealerId, contact.id); if (version === detailVersion.current) setSelected(detail) }
+    catch (cause) { if (version === detailVersion.current) { setFailedContact(contact); setError(cause instanceof Error ? cause.message : 'No pudimos cargar el detalle del contacto.') } }
+    finally { if (version === detailVersion.current) setLoadingDetail(false) }
+  }, [])
+  const closeContact = useCallback(() => { detailVersion.current++; setLoadingDetail(false); setSelected(null); setFailedContact(null) }, [])
+
+  useEffect(() => {
+    if (!focus || !dealerId) return
+    if (focus.dealerId !== dealerId) { setError('El registro no pertenece al dealer de tu cuenta.'); return }
+    void openContact(focus)
+    return () => { detailVersion.current++ }
+  }, [dealerId, focus, openContact])
+  useEffect(() => () => { detailVersion.current++ }, [])
+  useEffect(() => {
+    if (!selected || editing) return
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closeContact() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [selected, editing, closeContact])
 
   async function saveContact(input: ContactInput) {
     if (!dealerId) return
@@ -143,7 +163,7 @@ export default function ContactsView({ search }: { search: string }) {
       </div>
     </header>
 
-    {error && <div className="contacts-alert" role="alert"><span>{error}</span><button className="secondary" onClick={() => setRetry((value) => value + 1)}>Reintentar</button></div>}
+    {error && <div className="contacts-alert" role="alert"><span>{error}</span><button className="secondary" onClick={() => failedContact ? void openContact(failedContact) : setRetry((value) => value + 1)}>Reintentar</button></div>}
     {notice && <div className="contacts-success" role="status"><span>{notice}</span><button className="icon-button" aria-label="Cerrar aviso" onClick={() => setNotice('')}><Icon name="close" size={14} /></button></div>}
     {loadingDealers && <section className="panel contacts-state" aria-live="polite"><span className="loading-indicator" /><strong>Cargando el espacio de trabajo…</strong></section>}
     {!loadingDealers && !dealers.length && !error && <section className="panel contacts-state"><span className="contacts-state-icon"><Icon name="users" size={18} /></span><strong>No hay un dealer asociado</strong><p>Tu cuenta necesita una membresía activa para consultar contactos.</p></section>}
@@ -166,9 +186,13 @@ export default function ContactsView({ search }: { search: string }) {
     </section>}
 
     {loadingDetail && <div className="overlay" role="status" aria-live="polite"><section className="contacts-detail-loading"><span className="loading-indicator" /><strong>Cargando ficha de contacto…</strong></section></div>}
-    {selected && <div className="overlay drawer-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}><aside className="drawer contact-drawer" role="dialog" aria-modal="true" aria-labelledby="contact-detail-title">
-      <div className="drawer-top"><span className="eyebrow">FICHA 360</span><div><button className="secondary contact-edit-button" onClick={() => { setError(''); setEditing(selected) }}>Editar</button><button className="icon-button" aria-label="Cerrar ficha" onClick={() => setSelected(null)}><Icon name="close" /></button></div></div>
+    {selected && <div className="overlay drawer-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeContact() }}><aside className="drawer contact-drawer" role="dialog" aria-modal="true" aria-labelledby="contact-detail-title">
+      <div className="drawer-top"><span className="eyebrow">FICHA 360</span><div><button className="secondary contact-edit-button" onClick={() => { setError(''); setEditing(selected) }}>Editar</button><button className="icon-button" aria-label="Cerrar ficha" onClick={closeContact}><Icon name="close" /></button></div></div>
       <span className="drawer-avatar neutral">{contactInitials(contactLabel(selected))}</span><h2 id="contact-detail-title">{contactLabel(selected)}</h2><p>{selected.source === 'manual' ? 'Registro manual · Sin conexión a Meta' : `Contacto de Meta · ${contactReference(selected.providerContactId)}`}</p>
+      <div className="record-links" aria-label="Seguimiento del contacto">
+        {onOpenOpportunities && <button className="secondary" onClick={() => onOpenOpportunities({ id: selected.id, dealerId: selected.dealerId, label: contactLabel(selected) })}>Ver oportunidades</button>}
+        {onOpenTasks && <button className="secondary" onClick={() => onOpenTasks({ contactId: selected.id, dealerId: selected.dealerId, label: contactLabel(selected) })}>Ver tareas del contacto</button>}
+      </div>
       <div className="contact-details-grid"><div><small>Teléfono</small><strong>{selected.phone || 'No disponible'}</strong></div><div><small>Correo</small><strong>{selected.email || 'No disponible'}</strong></div><div><small>Idioma</small><strong>{selected.preferredLanguage || 'No definido'}</strong></div><div><small>Consentimiento</small><strong>{consentLabel(selected.consentState)}</strong></div><div><small>Origen</small><strong>{selected.source === 'manual' ? 'Manual' : 'Meta'}</strong></div><div><small>Canales</small><strong>{selected.conversations.length ? [...new Set(selected.conversations.map((item) => channelNames[item.channel.toLowerCase()] || item.channel))].join(', ') : 'Sin conversaciones'}</strong></div></div>
       <section className="contact-tags" aria-label="Etiquetas del contacto"><small>Etiquetas</small>{selected.tags?.length ? <div className="contact-tag-list">{selected.tags.map((tag) => <em key={tag}>{tag}</em>)}</div> : <p>Este contacto no tiene etiquetas.</p>}</section>
       <hr /><section className="contact-activity-section" aria-labelledby="contact-activity-title"><div className="contact-history-heading"><div><span className="eyebrow">ACTIVIDAD</span><strong id="contact-activity-title">{timelineEvents.length} cambios recientes</strong></div></div>
@@ -176,10 +200,10 @@ export default function ContactsView({ search }: { search: string }) {
         {timelineEvents.length ? <ol className="contact-activity-list">{timelineEvents.map((activity) => { const created = activity.action === 'contact.created' || activity.action === 'opportunity.created'; return <li className="contact-activity-item" key={activity.key}><span className={`contact-activity-marker ${created ? 'created' : ''}`} aria-hidden="true"><Icon name={created ? 'plus' : 'clock'} size={13} /></span><div><p>{activity.summary || 'Se registró un cambio.'}</p><small>{activity.actorName} · {formatDate(activity.createdAt)}</small></div></li> })}</ol> : <p className="contact-activity-empty">Los cambios que se hagan a esta ficha aparecerán aquí.</p>}
       </section>
       <hr /><section className="contact-linked-opportunities" aria-labelledby="contact-opportunities-title"><div className="contact-history-heading"><div><span className="eyebrow">VENTAS</span><strong id="contact-opportunities-title">{relatedOpportunities.length} oportunidades vinculadas</strong></div></div>
-        {loadingRelatedOpportunities ? <p className="contact-history-empty">Cargando oportunidades…</p> : relatedOpportunitiesError ? <p className="contact-linked-opportunities-error" role="alert">{relatedOpportunitiesError}<button className="secondary" onClick={() => setRetryRelatedOpportunities((value) => value + 1)}>Reintentar</button></p> : relatedOpportunities.length ? <ul className="contact-linked-opportunities-list">{relatedOpportunities.map((opportunity) => <li key={opportunity.id}><strong>{opportunity.title}</strong><span>{opportunityStageLabel(opportunity.stage)}</span></li>)}</ul> : <p className="contact-history-empty">Todavía no hay oportunidades asociadas a este contacto.</p>}
+        {loadingRelatedOpportunities ? <p className="contact-history-empty">Cargando oportunidades…</p> : relatedOpportunitiesError ? <p className="contact-linked-opportunities-error" role="alert">{relatedOpportunitiesError}<button className="secondary" onClick={() => setRetryRelatedOpportunities((value) => value + 1)}>Reintentar</button></p> : relatedOpportunities.length ? <ul className="contact-linked-opportunities-list">{relatedOpportunities.map((opportunity) => <li key={opportunity.id}>{onOpenOpportunity ? <button className="record-open-link" onClick={() => onOpenOpportunity({ id: opportunity.id, dealerId: opportunity.dealerId, label: opportunity.title })}>Abrir oportunidad: {opportunity.title}</button> : <strong>{opportunity.title}</strong>}<span>{opportunityStageLabel(opportunity.stage)}{opportunity.archivedAt ? ' · Archivada' : ''}</span></li>)}</ul> : <p className="contact-history-empty">Todavía no hay oportunidades asociadas a este contacto.</p>}
       </section>
       <hr /><div className="contact-history-heading"><div><span className="eyebrow">HISTORIAL</span><strong>{selected.conversations.length} conversaciones recientes</strong></div></div>
-      {selected.conversations.length ? <div className="contact-history">{selected.conversations.map((conversation) => <section className="contact-conversation" key={conversation.id}><header><span>{channelNames[conversation.channel.toLowerCase()] || conversation.channel}</span><em>{conversation.state === 'open' ? 'Abierta' : conversation.state}</em></header><small>{formatDate(conversation.lastActivity)}{conversation.owner ? ` · ${conversation.owner}` : ''}</small>{conversation.messages.map((message) => <article className={`contact-message ${message.direction === 'outbound' ? 'outbound' : ''}`} key={message.id}><p>{message.content}</p><small>{message.direction === 'outbound' ? 'Equipo' : 'Contacto'} · {formatDate(message.createdAt)}</small></article>)}</section>)}</div> : <p className="contact-history-empty">Este contacto todavía no tiene mensajes registrados.</p>}
+      {selected.conversations.length ? <div className="contact-history">{selected.conversations.map((conversation) => <section className="contact-conversation" key={conversation.id}>{onOpenConversation && <div className="record-links"><button className="secondary" onClick={() => onOpenConversation(conversation.id, selected.dealerId)}>Abrir conversación</button></div>}<header><span>{channelNames[conversation.channel.toLowerCase()] || conversation.channel}</span><em>{conversation.state === 'open' ? 'Abierta' : conversation.state}</em></header><small>{formatDate(conversation.lastActivity)}{conversation.owner ? ` · ${conversation.owner}` : ''}</small>{conversation.messages.map((message) => <article className={`contact-message ${message.direction === 'outbound' ? 'outbound' : ''}`} key={message.id}><p>{message.content}</p><small>{message.direction === 'outbound' ? 'Equipo' : 'Contacto'} · {formatDate(message.createdAt)}</small></article>)}</section>)}</div> : <p className="contact-history-empty">Este contacto todavía no tiene mensajes registrados.</p>}
       <p className="contact-readonly-note">El historial de mensajes es de solo lectura. Las respuestas se habilitarán en la bandeja.</p>
     </aside></div>}
     {(creating || editing) && <ContactEditor initial={editing} saving={saving} onClose={() => { if (!saving) { setCreating(false); setEditing(null) } }} onSave={(input) => void saveContact(input)} />}

@@ -1,3 +1,4 @@
+import { useUnsavedWorkspaceChanges, useWorkspaceNavigation } from '../../app/WorkspaceNavigation'
 import { useEffect, useState, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
 import { formatCurrencyAmount } from '../../formatting/currency'
@@ -15,6 +16,8 @@ const VEHICLES: Array<{ key: VehicleKey; label: string; labelEn: string }> = [
 ]
 
 export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', language = 'es' }: { dealerId: string; access?: 'admin' | 'dealer'; language?: Language }) {
+  const { request: requestNavigation } = useWorkspaceNavigation()
+  const [hasEdits, setHasEdits] = useState(false)
   const [settings, setSettings] = useState<DealerPolicySettings | null>(null)
   const [vehicleRanges, setVehicleRanges] = useState<Record<VehicleKey, { min: string; target: string }>>({ sedan: blankRange(), suv: blankRange(), truck: blankRange() })
   const [others, setOthers] = useState<OtherDraft[]>([emptyOther(1)])
@@ -33,7 +36,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
   const [notice, setNotice] = useState('')
 
   async function load() {
-    setLoading(true); setError(''); setPreview(null)
+    setLoading(true); setError(''); setPreview(null); setHasEdits(false)
     try {
       const response = await appServices.dealerPolicy.get(dealerId, access)
       if (!isDealerPolicySettings(response)) throw new Error('La respuesta de políticas no es válida.')
@@ -90,6 +93,8 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
     }
   }
 
+  useUnsavedWorkspaceChanges({ dirty: hasEdits, busy: working, label: language === 'en' ? 'dealer policies' : 'Políticas del dealer', discard: () => setHasEdits(false) })
+
   async function createPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setWorking(true); setError(''); setNotice(''); setPreview(null)
     try { setPreview(await appServices.dealerPolicy.preview(dealerId, buildOverrides(), access)) }
@@ -109,6 +114,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
   }
 
   function restoreDraft(entry: DealerPolicyHistoryEntry) {
+    setHasEdits(true)
     const ranges = entry.overrides.vehicleDownPayments
     setVehicleRanges({
       sedan: { min: valueOf(ranges?.sedan?.min), target: valueOf(ranges?.sedan?.target) },
@@ -129,6 +135,7 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
   }
 
   function proposeSharedDefaults() {
+    setHasEdits(true)
     setVehicleRanges({ sedan: blankRange(), suv: blankRange(), truck: blankRange() })
     setOthers([emptyOther(1)]); setNextOtherId(2)
     setQuietToggle('inherit'); setQuietStart(''); setQuietEnd(''); setPreview(null)
@@ -140,14 +147,14 @@ export function DealerPolicyOverridesPanel({ dealerId, access = 'admin', languag
   }
 
   return <section className="dealer-policy-panel" aria-labelledby="dealer-policy-title">
-    <div className="dealer-policy-heading"><div><span className="dealer-policy-kicker">{language === 'en' ? 'DEALER POLICY' : 'POLÍTICA DE RESPUESTA'}</span><h3 id="dealer-policy-title">{language === 'en' ? 'Dealer values' : 'Valores del dealer'}</h3><p>{language === 'en' ? 'Set down payment ranges by vehicle type and choose which values inherit from the shared policy.' : 'Define el rango de enganche por tipo de vehículo y qué valores hereda de la política compartida.'}</p></div><button className="secondary" onClick={() => void load()} disabled={loading || working}>{loading ? language === 'en' ? 'Loading…' : 'Consultando…' : language === 'en' ? 'Refresh' : 'Actualizar'}</button></div>
+    <div className="dealer-policy-heading"><div><span className="dealer-policy-kicker">{language === 'en' ? 'DEALER POLICY' : 'POLÍTICA DE RESPUESTA'}</span><h3 id="dealer-policy-title">{language === 'en' ? 'Dealer values' : 'Valores del dealer'}</h3><p>{language === 'en' ? 'Set down payment ranges by vehicle type and choose which values inherit from the shared policy.' : 'Define el rango de enganche por tipo de vehículo y qué valores hereda de la política compartida.'}</p></div><button className="secondary" onClick={() => requestNavigation(() => void load())} disabled={loading || working}>{loading ? language === 'en' ? 'Loading…' : 'Consultando…' : language === 'en' ? 'Refresh' : 'Actualizar'}</button></div>
     {loading && <p className="admin-config-state" role="status">{language === 'en' ? 'Loading policy and history…' : 'Cargando política e historial…'}</p>}
     {error && <p className="admin-config-error" role="alert">{error}</p>}
     {notice && <p className="admin-success" role="status">{notice}</p>}
     {!loading && settings && <>
       <div className="dealer-policy-version"><span>{language === 'en' ? 'Active version' : 'Versión activa'}</span><strong>{settings.currentVersion ? `Dealer ${settings.currentVersion}` : settings.basePolicyVersion}</strong><span>{language === 'en' ? 'Base' : 'Base'} · {settings.basePolicyVersion}</span></div>
       {access === 'dealer' && settings.canEdit !== true && <div className="dealer-policy-preview" role="note"><strong>{language === 'en' ? 'Read-only policy' : 'Política de solo lectura'}</strong><p>{language === 'en' ? 'Only a dealer manager or the platform administrator can publish changes.' : 'Solo el usuario gestor del dealer o el administrador global pueden publicar cambios.'}</p><div className="dealer-policy-range-preview">{VEHICLES.map(({ key, label, labelEn }) => <PolicyValue key={key} label={language === 'en' ? labelEn : label} value={rangeLabel(settings.effective.vehicleDownPayments[key], language)} inherited={false} language={language} />)}<PolicyValue label={language === 'en' ? 'Quiet hours' : 'Horario silencioso'} value={settings.effective.quietHours.enabled ? `${settings.effective.quietHours.start}–${settings.effective.quietHours.end}` : language === 'en' ? 'Inactive' : 'Inactivo'} inherited={false} language={language} /><PolicyValue label={language === 'en' ? 'Response deadline' : 'Vencimiento de respuesta'} value={settings.effective.responseSlaMinutes ? `${settings.effective.responseSlaMinutes} min` : language === 'en' ? 'Not configured' : 'Sin configurar'} inherited={false} language={language} /><PolicyValue label={language === 'en' ? 'Abandonment review' : 'Revisión por abandono'} value={settings.effective.bdcAbandonedAfterMinutes ? `${settings.effective.bdcAbandonedAfterMinutes} min` : language === 'en' ? 'Not configured' : 'Sin configurar'} inherited={false} language={language} /><PolicyValue label={language === 'en' ? 'Escalation review' : 'Revisión de escalación'} value={settings.effective.bdcEscalateAfterMinutes ? `${settings.effective.bdcEscalateAfterMinutes} min` : language === 'en' ? 'Not configured' : 'Sin configurar'} inherited={false} language={language} /></div></div>}
-      {(access === 'admin' || settings.canEdit === true) && <form className="dealer-policy-form" onSubmit={(event) => void createPreview(event)}>
+      {(access === 'admin' || settings.canEdit === true) && <form className="dealer-policy-form" onChangeCapture={() => setHasEdits(true)} onSubmit={(event) => void createPreview(event)}>
         <section className="dealer-policy-vehicle-ranges" aria-labelledby="dealer-policy-vehicle-title"><h4 id="dealer-policy-vehicle-title">{language === 'en' ? 'Down payment by vehicle' : 'Enganche por vehículo'}</h4><p className="dealer-policy-help">{language === 'en' ? 'The minimum is a reference floor; the target is SofIA’s goal for that category, not a cap. Empty fields inherit shared values when available; otherwise SofIA will not state an amount. Amounts in USD.' : 'El mínimo es el piso de referencia; el objetivo es la meta que SofIA usa para esa categoría, no un tope. Los campos vacíos heredan valores compartidos si existen; si no, SofIA no afirmará un monto. Montos en USD.'}</p>
           {VEHICLES.map(({ key, label, labelEn }) => <VehicleRangeEditor key={key} category={language === 'en' ? labelEn : label} values={vehicleRanges[key]} baseline={settings.baseline.vehicleDownPayments[key]} language={language} onChange={(field, value) => { setVehicleRanges((current) => ({ ...current, [key]: { ...current[key], [field]: value } })); setPreview(null) }} />)}
           <div className="dealer-policy-other-heading"><strong>{language === 'en' ? 'Other' : 'Otro'}</strong><span>{language === 'en' ? 'Add a category and name it, such as “Truck” or “Luxury car”.' : 'Agrega una categoría y asígnale un nombre, como “Camión” o “Carro de lujo”.'}</span></div>

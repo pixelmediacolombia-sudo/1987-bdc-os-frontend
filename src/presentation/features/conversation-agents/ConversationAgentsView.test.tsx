@@ -36,4 +36,36 @@ describe("conversation agent settings", () => {
     expect(screen.queryByRole("combobox", { name: "Dealer de SofIA" })).toBeNull();
     expect(mocks.list).not.toHaveBeenCalled();
   });
+
+  it('recovers a failed load and keeps the editor disabled until real data arrives', async () => {
+    mocks.list.mockRejectedValueOnce(new Error('Consulta interrumpida.')).mockResolvedValueOnce([])
+    render(<ConversationAgentsView />)
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', expect.stringContaining('Consulta interrumpida.'))
+    expect(screen.getByLabelText('Nombre').closest('fieldset')).toHaveProperty('disabled', true)
+    expect(screen.queryByText('Aún no hay agentes')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar SofIA' }))
+    await waitFor(() => expect(screen.getByLabelText('Nombre').closest('fieldset')).toHaveProperty('disabled', false))
+    expect(screen.getByText('Aún no hay agentes')).toBeTruthy()
+  })
+
+  it('filters agents using the shared search without changing their saved configuration', async () => {
+    mocks.list.mockResolvedValue([{ id: 'agent-1', name: 'Visita QA', instructions: 'Confirmar visita.', model: 'gpt-6-luna', knowledgeBase: '', enabled: false }])
+    const view = render(<ConversationAgentsView search="Visita" />)
+    expect(await screen.findByText('Visita QA')).toBeTruthy()
+    view.rerender(<ConversationAgentsView search="no coincide" />)
+    expect(screen.getByText('Sin agentes para esta búsqueda')).toBeTruthy()
+    expect(screen.queryByText('Visita QA')).toBeNull()
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
+
+  it('supports keyboard selection of the policy tab', async () => {
+    render(<ConversationAgentsView />)
+    await screen.findByRole('option', { name: 'gpt-6-luna' })
+    const drafts = screen.getByRole('tab', { name: 'Agentes de borrador' })
+    drafts.focus(); fireEvent.keyDown(drafts, { key: 'ArrowRight' })
+    expect(await screen.findByText('Política cargada para dealer-test')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Política de SofIA' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' })
+    expect(await screen.findByRole('heading', { name: 'Nuevo agente' })).toBeTruthy()
+  })
 });

@@ -22,3 +22,11 @@ Acceso local: `http://localhost:4173`. Ambas cuentas pertenecen únicamente a **
 Los informes históricos conservan la evidencia de lo que se ejecutó en su fecha; no deben presentarse sus cuentas antiguas como instrucciones vigentes. Esta regla prevalece para las nuevas pruebas y documentación.
 
 La validación del cambio a dealer único está cerrada localmente: frontend **154/154**, backend **16/16**, doce escenarios Chrome comprobados e inicio de sesión real de estas dos cuentas **2/2**. Ver [detalle y archivos](avance-cuenta-dealer-unico-local-2026-12-28.md) y [bitácora](bitacora-hgs-crm-2026-12-28.md). Tras cerrar la validación local, el usuario autorizó publicar el código de la tarea en GitHub con Conventional Commits. La publicación no cambia estas cuentas ni sus credenciales locales.
+
+## Demostración de gestión de APX-08
+
+Para la revisión directa con `qa.meta.gestor@hgs.test` se conservan el agente **APX08 QA · borradores del dealer** (apagado) y la carpeta **APX08 QA · gestión**, que contiene **APX08 QA · seguimiento revisado** (borrador sin publicar). Se conservan también las oportunidades, contactos y dos tareas demo de las partes anteriores. `qa.meta.asesor@hgs.test` mantiene sus permisos de asesor y no accede a la gestión de agentes, workflows o configuración.
+
+Los IDs de la demostración están en `tmp/apx08/management-demo.json`. Las preparaciones posteriores deben reutilizarlos y respetar las modificaciones manuales del usuario: no reiniciar estados ni borrar estos registros como limpieza de QA. [Cierre local de APX-08, pruebas y archivos](avance-apx-08-sofia-automatizaciones-configuracion-local-2026-12-28.md). Esta continuación sigue local y sin publicar; la autorización histórica de APX-07 no autoriza su push.
+
+Actualización posterior: el usuario autorizó expresamente publicar APX-08 después del [ajuste del zoom y las pruebas finales](ajuste-apx-08-zoom-canvas-local-2026-12-28.md). Esa autorización no cambia estas cuentas, contraseñas, sesiones, membresías ni datos permanentes. `.env.qa.local` y los scripts privados continúan excluidos de Git.

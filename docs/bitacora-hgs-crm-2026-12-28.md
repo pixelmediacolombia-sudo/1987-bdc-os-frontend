@@ -74,3 +74,41 @@ Después de confirmar el cierre local, el usuario pidió subir los cambios de ba
 - Backend: `1711f1e` — `feat(identity)!: enforce single-dealer accounts and add Meta tracing`.
 - Frontend: `feat(apex): add Meta tracing for single-dealer accounts`, sobre `main`; este documento forma parte del commit de publicación.
 - La nota `BREAKING CHANGE` del backend indica que la migración se detiene ante cuentas heredadas con varios dealers. La revisión de la base local encontró cero conflictos; no se revisó ni modificó producción.
+
+## APX-08: Contactos, Oportunidades y Tareas
+
+El usuario autorizó esta primera parte exclusivamente en local, sin subir cambios. Se conectan fichas, oportunidades y tareas mediante registros vinculados, contexto visible y filtros por ID; se conservan acciones e historial y el aislamiento por rol/dealer. [Alcance, pruebas y archivos](avance-apx-08-contactos-oportunidades-tareas-local-2026-12-28.md).
+
+QA siempre con `qa.meta.gestor@hgs.test` y `qa.meta.asesor@hgs.test`, dentro de **HGS Apex · DEMO QA permanente**. Se añadieron dos tareas demo persistentes a sus oportunidades existentes, sin recrear cuentas ni cambiar contraseñas, membresías o sesiones anteriores. Los escenarios temporales de prueba se limpian por IDs; las tareas demo se conservan para revisión directa.
+
+Durante la revisión, el usuario pidió ensanchar las columnas de Oportunidades y permitir desplazamiento lateral. Después aclaró que el scroll debía ajustarse a pantalla y solicitó quitar Anterior/Siguiente. La versión final conserva columnas de 340 px en escritorio, ancho adaptable en móvil, scroll nativo horizontal/vertical dentro del área visible, teclado y acceso automático a la etapa del registro; no muestra esos botones.
+
+Resultados: backend HTTP/PostgreSQL **3/3**; suite general frontend **161/161** y regresión final del tablero/navegación **32/32** (162 casos unitarios distintos); Chrome combinado con gestor/asesor **1/1**, más **2/2** accesos al demo permanente. Se verificó también el reajuste al reducir la ventana. El detalle y el listado por repositorio están en el [informe de APX-08](avance-apx-08-contactos-oportunidades-tareas-local-2026-12-28.md). Trabajo sin commit ni push; backend sigue en `1711f1e` y frontend en `1f91f48`.
+
+Cierre tras la última corrección: scroll nativo visible al pie del tablero y ajustado al alto disponible, sin Anterior/Siguiente. Chrome repitió el recorrido completo con barras visibles y aprobó **1/1**; ambos accesos demo continuaron aprobados. Se inspeccionaron las capturas finales. Los seis servicios quedaron saludables, se conservaron las dos tareas demo y la limpieza dejó cero contactos/dealers temporales. Lint: código 0 con 78 advertencias. No se prepararon archivos en el índice de Git ni se hicieron commits o push.
+
+## APX-08: tarjetas compactas y panel lateral
+
+El usuario autorizó aplicar el refinamiento visual en local, sin subir nada: tarjetas compactas, edición e historial en panel lateral, cabecera más corta y scroll vertical por etapa. El backend incorpora edición validada de notas y auditoría de cambios combinados sin migraciones. Se mantienen los enlaces entre registros y la reasignación exclusiva del gestor.
+
+QA siempre con `qa.meta.gestor@hgs.test` y `qa.meta.asesor@hgs.test`, conservando identidades, contraseñas, membresías y datos permanentes. [Cambios, validación, capturas y archivos por repositorio](avance-apx-08-oportunidades-compactas-local-2026-12-28.md).
+
+Cierre de esta mejora: suite frontend **166/166** y regresión final **16/16** (167 casos distintos); backend HTTP/PostgreSQL **3/3**; recorrido Chrome escritorio/móvil **1/1** y accesos demo permanentes **2/2**. Se comprobó una etapa con diez tarjetas y guardado fallido/reintento sin perder el borrador. Backend y frontend reconstruidos/recreados, seis servicios saludables; dos tareas demo abiertas y cero contactos/dealers temporales. Lint: código 0 con 79 advertencias. Se generaron trece capturas nuevas y se inspeccionaron las principales, incluidas las del panel móvil, tablero compacto y prueba de volumen. Git sin archivos preparados ni nuevos commits o push; se mantienen `1711f1e` y `1f91f48`.
+
+## Cierre local de APX-08: SofIA, Flow Builder y Configuración
+
+El usuario autorizó continuar con las partes pendientes y después pidió hover visible en los botones de Automatizaciones. Se integraron accesos entre módulos, protección de cambios sin guardar, reintentos y formularios bloqueados ante carga fallida. Flow Builder móvil alterna Canvas, Nodos y Configuración para aprovechar todo el ancho. El hover Apex se verifica en botones habilitados, primarios y deshabilitados. [Alcance completo, archivos y capturas](avance-apx-08-sofia-automatizaciones-configuracion-local-2026-12-28.md).
+
+Se reutilizan siempre `qa.meta.gestor@hgs.test` y `qa.meta.asesor@hgs.test`. Se mantienen sus credenciales, sesiones, dealer único y demostraciones anteriores. Se añadieron un agente apagado, carpeta y workflow permanente sin publicar para revisión directa. No se solicitó generación con modelos ni envío externo.
+
+Resultados: frontend **174/174**; regresión posterior del ajuste móvil **39/39**; backend HTTP/PostgreSQL **3/3**; aprobados ambos recorridos Chrome de gestión y registros; demo de gestión en escritorio/móvil **2/2**. Se generaron 29 capturas de gestión y se inspeccionaron las principales. Se conservaron las dos tareas demo abiertas; cero agentes/workflows y contactos/dealers temporales residuales. Lint: código 0 con 81 advertencias. Frontend reconstruido/recreado y seis servicios saludables; esta continuación no modifica código del backend.
+
+APX-08 queda completada en su alcance de integración local, con las partes anteriores de Contactos, Oportunidades y Tareas. La aceptación visual del PO, producción y las pruebas de proveedores siguen separadas. Sin archivos preparados en Git, nuevos commits ni push; se mantienen `1711f1e` y `1f91f48`.
+
+## Ajuste del zoom y preparación de publicación autorizada
+
+El usuario autorizó subir APX-08 a GitHub, pidió detener la publicación para que el zoom del canvas no contara como cambio y después indicó probar y publicar. La reproducción no mostró una mutación por zoom, pero Guardar borrador seguía disponible en un workflow intacto. Se corrigieron el botón, la acción de guardado y el estado visible para aceptar únicamente modificaciones reales. [Detalle del ajuste y capturas](ajuste-apx-08-zoom-canvas-local-2026-12-28.md).
+
+QA siempre con `qa.meta.gestor@hgs.test` y `qa.meta.asesor@hgs.test`. Pruebas finales: frontend **176/176**, editor **34/34**, backend **3/3**, Chrome gestión **1/1** y demo de zoom **2/2** en escritorio/móvil, sin escrituras ni cambio de revisión. Frontend reconstruido/recreado; credenciales, membresías y demostraciones permanentes conservadas. Lint: código 0 con 81 advertencias.
+
+Se prepara la publicación únicamente de APX-08, sus pruebas, documentación y capturas. Backend: `6f2762d` — `feat(crm): scope linked records and support opportunity notes`. Frontend: `feat(apex): complete APX-08 workspace integration`, que incluye esta bitácora. Las credenciales QA, `.env*`, `tmp/`, imágenes ajenas y PDF eliminados preexistentes se excluyen de los commits. La confirmación de los SHA remotos se entrega al terminar los pushes; no se acredita aceptación productiva mediante esta publicación.

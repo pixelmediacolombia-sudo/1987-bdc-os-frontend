@@ -1,3 +1,4 @@
+import type { RecordFilters } from '../../domain/contact/record-scope'
 import { requireSingleDealer } from '../../domain/contact/single-dealer'
 import type { HomeDashboardData, Opportunity, OpportunityActivity, OpportunityInput, OpportunityStage, OpportunityStageConfig } from '../../domain/opportunity/opportunity'
 import type { ContactDealer } from '../../domain/contact/contact'
@@ -19,8 +20,11 @@ export class HttpOpportunityRepository {
     return this.http.get<HomeDashboardData>(`/auth/dashboard?dealerId=${encodeURIComponent(dealerId)}`)
   }
 
-  async list(dealerId: string, includeArchived = false): Promise<Opportunity[]> {
-    const result = await this.http.get<{ opportunities: Opportunity[] }>(`/auth/opportunities?dealerId=${encodeURIComponent(dealerId)}&includeArchived=${includeArchived}`)
+  async list(dealerId: string, includeArchived = false, filters: RecordFilters = {}): Promise<Opportunity[]> {
+    const query = new URLSearchParams({ dealerId, includeArchived: String(includeArchived) })
+    if (filters.contactId) query.set('contactId', filters.contactId)
+    if (filters.opportunityId) query.set('opportunityId', filters.opportunityId)
+    const result = await this.http.get<{ opportunities: Opportunity[] }>(`/auth/opportunities?${query}`)
     return result.opportunities
   }
 
@@ -44,7 +48,7 @@ export class HttpOpportunityRepository {
     return result.opportunity
   }
 
-  async update(dealerId: string, id: string, input: { stage?: OpportunityStage; assignedUserId?: string | null; nextAction?: string | null; nextActionAt?: string | null; archived?: boolean }): Promise<Opportunity> {
+  async update(dealerId: string, id: string, input: { stage?: OpportunityStage; assignedUserId?: string | null; nextAction?: string | null; nextActionAt?: string | null; notes?: string | null; archived?: boolean }): Promise<Opportunity> {
     const result = await this.http.patch<{ opportunity: Opportunity }>(`/auth/opportunities/${encodeURIComponent(id)}?dealerId=${encodeURIComponent(dealerId)}`, input)
     return result.opportunity
   }

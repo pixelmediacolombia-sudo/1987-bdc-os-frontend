@@ -64,6 +64,18 @@ describe('automation workflow canvas', () => {
     }
   })
 
+  it('exposes the linked dealer tools inside the full screen editor', async () => {
+    const user = userEvent.setup(), onOpen = vi.fn()
+    render(<AutomationWorkflowsView search="" onOpenManagement={onOpen} />)
+    await openCreateDialog(user)
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Borrador QA vinculado')
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    await user.click(await screen.findByRole('button', { name: 'Configurar SofIA' }))
+    expect(onOpen).toHaveBeenCalledWith({ section: 'SofIA' })
+    await user.click(screen.getByRole('button', { name: 'Políticas del dealer' }))
+    expect(onOpen).toHaveBeenCalledWith({ section: 'Configuración', configurationSection: 'policies' })
+  })
+
   it('rejects multiple dealer memberships without exposing workflows', async () => {
     mocks.listDealers.mockResolvedValue([
       { id: '30000000-0000-4000-8000-000000000001', name: 'Stafford Motors' },
@@ -695,6 +707,57 @@ describe('automation workflow canvas', () => {
     await user.click(screen.getByRole('button', { name: 'Acercar' }))
     await waitFor(() => expect(Number.parseFloat(viewport.style.width)).toBeLessThan(beforeZoom))
   })
+
+  it('keeps a persisted workflow clean when zooming, panning and selecting a node', async () => {
+    const user = userEvent.setup(), record = blankRecord('Solo cambiar la vista')
+    record.draft.definition = { ...complexAiWorkflowProposal, name: record.name }
+    mocks.create.mockResolvedValueOnce({ workflow: record, validationIssues: [] })
+    render(<AutomationWorkflowsView search="" />)
+    await openCreateDialog(user)
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), record.name)
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    const save = await screen.findByRole('button', { name: 'Guardar borrador' })
+    const shell = document.querySelector('.automation-canvas-shell') as HTMLDivElement
+    shell.setPointerCapture = vi.fn(); shell.scrollTo = vi.fn()
+    for (let step = 0; step < 4; step++) await user.click(screen.getByRole('button', { name: 'Alejar' }))
+    await user.click(screen.getByRole('button', { name: 'Acercar' }))
+    await user.click(screen.getByRole('button', { name: 'Ajustar' }))
+    fireEvent.pointerDown(shell, { button: 0, pointerId: 27, clientX: 300, clientY: 300 })
+    fireEvent.pointerMove(shell, { pointerId: 27, clientX: 240, clientY: 220 })
+    fireEvent.pointerUp(shell, { pointerId: 27 })
+    await user.click(screen.getByRole('button', { name: 'Seleccionar Evento de CRM' }))
+    expect(save).toHaveProperty('disabled', true)
+    expect(screen.getByText('Sin cambios pendientes')).toBeTruthy()
+    await user.click(save)
+    expect(mocks.saveDraft).not.toHaveBeenCalled()
+    expect(mocks.publish).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Volver a automatizaciones' }))
+    expect(await screen.findByRole('heading', { name: 'Automatizaciones' })).toBeTruthy()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  }, 15000)
+
+  it('enables saving for real edits, becomes clean on revert and avoids duplicate revisions after save', async () => {
+    const user = userEvent.setup(), record = blankRecord('Borrador guardado QA')
+    record.draft.definition = { ...complexAiWorkflowProposal, name: record.name }
+    mocks.create.mockResolvedValueOnce({ workflow: record, validationIssues: [] })
+    render(<AutomationWorkflowsView search="" />)
+    await openCreateDialog(user)
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), record.name)
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }))
+    const name = await screen.findByRole('textbox', { name: 'Nombre del borrador' })
+    const save = screen.getByRole('button', { name: 'Guardar borrador' })
+    await user.type(name, ' editado')
+    expect(save).toHaveProperty('disabled', false)
+    expect(screen.getByText('Cambios sin guardar')).toBeTruthy()
+    await user.clear(name); await user.type(name, record.name)
+    expect(save).toHaveProperty('disabled', true)
+    await user.type(name, ' editado')
+    await user.click(save)
+    await screen.findByText('Borrador guardado')
+    expect(save).toHaveProperty('disabled', true)
+    await user.click(save)
+    expect(mocks.saveDraft).toHaveBeenCalledTimes(1)
+  }, 15000)
 
   it('moves a node when dragging its card body', async () => {
     const user = userEvent.setup()

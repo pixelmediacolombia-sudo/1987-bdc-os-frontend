@@ -1,0 +1,8 @@
+@media(hover:hover){
+ .app-shell :is(.automation-editor,.automation-list-view) :is(button.secondary,.automation-back,.automation-view-toggle,.automation-canvas-toolbar button,.automation-editor-links button,.automation-palette>button,.automation-node-menu,.automation-history-tabs button,.automation-folder-action-trigger,.automation-folder-menu button):not(:disabled):hover{background:var(--apex-black,#111214)!important;border-color:var(--apex-black,#111214)!important;color:#fff!important}
+ .app-shell :is(.automation-editor,.automation-list-view) button.primary:not(:disabled):hover{background:#fff!important;border-color:var(--apex-black,#111214)!important;color:var(--apex-black,#111214)!important}
+ .app-shell .automation-palette>button:not(:disabled):hover :is(strong,small){color:#fff!important}
+}
+.app-shell :is(.automation-editor,.automation-list-view) button:focus-visible{outline:2px solid var(--apex-orange,#ff6b24);outline-offset:2px}
+.app-shell :is(.automation-editor,.automation-list-view) button:disabled,.app-shell :is(.automation-editor,.automation-list-view) button:disabled:hover{cursor:not-allowed;background:#f7f7f5!important;border-color:var(--line)!important;color:var(--muted)!important}
+@media(prefers-reduced-motion:no-preference){.app-shell :is(.automation-editor,.automation-list-view) :is(.secondary,.primary,.automation-back,.automation-view-toggle,.automation-canvas-toolbar button,.automation-palette>button,.automation-node-menu){transition:background-color .12s,color .12s,border-color .12s}}
