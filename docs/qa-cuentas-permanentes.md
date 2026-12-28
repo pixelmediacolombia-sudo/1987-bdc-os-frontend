@@ -18,6 +18,7 @@ Acceso local: `http://localhost:4173`. Ambas cuentas pertenecen únicamente a **
 5. Conservar los casos de prueba visibles para revisión del usuario dentro de su único dealer. La limpieza de pruebas aisladas no debe eliminar la demostración visible: debe existir un caso permanente equivalente en los mismos perfiles. No limpiar contactos, conversaciones, mensajes, oportunidades ni citas de demostración; respetar las modificaciones manuales del usuario. Solo limpiar IDs y tokens de escenarios aislados que no sean la demostración conservada, y preservar sesiones anteriores.
 6. Para probar aislamiento, un dealer ajeno temporal no debe recibir membresías de estas cuentas. No borrar el volumen PostgreSQL ni reinicializar la base para limpiar pruebas.
 7. Adaptar cualquier prueba heredada que cree identidades alternativas antes de volver a utilizarla para QA real. Los objetos simulados de pruebas unitarias no son cuentas de acceso ni credenciales que deban entregarse al usuario.
+8. El idioma elegido solo cambia la interfaz: conservar literalmente mensajes entrantes, salientes, vistas previas y borradores del asesor. No traducirlos ni guardar cambios en su contenido al alternar ES/EN.
 
 Los informes históricos conservan la evidencia de lo que se ejecutó en su fecha; no deben presentarse sus cuentas antiguas como instrucciones vigentes. Esta regla prevalece para las nuevas pruebas y documentación.
 
@@ -42,5 +43,9 @@ Para ver los resultados: abrir **Bandeja → APX-W01 QA-018 · caso móvil**; en
 ## Reportes y Meta: decisión posterior del usuario
 
 Las secciones Reportes/Resultados y Meta corresponden al gestor **qa.meta.gestor@hgs.test** y al administrador global existente, con consultas separadas dentro de cada dealer. El asesor **qa.meta.asesor@hgs.test** conserva su operación diaria y sus datos demo, pero deja de ver esas dos secciones y sus consultas directas se rechazan en el backend. El administrador global consulta **Dealers → ficha del dealer → Resultados / Meta**; no requiere membresías de dealer ni nuevas cuentas. [Detalle del cambio local](ajuste-reportes-meta-roles-local-2026-12-28.md).
+
+En APX-Q01 se unifica el nombre visible como **Resultados** (**Results** en inglés), tanto en el menú como en la ruta visible y el título. Para comprobar que ES/EN no altera mensajes, se conserva además **Bandeja → APX-Q01 QA · idiomas** y su historial en Contactos, con cuatro mensajes sintéticos. El saliente aparece como no enviado: no se transmitió a ningún proveedor. `node scripts/seed-apx-q01-qa.cjs` solo inserta registros ausentes; no reinicia cambios manuales ni elimina este caso al terminar las pruebas.
+
+Después de comprobar el cierre local, el usuario autorizó publicar APX-Q01 en backend y frontend. Esta publicación mantiene las mismas cuentas QA, contraseñas, sesiones, membresías y casos visibles; no ejecuta una limpieza ni reinicializa los volúmenes. Las credenciales y archivos temporales continúan fuera de Git.
 
 Publicación autorizada posteriormente: el usuario indicó hacer commit y push de backend y frontend para estas tareas. Se conserva la demostración local y la regla de reutilización de **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**. Publicar los scripts y las pruebas no borra ni exporta la base de datos local. Contraseñas, sesiones y archivos `.env*` no forman parte de los commits. [Registro de publicación](bitacora-hgs-crm-2026-12-28.md).

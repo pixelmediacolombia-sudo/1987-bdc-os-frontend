@@ -144,3 +144,27 @@ El usuario autorizó expresamente hacer commit y push de backend y frontend. Se 
 Backend: `e89d242ace31879c4b9a8e60a9b4b22d131defd4` — `feat(reports): restrict reporting to managers and global admins`. Frontend: `feat(apex): complete APX-W01 and dealer-scoped reporting`, que incluye esta bitácora. La confirmación del SHA de frontend y de ambos remotos se entrega después de los pushes; este registro describe el alcance autorizado y preparado.
 
 La validación de código ya consta arriba: frontend 176/176, Meta HTTP/PostgreSQL 1/1 y recorridos Chrome de responsive, demostración permanente y permisos aprobados. Publicar no modifica los contenedores ni borra los casos visibles: se conservan **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, sus credenciales y la demostración APX-W01. La publicación en GitHub no acredita despliegue, aceptación del PO ni pruebas productivas.
+
+## APX-Q01 · regresión general y correcciones locales
+
+El usuario autorizó APX-Q01 exclusivamente en local, conservando casos visibles y las mismas cuentas **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**. Se tomó como base frontend `8e9b7d4e0f538e45ea783f0935fb22890b62dd11` y backend `e89d242ace31879c4b9a8e60a9b4b22d131defd4`. No se prepararon commits ni se hicieron pushes de esta tarea.
+
+Se corrigió el arranque regional del asesor mediante un GET de preferencias de solo lectura, sin darle acceso al perfil comercial completo. Se mejoraron foco, Escape y navegación móvil, se eliminó contenido principal anidado y se completaron textos/fechas ES/EN. Se unificó **Resultados** en menú, ruta visible y título, conforme al PDF. Contactos distingue fallo de consulta y vacío: conteo desconocido, aviso recuperable y reintento con registros reales. [Detalle de cambios y pruebas](avance-apx-q01-regresion-local-2026-12-28.md).
+
+Instrucción adicional del usuario: **el idioma de la interfaz no cambia los mensajes entrantes ni salientes**. Se protege el cuerpo y la vista previa, el historial en Contactos y el borrador del asesor. Se conserva **APX-Q01 QA · idiomas**, con cuatro mensajes originales y un saliente sintético marcado como no enviado, sin llamada de entrega a proveedores. Las pruebas comparan los textos y una huella privada de usuarios/contraseñas, membresías, mensajes permanentes y preferencias antes/después. Las cuentas, sus contraseñas y la demostración no se reinician; se respetan cambios manuales.
+
+Resultados: frontend **182/182**; comprobación final App/localización **26/26**; Meta HTTP/PostgreSQL **1/1**; Chrome principal **7/7**, con **104 vistas** y **84 estados** ES/EN; repetición posterior de **42 estados EN**, matriz, mensajes y permisos **5/5**; cierre de recuperación de Contactos y mensajes **3/3**. Regresiones APX-08 gestión/registros y APX-W01 responsive/demo permanente **4/4**. Lint sin errores con las 81 advertencias existentes. Contenedores afectados reconstruidos/recreados y seis servicios saludables.
+
+Se conservan las dos tareas abiertas, el agente apagado, el workflow v1 sin publicar y la demostración APX-W01 con 38 mensajes, dos oportunidades y tres citas. Auditoría: dos cuentas con un único dealer, cero contactos/dealers/agentes/workflows temporales de las pruebas. [Inventario de archivos backend/frontend y capturas Chrome](archivos-apx-q01-local-2026-12-28.md).
+
+APX-Q01 queda completada en su alcance local de regresión y correcciones. La comparación con el PDF registra diferencias visuales de la adaptación Raster; aceptación del PO, activos y proveedores reales, dispositivos físicos y pruebas productivas siguen abiertos. No se convirtió evidencia manual en venta conciliada ni se enviaron mensajes o señales reales. **Sin commit ni push.**
+
+## Publicación autorizada de APX-Q01 · backend y frontend
+
+El usuario autorizó expresamente subir los cambios de ambos repositorios. Antes de preparar los commits se confirmó que `main` del frontend y `master` del backend coincidían con sus respectivos remotos. Se revisó el inventario de APX-Q01: dos archivos de backend y 48 de frontend (43 de código/pruebas/preparación QA y cinco documentos). Se excluyen credenciales, `.env*`, `tmp/`, cambios ajenos anteriores y PDF eliminados preexistentes.
+
+La revisión automática rechazó preparar la publicación de las 278 capturas finales y los cuatro JSON de evidencia por su posible información QA sensible y por requerir autorización explícita adicional. Se excluye completamente `output/evidence/` de este commit y push; sus archivos permanecen en local para revisión. Las rutas de evidencia en el informe y el índice corresponden a esa copia local, no a archivos publicados en GitHub.
+
+Backend: `e9c4f4adbe346767ab6c7a0e6e2b9b95ed928adf` — `feat(identity): expose scoped dealer regional preferences`. Frontend preparado con `feat(apex): complete APX-Q01 local regression fixes`, incluyendo este registro. La confirmación de ambos SHA remotos se entrega al terminar los pushes; esta entrada registra el alcance autorizado y revisado.
+
+La publicación conserva **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, sus credenciales, sesiones y demostraciones visibles, incluido APX-Q01 QA · idiomas. El idioma de la interfaz no cambia mensajes entrantes/salientes, vistas previas ni borradores. Las pruebas ya aprobadas constan en el informe; no se modifica código después de esa validación para preparar la publicación. Los contenedores locales permanecen actualizados. Subir a GitHub no acredita por sí solo despliegue ni validación productiva.

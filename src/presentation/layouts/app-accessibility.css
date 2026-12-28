@@ -1,0 +1,8 @@
+.app-skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; transform: translateY(-180%); padding: 12px 16px; border: 2px solid var(--apex-orange); background: var(--apex-black); color: #fff; }
+.app-skip-link:focus { top: 68px; transform: none; }
+.mobile-nav-close { display: none; }
+.app-shell textarea:focus-visible, .app-shell [role=region][tabindex]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .mobile-nav-close { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #555; background: var(--apex-black); color: #fff; cursor: pointer; }
+  .mobile-nav-close:hover { background: #fff; color: var(--apex-black); }
+}

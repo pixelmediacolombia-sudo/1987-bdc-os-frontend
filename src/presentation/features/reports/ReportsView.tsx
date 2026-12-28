@@ -1,3 +1,4 @@
+import { uiLocale } from '../../i18n/ui-locale'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useState } from 'react'
 import type { ContactReport } from '../../../domain/reports/contact-report'
@@ -22,11 +23,11 @@ function dateRange() {
 }
 
 function number(value: number): string {
-  return new Intl.NumberFormat('es-CO').format(value)
+  return new Intl.NumberFormat(uiLocale()).format(value)
 }
 
 function shortDate(value: string): string {
-  return new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
+  return new Intl.DateTimeFormat(uiLocale(), { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
 }
 
 function chartDay(value: string): string {
@@ -96,7 +97,7 @@ export default function ReportsView({ dealer }: { dealer?: { id: string; name: s
   const delta = report ? report.summary.newContacts - report.summary.previousPeriodContacts : 0
   const deltaLabel = delta === 0 ? 'Sin cambio frente al período anterior' : `${delta > 0 ? '+' : '−'}${number(Math.abs(delta))} frente al período anterior`
 
-  return <main className="reports-view">
+  return <section className="reports-view">
     <header className="reports-heading">
       <div><p className="eyebrow">ANÁLISIS DEL DEALER</p><h1>Resultados</h1><p>Del mensaje a la cita, con origen comprobable.</p></div>
       <button className="secondary" disabled={!canQuery || loading} onClick={() => setRetryCount(value => value + 1)}>Actualizar resultados</button>
@@ -152,10 +153,10 @@ export default function ReportsView({ dealer }: { dealer?: { id: string; name: s
       </section>
 
       <section className="reports-panel reports-recent"><header><div><h2>Contactos recientes</h2><p>Registros más recientes del período seleccionado</p></div><span>{number(report.summary.newContacts)} contactos</span></header>
-        {report.recentContacts.length ? <div className="reports-recent-list">{report.recentContacts.map((contact) => <article key={contact.id}><span className="reports-avatar">{contact.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span><div><strong>{contact.name}</strong><small>{contact.source === 'manual' ? 'Registro manual' : 'Registro por Meta'} · {contact.channels.map((item) => channelNames[item] ?? item).join(', ') || 'Sin conversación'}</small></div><time dateTime={contact.createdAt}>{new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: report.period.timeZone }).format(new Date(contact.createdAt))}</time></article>)}</div> : <p className="reports-subtle-empty">No hay contactos nuevos en este período.</p>}
+        {report.recentContacts.length ? <div className="reports-recent-list">{report.recentContacts.map((contact) => <article key={contact.id}><span className="reports-avatar">{contact.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span><div><strong>{contact.name}</strong><small>{contact.source === 'manual' ? 'Registro manual' : 'Registro por Meta'} · {contact.channels.map((item) => channelNames[item] ?? item).join(', ') || 'Sin conversación'}</small></div><time dateTime={contact.createdAt}>{new Intl.DateTimeFormat(uiLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: report.period.timeZone }).format(new Date(contact.createdAt))}</time></article>)}</div> : <p className="reports-subtle-empty">No hay contactos nuevos en este período.</p>}
       </section>
     </>}
-  </main>
+  </section>
 }
 
 function Breakdown({ rows, total }: { rows: Array<{ label: string; value: number }>; total: number }) {

@@ -97,6 +97,7 @@ export const appServices = {
       http.post<{ result: import('../domain/inventory/inventory').InventoryImportResult }>(`/auth/inventory/sources/${encodeURIComponent(sourceId)}/interrupt?dealerId=${encodeURIComponent(dealerId)}`, {}),
   },
   dealerProfile: {
+    getPreferences: (dealerId: string) => dealerProfileRepository.getPreferences(dealerId),
     get: (dealerId: string) => dealerProfileRepository.get(dealerId),
     save: (dealerId: string, profile: import('../domain/dealer/dealer-profile').DealerProfileUpdate) => dealerProfileRepository.save(dealerId, profile),
   },

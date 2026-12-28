@@ -36,7 +36,7 @@ test('Meta reports: advisor denied, single-dealer manager allowed, global admini
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
           if (overflow > 1) console.log(JSON.stringify({ name, overflow, elements: await page.evaluate(() => [...document.querySelectorAll('.content *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(0, 12).map(e => ({ tag: e.tagName, class: e.className, width: e.getBoundingClientRect().width }))) }))
           expect(overflow).toBeLessThanOrEqual(1)
-          await page.screenshot({ path: `output/evidence/meta-reportes-roles-${name}-local-2026-12-28.png`, fullPage: true, animations: 'disabled' })
+          await page.screenshot({ path: `output/evidence/${process.env.BDC_EVIDENCE_PREFIX ?? ''}meta-reportes-roles-${name}-local-2026-12-28.png`, fullPage: true, animations: 'disabled' })
         }
         let ownSignalIds: string[] = []
         for (const kind of ['contacts', 'cohorts', 'meta-signals']) {
@@ -62,7 +62,7 @@ test('Meta reports: advisor denied, single-dealer manager allowed, global admini
         }
         if (role === 'ADVISOR') {
           await page.getByRole('button', { name: 'Abrir navegación', exact: true }).click()
-          await expect(nav.getByRole('button', { name: 'Reportes', exact: true })).toHaveCount(0)
+          await expect(nav.getByRole('button', { name: 'Resultados', exact: true })).toHaveCount(0)
           await expect(nav.getByRole('button', { name: 'Meta', exact: true })).toHaveCount(0)
           await expect(nav.getByRole('button', { name: 'Bandeja', exact: true })).toBeVisible()
           await shot('asesor-sin-reportes-meta')
@@ -70,7 +70,7 @@ test('Meta reports: advisor denied, single-dealer manager allowed, global admini
           await page.reload()
           await expect(page.getByRole('heading', { name: 'Resumen de hoy', exact: true })).toBeVisible()
         } else if (role === 'MANAGER') {
-          await nav.getByRole('button', { name: 'Reportes', exact: true }).click()
+          await nav.getByRole('button', { name: 'Resultados', exact: true }).click()
           await expect(page.getByRole('heading', { name: 'Resultados', exact: true })).toBeVisible()
           await expect(page.locator('.reports-provenance')).toBeVisible()
           await shot('gestor-resultados')

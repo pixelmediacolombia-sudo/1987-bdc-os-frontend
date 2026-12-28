@@ -62,8 +62,8 @@ export default function TasksView({ search, scope, onClearScope, onOpenContact, 
     {error && <div className="tasks-error" role="alert"><span>{error}</span><button className="secondary" onClick={() => setRefresh(value => value + 1)}>Reintentar</button></div>}
     {loading ? <div className="tasks-state" role="status">Cargando tareas…</div> : !error && (visible.length ? <ul className="tasks-list">{visible.map(task => <li className={`task-card task-card--${task.status}`} key={task.id}>
       <span className="task-glyph"><Icon name={task.status === 'completed' ? 'checklist' : 'clock'} size={17} /></span>
-      <div className="task-copy"><div className="task-title-line"><strong>{task.title}</strong><span className={`task-status task-status--${task.status}`}>{statusLabels[task.status]}</span></div>
-        {task.description && <p>{task.description}</p>}
+      <div className="task-copy"><div className="task-title-line"><strong translate="no">{task.title}</strong><span className={`task-status task-status--${task.status}`}>{statusLabels[task.status]}</span></div>
+        {task.description && <p translate="no">{task.description}</p>}
         <div className="task-meta"><span>{task.contactName ?? 'Sin contacto asociado'}</span><span>Origen: {sourceLabels[task.sourceEntityType]}</span><span>{task.assignedUserName ? `Responsable: ${task.assignedUserName}` : 'Sin responsable'}</span><time dateTime={task.dueAt ?? undefined}>Vence: {dateLabel(task.dueAt)}</time></div>
         <div className="record-links" aria-label={`Registros vinculados de ${task.title}`}>
           {task.contactId && onOpenContact && <button className="secondary" onClick={() => onOpenContact({ dealerId: task.dealerId, id: task.contactId!, label: task.contactName ?? 'Contacto vinculado' })}>Abrir contacto</button>}

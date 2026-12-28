@@ -142,7 +142,7 @@ export default function OpportunitiesView({ search, scope, onClearScope, onOpenC
       const records = visible.filter((item) => item.stage === lane.stageKey)
       return <section className={`opportunity-lane lane-${lane.stageKey}`} key={lane.stageKey}><header><h2>{lane.label}</h2><span>{records.length}</span></header><div className="opportunity-cards">{records.map(item => <article className={`opportunity-card ${item.archivedAt ? 'is-archived' : ''} ${scope?.opportunityId === item.id ? 'is-record-focus' : ''}`} key={item.id} data-opportunity-id={item.id}>
         <button className="opportunity-card-open" aria-label={`Abrir oportunidad: ${item.title}`} onClick={() => setSelectedId(item.id)}>
-          <span className="opportunity-card-top"><strong>{item.title}</strong><Icon name="arrow" size={14} /></span>
+          <span className="opportunity-card-top"><strong translate="no">{item.title}</strong><Icon name="arrow" size={14} /></span>
           <span className="opportunity-card-contact">{item.contactName}</span>
           <span className="opportunity-card-meta"><b>{money(item.amountCents, item.currency ?? 'COP')}</b><span title={item.assignedUserName ?? 'Sin responsable'}>{item.assignedUserName ?? 'Sin responsable'}</span></span>
           {(item.nextAction || item.nextActionAt) && <span className="opportunity-card-next"><Icon name="clock" size={13} /><span>{item.nextAction || 'Acción pendiente de definir'}{item.nextActionAt ? ` · ${item.nextActionAt}` : ''}</span></span>}

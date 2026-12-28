@@ -25,7 +25,7 @@ test('APX-W01 keeps the review demonstration visible in the same permanent QA pr
       }
       const shot = async (name: string) => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
-        await page.screenshot({ path: `output/evidence/apx-w01-demo-permanente-${role.toLowerCase()}-${name}-2026-12-28.png`, fullPage: true, animations: 'disabled' })
+        await page.screenshot({ path: `output/evidence/${process.env.BDC_EVIDENCE_PREFIX ?? ''}apx-w01-demo-permanente-${role.toLowerCase()}-${name}-2026-12-28.png`, fullPage: true, animations: 'disabled' })
       }
       await page.goto(frontendUrl)
       await page.getByLabel('Correo electrónico').fill(credentials[`QA_META_${role}_EMAIL`])

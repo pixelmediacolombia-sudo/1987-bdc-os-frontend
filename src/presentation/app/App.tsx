@@ -181,7 +181,7 @@ function AppContent() {
       }
       const dealerId = items[0]?.id
       if (!dealerId) return undefined
-      return appServices.dealerProfile.get(dealerId)
+      return appServices.dealerProfile.getPreferences(dealerId)
     }).then((profile) => { if (mounted && profile) setLanguage(profile.language) }).catch(() => { /* Keep the Spanish fallback if regional preferences are unavailable. */ })
     return () => { mounted = false }
   }, [authUser])
@@ -233,8 +233,8 @@ function AppContent() {
     setAdminError('')
     await appServices.auth.signOut.execute()
   }
-  if (authStatus === 'checking') return <main className="auth-loading" aria-live="polite"><img className="auth-logo" src="/hgs-apex-dark.svg" alt="HGS Apex" /><span>Verificando tu acceso…</span></main>
-  if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} onSubmit={signIn} />
+  if (authStatus === 'checking') return <main className="auth-loading" aria-live="polite"><img className="auth-logo" src="/hgs-apex-dark.svg" alt="HGS Apex" /><span>{language === 'en' ? 'Checking your access…' : 'Verificando tu acceso…'}</span></main>
+  if (authStatus !== 'signed-in' || !authUser) return <LoginScreen error={authError} language={language} onSubmit={signIn} />
   const isAdmin = authUser.accountType === 'admin'
   const nav = navigationFor(authUser.accountType, authUser.dealerRole)
   function commitNavigate(section: Section, dealerId?: string, options?: { preserveSearch?: boolean }) {

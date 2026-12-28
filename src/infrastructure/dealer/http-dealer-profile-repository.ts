@@ -1,4 +1,4 @@
-import type { DealerProfile, DealerProfileRepository, DealerProfileUpdate } from '../../domain/dealer/dealer-profile'
+import type { DealerPreferences, DealerProfile, DealerProfileRepository, DealerProfileUpdate } from '../../domain/dealer/dealer-profile'
 import type { HttpClient } from '../http/http-client'
 
 export class HttpDealerProfileRepository implements DealerProfileRepository {
@@ -6,6 +6,11 @@ export class HttpDealerProfileRepository implements DealerProfileRepository {
 
   constructor(http: HttpClient) {
     this.http = http
+  }
+
+  async getPreferences(dealerId: string): Promise<DealerPreferences> {
+    const result = await this.http.get<{ preferences: DealerPreferences }>(`/auth/dealer/preferences?dealerId=${encodeURIComponent(dealerId)}`)
+    return result.preferences
   }
 
   async get(dealerId: string): Promise<DealerProfile> {

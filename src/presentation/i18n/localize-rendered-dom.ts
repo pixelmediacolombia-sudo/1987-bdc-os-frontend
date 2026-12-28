@@ -1,7 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Language } from './strings'
+import { regressionEnglish } from './regression-english'
 
 const english: Record<string, string> = {
+  Inventario: 'Inventory', Resultados: 'Results', Nombre: 'Name', Disponibilidad: 'Availability',
+  Actualizar: 'Refresh', 'Actualizar datos': 'Refresh data', 'Actualizar demanda': 'Refresh demand',
+  'Actualizar resultados': 'Refresh results', 'Actualizar señales': 'Refresh signals',
+  'Actualizar estado': 'Refresh status', 'Actualizar métricas': 'Refresh metrics', 'Guardar reglas': 'Save rules',
+  'Políticas del dealer': 'Dealer policies', 'Contactos con conversación por canal': 'Contacts with conversations by channel',
   TRABAJO: 'WORK', GESTIÓN: 'MANAGEMENT', ADMINISTRACIÓN: 'ADMINISTRATION', PLATAFORMA: 'PLATFORM',
   'Espacio de trabajo': 'Workspace', 'Equipo comercial': 'Sales team', 'Todos los dealers': 'All dealers',
   'Panel global': 'Global panel', 'Cerrar sesión': 'Sign out', 'Abrir navegación': 'Open navigation',
@@ -230,7 +236,30 @@ type AttributeState = Map<string, TextState>
 export function translateUiText(value: string, language: Language): string {
   if (language !== 'en') return value
   const trimmed = value.trim()
-  const translated = english[trimmed]
+  let translated = regressionEnglish[trimmed] ?? english[trimmed]
+  if (!translated) {
+    translated = trimmed.replace(/^hace (\d+) (min|h|días)$/, (_, count, unit) => `${count} ${unit === 'días' ? 'days' : unit} ago`)
+      .replace(/^(\d+) sin leer · la lectura no cierra la espera$/, '$1 unread · reading does not end the wait')
+      .replace(/^Versión (\d+) · Entrega (habilitada|desactivada)$/, (_, version, state) => `Version ${version} · Delivery ${state === 'habilitada' ? 'enabled' : 'disabled'}`)
+      .replace(/^Versión (\d+)$/, 'Version $1')
+      .replace(/^(\d+) de (\d+) cuentas coinciden$/, '$1 of $2 accounts match')
+      .replace(/^Abrir ficha de (.+)$/, 'Open profile for $1')
+      .replace(/^Abrir oportunidad: (.+)$/, 'Open opportunity: $1')
+      .replace(/^Estado de (.+)$/, 'Status for $1')
+      .replace(/^Etapa de (.+)$/, 'Stage for $1')
+      .replace(/^Responsable de (.+)$/, 'Assignee for $1')
+      .replace(/^Asignada a (.+)$/, 'Assigned to $1')
+      .replace(/^Responsable: (.+)$/, 'Assignee: $1')
+      .replace(/^Consultado a las (.+)$/, 'Fetched at $1')
+      .replace(/^(\d+) contactos$/, '$1 contacts')
+      .replace(/^(\d+) cambios recientes$/, '$1 recent changes')
+      .replace(/^(\d+) oportunidades vinculadas$/, '$1 linked opportunities')
+      .replace(/^(\d+) conversaciones recientes$/, '$1 recent conversations')
+      .replace(/^(\d+) activas$/, '$1 active')
+      .replace(/^([+-]?\d+) frente al período anterior$/, '$1 compared with the previous period')
+      .replace(/^Ver trazabilidad de (.+)$/, 'View trace for $1')
+    if (translated === trimmed) return value
+  }
   if (!translated) return value
   return value.replace(trimmed, translated)
 }
@@ -240,6 +269,10 @@ export function localizeRenderedDom(root: HTMLElement, language: Language, sourc
   let node = walker.nextNode()
   while (node) {
     const text = node as Text
+    if (text.parentElement?.closest('[translate="no"], [data-ui-content], textarea, script, style, code, pre')) {
+      node = walker.nextNode()
+      continue
+    }
     const state = sources.get(text)
     const source = state && text.data === state.output ? state.source : text.data
     const output = translateUiText(source, language)
@@ -250,6 +283,7 @@ export function localizeRenderedDom(root: HTMLElement, language: Language, sourc
 
   const translatableAttributes = ['aria-label', 'placeholder', 'title', 'alt']
   root.querySelectorAll<HTMLElement>('*').forEach((element) => {
+    if (element.closest('[translate="no"], [data-ui-content]')) return
     const state = attributes.get(element) ?? new Map<string, TextState>()
     for (const name of translatableAttributes) {
       const value = element.getAttribute(name)

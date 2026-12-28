@@ -853,11 +853,11 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
 
 /* Keep the contacts page controls and pagination visible on desktop. */
 @media (min-width: 761px) {
-  .content:has(> main.contacts-view) {
+  .content:has(> section.contacts-view) {
     overflow-y: hidden;
     padding-bottom: 20px;
   }
-  .content > main.contacts-view {
+  .content > section.contacts-view {
     display: flex;
     height: 100%;
     flex-direction: column;
@@ -884,7 +884,7 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
   .contacts-table thead { position: sticky; top: 0; z-index: 1; background: #fff; }
 }
 @media (min-width: 761px) and (max-height: 800px) {
-  .content:has(> main.contacts-view) { padding-top: 16px; padding-bottom: 12px; }
+  .content:has(> section.contacts-view) { padding-top: 16px; padding-bottom: 12px; }
   .contacts-view > .page-heading { margin-bottom: 16px; padding-bottom: 14px; }
   .contacts-panel-heading { padding-block: 12px 10px; }
   .contacts-toolbar { padding-block: 8px; }

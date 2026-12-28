@@ -89,6 +89,7 @@ describe('configuración regional del dealer', () => {
     vi.stubGlobal('fetch', api.fetchMock)
     const view = render(<Harness />)
     const form = await screen.findByRole('heading', { name: 'Configuración del dealer' })
+    await screen.findByLabelText('Correo de contacto')
     expect(screen.queryByLabelText('Dealer')).toBeNull()
 
     await user.type(screen.getByLabelText('Correo de contacto'), 'sales@dealer.example')

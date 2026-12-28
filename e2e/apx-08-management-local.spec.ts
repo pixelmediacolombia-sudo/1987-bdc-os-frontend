@@ -49,7 +49,7 @@ test('APX08 management uses permanent QA: CRUD, policy navigation, dirty guards,
           await expect(page.getByText('Cargando política e historial…', { exact: true })).toHaveCount(0)
           await page.locator('.content').evaluate(element => { element.scrollTop = 0 })
           expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
-          await page.screenshot({ path: `output/evidence/apx-08-gestion-${name}-${width}-local-2026-12-28.png`, fullPage: true, animations: 'disabled' })
+          await page.screenshot({ path: `output/evidence/${process.env.BDC_EVIDENCE_PREFIX ?? ''}apx-08-gestion-${name}-${width}-local-2026-12-28.png`, fullPage: true, animations: 'disabled' })
         }
         await navigate('SofIA')
         const name = 'APX08 QA temporal ' + randomUUID().slice(0, 8)
@@ -210,7 +210,7 @@ test('APX08 management uses permanent QA: CRUD, policy navigation, dirty guards,
       expect(availableAgents.status()).toBe(200)
       expect((await availableAgents.json()).agents.every((agent: { enabled: boolean; instructions: string; knowledgeBase: string }) => agent.enabled && !agent.instructions && !agent.knowledgeBase)).toBe(true)
       expect((await page.request.post(`${frontendUrl}/backend/auth/conversation-agents`, { data: { dealerId, name: 'No autorizado', instructions: 'QA', model: 'gpt-6-luna', enabled: false } })).status()).toBe(403)
-      await page.screenshot({ path: 'output/evidence/apx-08-gestion-permisos-asesor-movil-local-2026-12-28.png', fullPage: true })
+      await page.screenshot({ path: `output/evidence/${process.env.BDC_EVIDENCE_PREFIX ?? ''}apx-08-gestion-permisos-asesor-movil-local-2026-12-28.png`, fullPage: true })
     } finally { await context.close() }
   } finally { cleanup(agents, workflows, folders) }
 })

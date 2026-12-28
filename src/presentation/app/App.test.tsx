@@ -181,7 +181,7 @@ describe('HGS CRM first screen', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     await renderDashboard()
-    await user.click(screen.getByRole('button', { name: 'Reportes' }))
+    await user.click(screen.getByRole('button', { name: 'Resultados' }))
     expect(screen.getByRole('heading', { name: 'Resultados' })).toBeTruthy()
     expect(screen.queryByRole('combobox', { name: 'Dealer del reporte' })).toBeNull()
     expect(document.querySelector('.reports-filters--single-dealer')).not.toBeNull()

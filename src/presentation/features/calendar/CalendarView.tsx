@@ -1,3 +1,4 @@
+import { uiLocale } from '../../i18n/ui-locale'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Appointment, AppointmentStatus, AvailabilityEntry } from '../../../domain/appointment/appointment'
@@ -46,9 +47,9 @@ function zonedInstant(local: string, timeZone: string) {
   return new Date(candidates.sort((a, b) => a - b)[0] ?? naive)
 }
 function formatDay(key: string, timeZone: string, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat('es-CO', { ...options, timeZone }).format(zonedInstant(`${key}T12:00`, timeZone))
+  return new Intl.DateTimeFormat(uiLocale(), { ...options, timeZone }).format(zonedInstant(`${key}T12:00`, timeZone))
 }
-function timeLabel(value: string, timeZone: string) { return new Intl.DateTimeFormat('es-CO', { timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(value)) }
+function timeLabel(value: string, timeZone: string) { return new Intl.DateTimeFormat(uiLocale(), { timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(value)) }
 function localTime(date: Date, timeZone: string) { return new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date) }
 function localMinute(date: Date, timeZone: string) { const [h, m] = localTime(date, timeZone).split(':').map(Number); return h! * 60 + m! }
 function dayStatus(status: AppointmentStatus) { return `appointment-status-${status}` }
@@ -281,7 +282,7 @@ export default function CalendarView({ search }: Props) {
           return <div className={`calendar-day-track ${selectedDay === day ? 'is-selected' : ''}`} key={day} onClick={() => setSelectedDay(day)}>{hours.map((hour) => <button key={hour} aria-label={`Crear cita ${weekdays[(new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7]} ${day} ${hour}:00`} className="calendar-hour-cell" style={{ top: `${((hour - 8) / 12) * 100}%` }} onClick={(event) => { event.stopPropagation(); openCreate(day); }}><span className="calendar-slot-plus">+</span></button>)}{dayItems.map((item) => {
             const start = localMinute(new Date(item.startsAt), timeZone), end = localMinute(new Date(item.endsAt), timeZone)
             const top = Math.max(0, ((start - 8 * 60) / (12 * 60)) * 100), height = Math.max(3.2, ((end - start) / (12 * 60)) * 100)
-            return <button key={item.id} className={`calendar-event ${dayStatus(item.status)}`} style={{ top: `${top}%`, height: `${height}%` }} onClick={(event) => { event.stopPropagation(); setSelectedDay(day); }} title={`${timeLabel(item.startsAt, timeZone)} · ${item.title}`}><strong>{item.title}</strong><span>{timeLabel(item.startsAt, timeZone)} · {item.assignedUserName ?? 'Sin responsable'}</span></button>
+            return <button key={item.id} className={`calendar-event ${dayStatus(item.status)}`} style={{ top: `${top}%`, height: `${height}%` }} onClick={(event) => { event.stopPropagation(); setSelectedDay(day); }} title={`${timeLabel(item.startsAt, timeZone)} · ${item.title}`}><strong translate="no">{item.title}</strong><span>{timeLabel(item.startsAt, timeZone)} · {item.assignedUserName ?? 'Sin responsable'}</span></button>
           })}{isToday && markerTop >= 0 && markerTop <= 100 && <span className="calendar-now-marker" style={{ top: `${markerTop}%` }} aria-label="Hora actual" />}</div>
         })}</div></div>
       </section>
@@ -289,7 +290,7 @@ export default function CalendarView({ search }: Props) {
         {dayAppointments.length ? <ol className="calendar-agenda-list">{dayAppointments.map((item) => {
           const contact = contacts.find((entry) => entry.id === item.contactId)
           const opportunity = opportunities.find((entry) => entry.id === item.opportunityId)
-          return <li key={item.id} className="calendar-agenda-item"><span className={`calendar-agenda-time ${dayStatus(item.status)}`}>{timeLabel(item.startsAt, timeZone)}</span><div className="calendar-agenda-copy"><strong>{item.title}</strong><span>{contact ? contactLabel(contact) : opportunity?.title ?? 'Cita vinculada'}</span><small>{item.assignedUserName ?? 'Sin responsable'}{item.location ? ` · ${item.location}` : ''}</small>{item.reminderMinutes !== null && <small className="calendar-reminder">Recordatorio {item.reminderMinutes ? `${item.reminderMinutes} min antes` : 'al iniciar'}</small>}<label className="calendar-status-control">Estado de la cita<select aria-label={`Estado de ${item.title}`} value={item.status} onChange={(event) => void changeStatus(item, event.target.value as AppointmentStatus)}><option value="scheduled">Programada</option><option value="confirmed">Confirmada</option><option value="cancelled">Cancelada</option><option value="completed">Atendida (sin llegada verificada)</option><option value="no_show">No asistió</option></select></label>{(item.status === 'scheduled' || item.status === 'confirmed') && <button type="button" className="calendar-reschedule secondary" onClick={() => { setEditError(''); setEditingAppointment(item) }}>Reprogramar</button>}
+          return <li key={item.id} className="calendar-agenda-item"><span className={`calendar-agenda-time ${dayStatus(item.status)}`}>{timeLabel(item.startsAt, timeZone)}</span><div className="calendar-agenda-copy"><strong translate="no">{item.title}</strong><span>{contact ? contactLabel(contact) : opportunity?.title ?? 'Cita vinculada'}</span><small>{item.assignedUserName ?? 'Sin responsable'}{item.location ? ` · ${item.location}` : ''}</small>{item.reminderMinutes !== null && <small className="calendar-reminder">Recordatorio {item.reminderMinutes ? `${item.reminderMinutes} min antes` : 'al iniciar'}</small>}<label className="calendar-status-control">Estado de la cita<select aria-label={`Estado de ${item.title}`} value={item.status} onChange={(event) => void changeStatus(item, event.target.value as AppointmentStatus)}><option value="scheduled">Programada</option><option value="confirmed">Confirmada</option><option value="cancelled">Cancelada</option><option value="completed">Atendida (sin llegada verificada)</option><option value="no_show">No asistió</option></select></label>{(item.status === 'scheduled' || item.status === 'confirmed') && <button type="button" className="calendar-reschedule secondary" onClick={() => { setEditError(''); setEditingAppointment(item) }}>Reprogramar</button>}
   <div className="calendar-evidence-steps">
     <span>Cita registrada{item.vehicleVin ? ' · VIN ' + item.vehicleVin : ' · sin VIN'}</span>
     <span>{item.arrivalAt ? 'Llegada manual registrada · pendiente de verificación' : 'Llegada sin fuente de check-in'}</span>

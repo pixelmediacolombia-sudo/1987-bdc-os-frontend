@@ -1,3 +1,4 @@
+import { uiLocale } from '../../i18n/ui-locale'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { appServices } from '../../../core/container'
@@ -7,10 +8,10 @@ import InventoryProposal from './InventoryProposal'
 import InventoryDemandPanel from './InventoryDemandPanel'
 import './inventory.css'
 
-const currency = (cents: number, code: string) => new Intl.NumberFormat('es-CO', {
+const currency = (cents: number, code: string) => new Intl.NumberFormat(uiLocale(), {
   style: 'currency', currency: code, maximumFractionDigits: 0,
 }).format(cents / 100)
-const dateTime = (value: string) => new Date(value).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
+const dateTime = (value: string) => new Date(value).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })
 const sourceStatus = (source: InventorySourceHealth, now: number, limitMinutes: number) => {
   if (source.status !== 'active') return source.status
   const confirmed = source.lastConfirmedAt ? Date.parse(source.lastConfirmedAt) : NaN
@@ -167,7 +168,7 @@ export default function InventoryView({ search }: { search: string }) {
     finally { setImporting(false) }
   }
 
-  return <main className="inventory-view">
+  return <section className="inventory-view">
     <header className="inventory-heading"><div><p className="eyebrow">UNIDADES DEL DEALER</p><h1>Inventario</h1><p>Se muestran sólo unidades con disponibilidad y fuente verificadas. Comprueba de nuevo antes de ofrecer una unidad.</p></div><button type="button" className="secondary" onClick={() => void refresh()} disabled={!dealerId}>Actualizar</button></header>
 
     {!loading && !error && data && <section className="inventory-overview" aria-label="Estado del inventario">
@@ -192,7 +193,7 @@ export default function InventoryView({ search }: { search: string }) {
         return <article className="inventory-card" key={item.vin}>
           <div className="inventory-photo">{showPhoto && photo ? <img src={photo} alt={`${item.year} ${item.make} ${item.model}`} loading="lazy" referrerPolicy="no-referrer" onError={() => setBrokenPhotos((current) => ({ ...current, [photo]: true }))} /> : <span>Sin foto verificada</span>}</div>
           <div className="inventory-card-body"><div className="inventory-card-title"><div><h2>{item.year} {item.make} {item.model}</h2><p>{item.trim || (item.condition === 'used' ? 'Usado' : 'Nuevo')} · Stock {item.stockNumber}</p></div><strong>{currency(item.priceCents, item.currency)}</strong></div>
-            <div className="inventory-facts"><span>Sucursal {item.branchCode}</span><span>{item.mileage.toLocaleString('es-CO')} millas</span><span>VIN {item.vin}</span></div>
+            <div className="inventory-facts"><span>Sucursal {item.branchCode}</span><span>{item.mileage.toLocaleString(uiLocale())} millas</span><span>VIN {item.vin}</span></div>
             {item.promotionalTerms && <p className="inventory-promo">{item.promotionalTerms}</p>}
             <p className="inventory-source">Fuente {item.proof.sourceId} · Confirmada {dateTime(item.lastConfirmedAt)} · v{item.proof.rowVersion}</p>
             <div className="inventory-actions"><button type="button" className="secondary" onClick={() => void verify(item)} disabled={checking === item.vin}>{checking === item.vin ? 'Comprobando…' : 'Comprobar disponibilidad'}</button>{item.listingUrl && <a href={item.listingUrl} target="_blank" rel="noopener noreferrer">Ver ficha de origen</a>}</div>
@@ -203,5 +204,5 @@ export default function InventoryView({ search }: { search: string }) {
     </>}
     {dealerId && !error && <InventoryProposal key={`${dealerId}:proposal`} dealerId={dealerId} />}
     {dealerId && <InventoryDemandPanel key={`${dealerId}:demand`} dealerId={dealerId} refreshSignal={demandRevision} />}
-  </main>
+  </section>
 }

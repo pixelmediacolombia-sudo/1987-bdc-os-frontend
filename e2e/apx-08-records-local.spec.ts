@@ -30,7 +30,7 @@ test('APX08 real local records, persistent QA logins, CRUD, navigation, roles an
         }
         const shot = async (name: string) => {
           expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
-          await page.screenshot({ path: `output/evidence/apx-08-${name}-local-2026-12-28.png`, fullPage: true, animations: 'disabled' })
+          await page.screenshot({ path: `output/evidence/${process.env.BDC_EVIDENCE_PREFIX ?? ''}apx-08-${name}-local-2026-12-28.png`, fullPage: true, animations: 'disabled' })
         }
         await page.goto(frontendUrl)
         await page.getByLabel('Correo electrónico').fill(qa[`QA_META_${role}_EMAIL`])

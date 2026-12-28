@@ -43,7 +43,7 @@ test('APX-W01 real QA sessions: Hoy → BDC, long thread, mobile visits, keyboar
         }
         const shot = async (name: string, fullPage = true) => {
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
-          await page.screenshot({ path: `output/evidence/apx-w01-${role.toLowerCase()}-${name}-local-2026-12-28.png`, fullPage, animations: 'disabled' })
+          await page.screenshot({ path: `output/evidence/${process.env.BDC_EVIDENCE_PREFIX ?? ''}apx-w01-${role.toLowerCase()}-${name}-local-2026-12-28.png`, fullPage, animations: 'disabled' })
         }
         await page.goto(frontendUrl)
         await page.getByLabel('Correo electrónico').fill(qa[`QA_META_${role}_EMAIL`])
