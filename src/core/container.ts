@@ -47,6 +47,12 @@ const conversationAgentRepository = new HttpConversationAgentRepository(http)
 const contactReportRepository = new HttpContactReportRepository(http)
 
 export const appServices = {
+  ghlBackups: {
+    list: (dealerId: string) => http.get<{ backups: import('../domain/dealer/ghl-backup').GhlBackup[] }>(`/auth/dealer/ghl-backups?dealerId=${encodeURIComponent(dealerId)}`),
+    save: (dealerId: string, bundle: unknown) => http.post<{ backup: import('../domain/dealer/ghl-backup').GhlBackup; reused: boolean }>(`/auth/dealer/ghl-backups?dealerId=${encodeURIComponent(dealerId)}`, bundle),
+    download: (dealerId: string, id: string) => http.get<{ collections: Record<string, { records: { id: string; data: Record<string, unknown> }[] }> }>(`/auth/dealer/ghl-backups/${encodeURIComponent(id)}/download?dealerId=${encodeURIComponent(dealerId)}`),
+    restore: (dealerId: string, id: string) => http.post<import('../domain/dealer/ghl-backup').GhlRestoreCheck>(`/auth/dealer/ghl-backups/${encodeURIComponent(id)}/restore-check?dealerId=${encodeURIComponent(dealerId)}`, { confirm: true }),
+  },
   auth: {
     getCurrentSession: new GetCurrentSession(authRepository),
     signIn: new SignIn(authRepository),

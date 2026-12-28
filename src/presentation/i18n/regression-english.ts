@@ -1,5 +1,6 @@
 // UI copy only; dealer content and message bodies opt out with translate="no".
 export const regressionEnglish: Record<string, string> = {
+  'Respaldo GHL': 'GHL backups',
   'Pendientes de respuesta': 'Awaiting a reply', 'Una lectura no cierra la espera del cliente.': 'Reading does not end the customer’s wait.',
   'Sin respuesta desde': 'Awaiting a reply since', 'Último entrante': 'Last inbound message', 'Sin plazo configurado': 'No deadline configured',
   'Respuesta pendiente sin plazo configurado': 'Reply pending; no deadline configured',

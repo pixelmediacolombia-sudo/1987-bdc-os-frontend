@@ -76,7 +76,7 @@ export default function AppShell({ user, active, configurationSection, onConfigu
       : user.dealerRole === 'advisor' ? text.dealerAdvisor : user.dealerRole === 'manager' ? text.dealerManager : text.dealerUser
   const configurationItems: { id: ConfigurationSection; label: string; icon: 'settings' | 'users' | 'clock' | 'checklist' | 'mail-check' }[] = isAdmin
     ? [{ id: 'meta', label: 'Meta API', icon: 'settings' }, { id: 'dealers', label: language === 'en' ? 'Dealers' : 'Dealers', icon: 'users' }]
-    : [{ id: 'profile', label: language === 'en' ? 'Business profile' : 'Perfil comercial', icon: 'users' }, { id: 'preferences', label: language === 'en' ? 'Regional preferences' : 'Preferencias regionales', icon: 'clock' }, { id: 'policies', label: language === 'en' ? 'Dealer policies' : 'Políticas del dealer', icon: 'checklist' }, { id: 'meta', label: language === 'en' ? 'Meta connection' : 'Conexión con Meta', icon: 'settings' }, { id: 'tokens', label: language === 'en' ? 'API integration' : 'Integración API', icon: 'mail-check' }]
+    : [{ id: 'profile', label: language === 'en' ? 'Business profile' : 'Perfil comercial', icon: 'users' }, { id: 'preferences', label: language === 'en' ? 'Regional preferences' : 'Preferencias regionales', icon: 'clock' }, { id: 'policies', label: language === 'en' ? 'Dealer policies' : 'Políticas del dealer', icon: 'checklist' }, { id: 'meta', label: language === 'en' ? 'Meta connection' : 'Conexión con Meta', icon: 'settings' }, { id: 'ghl-backups', label: language === 'en' ? 'GHL backups' : 'Respaldo GHL', icon: 'checklist' }, { id: 'tokens', label: language === 'en' ? 'API integration' : 'Integración API', icon: 'mail-check' }]
 
   function navigate(section: Section) {
     if (section !== active) onSearch('')

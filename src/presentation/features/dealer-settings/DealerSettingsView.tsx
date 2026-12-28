@@ -12,10 +12,11 @@ import { AttributionReviewPanel } from '../admin/AttributionReviewPanel'
 import ApiTokensPanel from './ApiTokensPanel'
 import { DealerAdvisorInvitePanel } from './DealerAdvisorInvitePanel'
 import { CommercialSignalRoutesPanel } from './CommercialSignalRoutesPanel'
+import GhlBackupsPanel from './GhlBackupsPanel'
 import './dealer-settings.css'
 
 type Props = { language: Language; onLanguageChange: (language: Language) => void; section?: SettingsSection; onOpenManagement?: (destination: ManagementDestination) => void }
-type SettingsSection = 'profile' | 'preferences' | 'policies' | 'meta' | 'tokens'
+type SettingsSection = 'profile' | 'preferences' | 'policies' | 'meta' | 'tokens' | 'ghl-backups'
 type Copy = {
   title: string; description: string; dealer: string; profile: string; profileHint: string; contactEmail: string; phone: string
   address: string; country: string; timezone: string; website: string; preferences: string; currency: string; language: string
@@ -144,7 +145,7 @@ export default function DealerSettingsView({ language, onLanguageChange, section
   return <section className="dealer-settings">
     <header className="dealer-settings-heading">
       <div><p className="eyebrow">HGS CRM</p><h1>{t.title}</h1><p>{t.description}</p></div>
-      <p className="dealer-settings-section-label">{({ profile: t.profile, preferences: t.preferences, policies: language === 'en' ? 'Dealer policies' : 'Políticas del dealer', meta: t.meta, tokens: language === 'en' ? 'API integration' : 'Integración API' })[section]} · {selectedDealer?.name}</p>
+      <p className="dealer-settings-section-label">{({ profile: t.profile, preferences: t.preferences, policies: language === 'en' ? 'Dealer policies' : 'Políticas del dealer', meta: t.meta, 'ghl-backups': language === 'en' ? 'GHL backups' : 'Respaldo GHL', tokens: language === 'en' ? 'API integration' : 'Integración API' })[section]} · {selectedDealer?.name}</p>
     </header>
     <DealerManagementLinks active="Configuración" onOpen={onOpenManagement} language={language} />
 
@@ -192,6 +193,7 @@ export default function DealerSettingsView({ language, onLanguageChange, section
           <div className={`dealer-settings-meta-status is-${metaStatus.key}`} role="status" aria-label={`${t.meta}: ${metaStatus.label}`}><i /><div><strong>{metaStatus.label}</strong><span>{metaStatus.hint}</span></div></div>
         </section><CommercialSignalRoutesPanel dealerId={dealerId} language={language} /><AttributionReviewPanel dealerId={dealerId} language={language} /></>}
         {section === 'policies' && <DealerPolicyOverridesPanel dealerId={dealerId} access="dealer" language={language} />}
+        {section === 'ghl-backups' && <GhlBackupsPanel dealerId={dealerId} language={language} readOnly />}
         {section === 'tokens' && <ApiTokensPanel dealerId={dealerId} language={language} />}
       </div>}
   </section>

@@ -168,3 +168,29 @@ La revisión automática rechazó preparar la publicación de las 278 capturas f
 Backend: `e9c4f4adbe346767ab6c7a0e6e2b9b95ed928adf` — `feat(identity): expose scoped dealer regional preferences`. Frontend preparado con `feat(apex): complete APX-Q01 local regression fixes`, incluyendo este registro. La confirmación de ambos SHA remotos se entrega al terminar los pushes; esta entrada registra el alcance autorizado y revisado.
 
 La publicación conserva **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, sus credenciales, sesiones y demostraciones visibles, incluido APX-Q01 QA · idiomas. El idioma de la interfaz no cambia mensajes entrantes/salientes, vistas previas ni borradores. Las pruebas ya aprobadas constan en el informe; no se modifica código después de esa validación para preparar la publicación. Los contenedores locales permanecen actualizados. Subir a GitHub no acredita por sí solo despliegue ni validación productiva.
+
+## Confirmación de publicación y exclusión permanente de evidencia
+
+Se confirmaron ambos pushes: backend `e9c4f4adbe346767ab6c7a0e6e2b9b95ed928adf` y frontend `4e5402bd7f6ac9617423bdfdf0a8fc450ad6b051`. La evidencia y las carpetas temporales no se publicaron.
+
+El usuario rechazó expresamente subir las capturas y los JSON de evidencia, y estableció que solo se publicarán archivos de la propia app y actualizaciones `.md`. Las capturas, evidencia QA y carpetas temporales permanecen en local; no queda una autorización pendiente para publicarlas. Se mantiene la regla de las mismas cuentas **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**, con sus casos visibles conservados.
+
+## APX-G01 · respaldo e inventario en QA local; administrador global y avisos al gestor
+
+El usuario autorizó trabajar solo con QA local y elegir el dealer real de GHL después. Aclaró que **el administrador global tiene la potestad y ejecuta las operaciones de migración; el gestor consulta su dealer y recibe avisos**. Se aplica esa separación tanto en frontend como en API. El asesor no tiene acceso. La misma regla queda establecida para la importación posterior APX-G02.
+
+Se implementaron doce orígenes de inventario, archivo QA validado e inmutable, integridad, descarga, repetición sin duplicados y ensayo de restauración en almacenamiento aislado con mapa de IDs. La demostración permanente conserva 13 registros sintéticos y dos avisos internos del gestor: respaldo preparado y ensayo aislado verificado. No se importan registros al CRM operativo ni se ejecutan exportaciones, mensajes o migraciones reales de GHL. El contenido de mensajes permanece literal. [Alcance, archivos por repositorio y capturas Chrome](avance-apx-g01-qa-local-2026-12-28.md).
+
+QA siempre con **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test** y el administrador global existente para sus funciones exclusivas. Se conservan contraseñas, membresía única, sesiones anteriores y casos visibles APX-07/APX-08/APX-W01/APX-Q01. Las huellas operativas antes/después coinciden; la auditoría verifica dos tareas abiertas, agente apagado, workflow v1 sin publicar, 38 mensajes, dos oportunidades y tres citas de APX-W01. Solo se elimina el archivo temporal creado para probar alteración de integridad y sus avisos exactos.
+
+Cierre: frontend **185/185**, contrato backend **4/4**, Chrome real APX-G01 **3/3** y regresiones Chrome APX-W01/Reportes-Meta **2/2**. Lint código 0 con 81 advertencias existentes. Backend/frontend reconstruidos y recreados después de los cambios de código; seis servicios saludables. Un respaldo permanente, un ensayo y dos avisos del gestor, cero del asesor; runtime sin contexto de dealer no ve filas. Se conservan 37 capturas locales y dos JSON de evidencia. Un aviso registrado no acredita su lectura.
+
+APX-G01 finalizada en su alcance **QA local**; inventario/exportación real, importación APX-G02 y producción pendientes. Diez archivos backend, quince de app/configuración/pruebas/preparación frontend y cuatro documentos frontend en el inventario. **Sin staging, commit ni push**. Bases conservadas: backend `e9c4f4adbe346767ab6c7a0e6e2b9b95ed928adf`, frontend `4e5402bd7f6ac9617423bdfdf0a8fc450ad6b051`. Capturas, JSON, descargas y temporales permanecen exclusivamente en local.
+
+## APX-G01 · Conventional Commits locales autorizados
+
+Después del cierre y revisión en navegador, el usuario autorizó crear commits con Conventional Commits. Se revisan y preparan solo los diez archivos de backend y diecinueve de frontend del inventario APX-G01, incluidos cuatro documentos. No se incorporan capturas, evidencia JSON, descargas, credenciales, `.env*`, temporales, cambios ajenos ni PDF eliminados preexistentes.
+
+Backend creado: `9a8589635dc0261733ff4945a194f52e270f1c9a` — `feat(migration): add admin-controlled QA backups and manager notices`. Frontend se prepara con `feat(apex): add APX-G01 QA backup workspace`, incluida esta bitácora; el SHA definitivo se confirma al terminar. Se conservan **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test**, sus casos visibles y el administrador global existente. **Esta autorización es para commits locales: no se ejecuta push ni despliegue.**
+
+Antes de cerrar frontend, el usuario señaló la diferencia de espacio entre Ficha y las demás pestañas. Se unifica el ancho del panel para Ficha, Resultados, Meta y Respaldo GHL en el mismo `DealerDetails.tsx` ya incluido. Frontend reconstruido/recreado; pruebas dirigidas **4/4** y Chrome real **1/1**, con 16 mediciones ES/EN de escritorio/móvil, posición y ancho iguales, sin desbordamiento y sin cambios en la huella QA. Se añaden 16 capturas locales y un JSON de mediciones, todos excluidos del commit. El inventario sigue en diez archivos backend y diecinueve frontend. [Capturas y mediciones](avance-apx-g01-qa-local-2026-12-28.md).

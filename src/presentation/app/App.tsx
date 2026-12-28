@@ -61,7 +61,7 @@ function defaultConfigurationSectionFor(user: AuthUser): ConfigurationSection {
 }
 
 function configurationSectionFor(user: AuthUser): ConfigurationSection {
-  const allowed: ConfigurationSection[] = user.accountType === 'admin' ? ['meta', 'dealers'] : ['profile', 'preferences', 'policies', 'meta', 'tokens']
+  const allowed: ConfigurationSection[] = user.accountType === 'admin' ? ['meta', 'dealers'] : ['profile', 'preferences', 'policies', 'meta', 'tokens', 'ghl-backups']
   try {
     const saved = window.sessionStorage.getItem(`${CONFIGURATION_SECTION_KEY}${user.id}`)
     if (saved && allowed.includes(saved as ConfigurationSection)) return saved as ConfigurationSection
@@ -149,7 +149,7 @@ function AppContent() {
   }, [authUser, active])
   useEffect(() => {
     if (!authUser) return
-    const allowed: ConfigurationSection[] = authUser.accountType === 'admin' ? ['meta', 'dealers'] : ['profile', 'preferences', 'policies', 'meta', 'tokens']
+    const allowed: ConfigurationSection[] = authUser.accountType === 'admin' ? ['meta', 'dealers'] : ['profile', 'preferences', 'policies', 'meta', 'tokens', 'ghl-backups']
     if (!allowed.includes(configurationSection)) { setConfigurationSection(defaultConfigurationSectionFor(authUser)); return }
     try { window.sessionStorage.setItem(`${CONFIGURATION_SECTION_KEY}${authUser.id}`, configurationSection) } catch { /* Configuration navigation still works without browser storage. */ }
   }, [authUser, configurationSection])
@@ -293,7 +293,7 @@ function AppContent() {
                   : active === 'SofIA' ? <ConversationAgentsView language={language} search={search} onOpenManagement={openManagement} onOpenInbox={() => navigate('Bandeja')} />
                     : active === 'Reportes' ? <ReportsView />
                       : active === 'Meta' ? <MetaView onOpenConversation={openConversation} />
-                      : active === 'Configuración' ? <DealerSettingsView onOpenManagement={openManagement} language={language} onLanguageChange={changeLanguage} section={['preferences', 'meta', 'policies', 'tokens'].includes(configurationSection) ? configurationSection as 'preferences' | 'meta' | 'policies' | 'tokens' : 'profile'} />
+                      : active === 'Configuración' ? <DealerSettingsView onOpenManagement={openManagement} language={language} onLanguageChange={changeLanguage} section={['preferences', 'meta', 'policies', 'tokens', 'ghl-backups'].includes(configurationSection) ? configurationSection as 'preferences' | 'meta' | 'policies' | 'tokens' | 'ghl-backups' : 'profile'} />
                         : <section className="module-preview"><span className="preview-icon"><Icon name={nav.find((item) => item.name === active)?.icon ?? 'home'} size={21} /></span><p className="eyebrow">HGS CRM · PRIMERA ENTREGA</p><h1>{sectionTitles[active]}</h1><p>Esta sección se construirá por etapas, según los requerimientos de cada flujo y su contrato con el backend.</p><button className="secondary" onClick={() => navigate('Inicio')}>Volver al inicio</button></section>}
     {isAdmin && creatingDealer && <AdminDealerManager onClose={() => setCreatingDealer(false)} onCreate={(input: CreateDealerInput) => appServices.dealers.createWithInvitation.execute(input)} onCreated={({ dealer }) => { setDealers((items) => [dealer, ...items]); retryAdminLoad() }} />}
     {isAdmin && selectedDealer && <DealerDetails dealer={selectedDealer} onClose={() => setSelectedDealer(null)} onInviteMember={(displayName, email) => appServices.dealers.inviteMember.execute({ dealerId: selectedDealer.id, displayName, email })} onInvited={() => { setSelectedDealer((dealer) => dealer ? { ...dealer, pendingInvitations: dealer.pendingInvitations + 1 } : dealer); retryAdminLoad() }} onRename={async (name) => { await appServices.dealers.rename.execute(selectedDealer.id, name); const updated = { ...selectedDealer, name, initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD' }; setDealers((items) => items.map((dealer) => dealer.id === updated.id ? updated : dealer)); setSelectedDealer(updated) }} onDelete={async (dealerId) => { await appServices.dealers.delete.execute(dealerId); setDealers((items) => items.filter((dealer) => dealer.id !== dealerId)); setSelectedDealer(null) }} />}

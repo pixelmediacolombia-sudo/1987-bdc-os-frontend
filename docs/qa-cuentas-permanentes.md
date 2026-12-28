@@ -19,6 +19,8 @@ Acceso local: `http://localhost:4173`. Ambas cuentas pertenecen únicamente a **
 6. Para probar aislamiento, un dealer ajeno temporal no debe recibir membresías de estas cuentas. No borrar el volumen PostgreSQL ni reinicializar la base para limpiar pruebas.
 7. Adaptar cualquier prueba heredada que cree identidades alternativas antes de volver a utilizarla para QA real. Los objetos simulados de pruebas unitarias no son cuentas de acceso ni credenciales que deban entregarse al usuario.
 8. El idioma elegido solo cambia la interfaz: conservar literalmente mensajes entrantes, salientes, vistas previas y borradores del asesor. No traducirlos ni guardar cambios en su contenido al alternar ES/EN.
+9. Publicar en GitHub solo archivos de la propia app y actualizaciones `.md`. No subir capturas, JSON de evidencia QA ni carpetas temporales. Conservar esos archivos en local; no volver a solicitar su publicación como parte de las entregas. Esta exclusión no afecta a los archivos JSON de configuración que pertenezcan a la app.
+10. La potestad de preparar o ejecutar migraciones corresponde exclusivamente al **administrador global existente**. El gestor solo consulta el estado de su único dealer y recibe avisos persistentes de las operaciones. El asesor no obtiene acceso a las herramientas de migración. En APX-G01 solo se autoriza QA local: las notificaciones distinguen preparación/ensayo QA de una migración real.
 
 Los informes históricos conservan la evidencia de lo que se ejecutó en su fecha; no deben presentarse sus cuentas antiguas como instrucciones vigentes. Esta regla prevalece para las nuevas pruebas y documentación.
 
