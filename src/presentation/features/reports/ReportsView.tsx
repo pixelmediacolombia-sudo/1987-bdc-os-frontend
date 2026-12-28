@@ -3,6 +3,7 @@ import type { ContactReport } from '../../../domain/reports/contact-report'
 import type { ContactDealer } from '../../../domain/contact/contact'
 import { appServices } from '../../../core/container'
 import CohortReportPanel from './CohortReportPanel'
+import { reportTimestamp } from './report-timestamp'
 import './reports.css'
 
 function localDate(date: Date): string {
@@ -41,45 +42,54 @@ export default function ReportsView() {
   const [to, setTo] = useState(initialRange.to)
   const [channel, setChannel] = useState('')
   const [assignedUserId, setAssignedUserId] = useState('')
-  const [report, setReport] = useState<ContactReport | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [dealersLoading, setDealersLoading] = useState(true)
+  const [dealersError, setDealersError] = useState('')
+  const [dealersRetry, setDealersRetry] = useState(0)
+  const [result, setResult] = useState<{ key: string; report: ContactReport | null; error: string; loading: boolean } | null>(null)
   const [retryCount, setRetryCount] = useState(0)
+  const requestKey = JSON.stringify([dealerId, from, to, channel, assignedUserId, retryCount])
+  const rangeDays = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1
+  const invalidRange = !Number.isFinite(rangeDays) || rangeDays < 1 || rangeDays > 366
+  const canQuery = Boolean(dealerId && !invalidRange && !dealersLoading && !dealersError)
+  const current = result?.key === requestKey ? result : null
+  const report = canQuery ? current?.report ?? null : null
+  const loading = dealersLoading || (canQuery && (!current || current.loading))
+  const error = canQuery ? current?.error ?? '' : ''
 
   useEffect(() => {
     let mounted = true
+    setDealersLoading(true)
+    setDealersError('')
     appServices.reports.listContactDealers().then((result) => {
       if (!mounted) return
       setDealers(result)
       setDealerId(result[0]?.id ?? '')
     }).catch((cause: unknown) => {
-      if (mounted) setError(cause instanceof Error ? cause.message : 'No pudimos cargar tus dealers.')
-    })
+      if (mounted) setDealersError(cause instanceof Error ? cause.message : 'No pudimos cargar tus dealers.')
+    }).finally(() => { if (mounted) setDealersLoading(false) })
     return () => { mounted = false }
-  }, [])
+  }, [dealersRetry])
 
   useEffect(() => {
-    if (!dealerId || !from || !to) { setLoading(false); setReport(null); return }
+    if (!canQuery) return
     let mounted = true
-    setLoading(true)
-    setError('')
+    setResult({ key: requestKey, report: null, error: '', loading: true })
     appServices.reports.contacts({ dealerId, from, to, channel, assignedUserId }).then((result) => {
-      if (mounted) setReport(result)
+      if (mounted) setResult({ key: requestKey, report: result, error: '', loading: false })
     }).catch((cause: unknown) => {
-      if (mounted) { setReport(null); setError(cause instanceof Error ? cause.message : 'No pudimos cargar los reportes.') }
-    }).finally(() => { if (mounted) setLoading(false) })
+      if (mounted) setResult({ key: requestKey, report: null, error: cause instanceof Error ? cause.message : 'No pudimos cargar los reportes.', loading: false })
+    })
     return () => { mounted = false }
-  }, [dealerId, from, to, channel, assignedUserId, retryCount])
+  }, [dealerId, from, to, channel, assignedUserId, requestKey, canQuery])
 
   const maxDaily = Math.max(1, ...(report?.daily.map((day) => day.contacts) ?? []))
   const delta = report ? report.summary.newContacts - report.summary.previousPeriodContacts : 0
   const deltaLabel = delta === 0 ? 'Sin cambio frente al período anterior' : `${delta > 0 ? '+' : '−'}${number(Math.abs(delta))} frente al período anterior`
-  const invalidRange = from > to
 
   return <main className="reports-view">
     <header className="reports-heading">
-      <div><p className="eyebrow">ANÁLISIS DEL DEALER</p><h1>Reportes</h1><p>Revisa la captación y el seguimiento de tus contactos.</p></div>
-      <span className="reports-timezone">Zona horaria: {report?.period.timeZone ?? 'del dealer'}</span>
+      <div><p className="eyebrow">ANÁLISIS DEL DEALER</p><h1>Resultados</h1><p>Del mensaje a la cita, con origen comprobable.</p></div>
+      <button className="secondary" disabled={!canQuery || loading} onClick={() => setRetryCount(value => value + 1)}>Actualizar resultados</button>
     </header>
 
     <section className={`reports-filters${dealers.length <= 1 ? ' reports-filters--single-dealer' : ''}`} aria-label="Filtros del reporte">
@@ -96,17 +106,24 @@ export default function ReportsView() {
       </select></label>
     </section>
 
-    {invalidRange && <p className="reports-error" role="alert">La fecha inicial debe ser anterior a la fecha final.</p>}
+    {invalidRange && <p className="reports-error" role="alert">Selecciona un período de 1 a 366 días, con la fecha inicial anterior o igual a la final.</p>}
+    {dealersError && <div className="reports-error" role="alert"><span>{dealersError}</span><button className="secondary" onClick={() => setDealersRetry(value => value + 1)}>Reintentar dealers</button></div>}
     {error && <div className="reports-error" role="alert"><span>{error}</span><button className="secondary" onClick={() => setRetryCount((value) => value + 1)}>Reintentar</button></div>}
-    {!error && !dealers.length && !loading && <div className="reports-empty"><h2>No hay dealers disponibles</h2><p>Tu usuario todavía no tiene acceso a un dealer para consultar.</p></div>}
+    {!dealersError && !dealers.length && !dealersLoading && <div className="reports-empty"><h2>No hay dealers disponibles</h2><p>Tu usuario todavía no tiene acceso a un dealer para consultar.</p></div>}
     {loading && <div className="reports-loading" aria-live="polite">Cargando datos del período…</div>}
-    {dealerId && !invalidRange && <CohortReportPanel filters={{ dealerId, from, to, channel, assignedUserId }} />}
+    {canQuery && <CohortReportPanel key={requestKey} filters={{ dealerId, from, to, channel, assignedUserId }} />}
     {!loading && !error && report && <>
+      <section className="reports-provenance" aria-label="Procedencia de contactos">
+        <strong>Captación de contactos</strong>
+        <span>Fuente: registros de contactos y conversaciones HGS CRM.</span>
+        <span>Consulta generada: {reportTimestamp(report.generatedAt, report.period.timeZone)} · {report.period.timeZone}</span>
+        <span>Base: {number(report.summary.newContacts)} contactos creados en el período y filtros elegidos. El estado de seguimiento es el actual; no es una instantánea histórica.</span>
+      </section>
       <section className="reports-summary" aria-label="Resumen de contactos">
         <article className="reports-hero"><span>Contactos nuevos</span><strong>{number(report.summary.newContacts)}</strong><small>{deltaLabel} · período anterior: {number(report.summary.previousPeriodContacts)}</small></article>
-        <article className="reports-stat"><span>Con conversación</span><strong>{number(report.summary.withConversation)}</strong><small>Contactos que ya iniciaron una conversación</small></article>
-        <article className="reports-stat"><span>Con dato de contacto</span><strong>{number(report.summary.reachable)}</strong><small>Con teléfono o correo registrado</small></article>
-        <article className="reports-stat"><span>Consentimiento otorgado</span><strong>{number(report.summary.consentGranted)}</strong><small>{number(report.summary.consentUnknown)} sin confirmar · {number(report.summary.consentDenied)} denegados</small></article>
+        <article className="reports-stat"><span>Con conversación</span><strong>{number(report.summary.withConversation)}</strong><small>De {number(report.summary.newContacts)} contactos del período</small></article>
+        <article className="reports-stat"><span>Con dato de contacto</span><strong>{number(report.summary.reachable)}</strong><small>De {number(report.summary.newContacts)} contactos, con teléfono o correo</small></article>
+        <article className="reports-stat"><span>Consentimiento otorgado</span><strong>{number(report.summary.consentGranted)}</strong><small>De {number(report.summary.newContacts)} contactos · {number(report.summary.consentUnknown)} sin confirmar · {number(report.summary.consentDenied)} denegados</small></article>
       </section>
 
       <section className="reports-grid">

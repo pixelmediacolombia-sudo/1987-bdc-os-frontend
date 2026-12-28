@@ -66,7 +66,7 @@ test('dealer sees real contacts, inbox, tasks and report filters, then updates a
   await expect(page.getByText(`QA seguimiento ${stamp}`)).toBeVisible()
 
   await page.getByRole('button', { name: 'Reportes', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Reportes' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resultados' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Resumen de contactos' }).getByText('1', { exact: true }).first()).toBeVisible()
   await page.getByLabel('Filtrar por canal').selectOption('instagram')
   await expect(page.getByRole('region', { name: 'Resumen de contactos' }).getByText('0', { exact: true }).first()).toBeVisible()

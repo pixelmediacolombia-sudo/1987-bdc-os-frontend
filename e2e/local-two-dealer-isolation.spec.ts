@@ -173,7 +173,7 @@ test('two real browser sessions show only their own CRM records', async ({ brows
       await expect(page.getByText(dealer.taskTitle)).toBeVisible()
       await expect(page.getByText(other.taskTitle)).toHaveCount(0)
       await page.getByRole('button', { name: 'Reportes', exact: true }).click()
-      await expect(page.getByRole('heading', { name: 'Reportes' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Resultados' })).toBeVisible()
       await expect(page.getByRole('region', { name: 'Resumen de contactos' }).getByText('1', { exact: true }).first()).toBeVisible()
     } finally { await context.close() }
   }

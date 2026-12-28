@@ -1,4 +1,5 @@
 export type ContactReport = {
+  generatedAt?: string
   period: { from: string; to: string; timeZone: string; previousFrom: string; previousTo: string }
   filters: { dealerId: string; channel: string; assignedUserId: string }
   summary: {
