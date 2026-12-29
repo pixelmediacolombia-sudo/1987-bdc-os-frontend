@@ -13,10 +13,26 @@ const conversationId = randomUUID()
 let seeded = false
 
 function psql(sql: string): string {
-  return execFileSync('docker', [
-    ...composeArgs, 'exec', '-T', 'postgres', 'psql', '-U', 'bdc_local', '-d', postgresDb,
-    '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql,
-  ], { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  return execFileSync(
+    'docker',
+    [
+      ...composeArgs,
+      'exec',
+      '-T',
+      'postgres',
+      'psql',
+      '-U',
+      'bdc_local',
+      '-d',
+      postgresDb,
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-At',
+      '-c',
+      sql,
+    ],
+    { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+  )
 }
 
 test.beforeAll(() => {
@@ -26,27 +42,35 @@ test.beforeAll(() => {
     `INSERT INTO public.user_tenant_memberships (user_id,tenant_id,role) VALUES ('${userIds[index]}','${dealerId}','manager')`,
     `INSERT INTO public.app_sessions (user_id,token_hash,expires_at) VALUES ('${userIds[index]}','${hashes[index]}',now()+interval '30 minutes')`,
   ])
-  inserts.push(`INSERT INTO public.conversation_agents (id,tenant_id,name,instructions,model,knowledge_base,enabled,created_by_user_id,updated_by_user_id) VALUES ('${agentId}','${dealerIds[0]}','QA Guard ${stamp}','Responde con brevedad.','gpt-6-luna','',false,'${userIds[0]}','${userIds[0]}')`)
+  inserts.push(
+    `INSERT INTO public.conversation_agents (id,tenant_id,name,instructions,model,knowledge_base,enabled,created_by_user_id,updated_by_user_id) VALUES ('${agentId}','${dealerIds[0]}','QA Guard ${stamp}','Responde con brevedad.','gpt-6-luna','',false,'${userIds[0]}','${userIds[0]}')`,
+  )
   psql(`BEGIN; ${inserts.join('; ')}; COMMIT;`)
   seeded = true
 })
 
 test.afterAll(() => {
   if (!seeded) return
-  psql(`BEGIN; DELETE FROM public.app_sessions WHERE token_hash IN ('${hashes[0]}','${hashes[1]}'); DELETE FROM public.user_tenant_memberships WHERE tenant_id IN ('${dealerIds[0]}','${dealerIds[1]}'); DELETE FROM public.tenants WHERE dealer_id IN ('${dealerIds[0]}','${dealerIds[1]}'); DELETE FROM public.app_users WHERE id IN ('${userIds[0]}','${userIds[1]}'); COMMIT;`)
+  psql(
+    `BEGIN; DELETE FROM public.app_sessions WHERE token_hash IN ('${hashes[0]}','${hashes[1]}'); DELETE FROM public.user_tenant_memberships WHERE tenant_id IN ('${dealerIds[0]}','${dealerIds[1]}'); DELETE FROM public.tenants WHERE dealer_id IN ('${dealerIds[0]}','${dealerIds[1]}'); DELETE FROM public.app_users WHERE id IN ('${userIds[0]}','${userIds[1]}'); COMMIT;`,
+  )
 })
 
 test('Docker rejects unsafe draft requests before any provider call or message write', async () => {
-  const draft = (session: string, dealerId: string, confirmExternalProcessing: boolean) => fetch(`${backendUrl}/auth/conversation-agents/${agentId}/draft`, {
-    method: 'POST',
-    headers: { cookie: `bdc_os_session=${session}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ dealerId, conversationId, confirmExternalProcessing }),
-  })
+  const draft = (session: string, dealerId: string, confirmExternalProcessing: boolean) =>
+    fetch(`${backendUrl}/auth/conversation-agents/${agentId}/draft`, {
+      method: 'POST',
+      headers: { cookie: `bdc_os_session=${session}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ dealerId, conversationId, confirmExternalProcessing }),
+    })
   expect((await draft(sessions[0], dealerIds[0], false)).status).toBe(400)
   expect((await draft(sessions[1], dealerIds[0], true)).status).toBe(403)
   const disabledAgent = await draft(sessions[0], dealerIds[0], true)
   expect(disabledAgent.status).toBe(agentsEnabled ? 409 : 404)
-  if (!agentsEnabled) expect((await disabledAgent.json()).error).toBe('Esta función todavía no está habilitada.')
-  const messages = psql(`SELECT count(*) FROM public.messages WHERE tenant_id IN ('${dealerIds[0]}','${dealerIds[1]}')`)
+  if (!agentsEnabled)
+    expect((await disabledAgent.json()).error).toBe('Esta función todavía no está habilitada.')
+  const messages = psql(
+    `SELECT count(*) FROM public.messages WHERE tenant_id IN ('${dealerIds[0]}','${dealerIds[1]}')`,
+  )
   expect(messages.trim()).toBe('0')
 })

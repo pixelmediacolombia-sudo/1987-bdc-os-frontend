@@ -2,7 +2,9 @@ import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium } from '@playwright/test'
 
-const output = resolve('output/pdf/HGS-CRM-diagnostico-integrado-seguridad-rendimiento-2026-12-16.pdf')
+const output = resolve(
+  'output/pdf/HGS-CRM-diagnostico-integrado-seguridad-rendimiento-2026-12-16.pdf',
+)
 await mkdir(resolve('output/pdf'), { recursive: true })
 
 const html = `<!doctype html>
@@ -104,7 +106,10 @@ li { margin: 1.5mm 0; }
 
 const browser = await chromium.launch({ headless: true })
 try {
-  const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1 })
+  const page = await browser.newPage({
+    viewport: { width: 794, height: 1123 },
+    deviceScaleFactor: 1,
+  })
   await page.setContent(html, { waitUntil: 'load' })
   await page.pdf({ path: output, format: 'A4', printBackground: true, preferCSSPageSize: true })
   console.log(output)

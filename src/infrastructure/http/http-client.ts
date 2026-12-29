@@ -47,7 +47,11 @@ export class HttpClient {
   }
 
   async postBinary<T>(path: string, file: File): Promise<T> {
-    return this.send<T>(path, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-media-type': file.type }, body: file })
+    return this.send<T>(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream', 'x-media-type': file.type },
+      body: file,
+    })
   }
 
   async put<T>(path: string, body?: unknown): Promise<T> {
@@ -63,11 +67,19 @@ export class HttpClient {
   }
 
   private async send<T>(path: string, options: RequestOptions): Promise<T> {
-    const response = await this.request(`${this.basePath}${path}`, { ...options, credentials: 'include' })
-    const payload = await response.json().catch(() => ({})) as Record<string, unknown>
+    const response = await this.request(`${this.basePath}${path}`, {
+      ...options,
+      credentials: 'include',
+    })
+    const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>
     if (!response.ok) {
-      if (response.status === 401 && path !== '/auth/login' && path !== '/auth/logout') this.unauthorizedHandler?.()
-      throw new HttpError(typeof payload.error === 'string' ? payload.error : 'No pudimos conectar con HGS CRM.', response.status, payload)
+      if (response.status === 401 && path !== '/auth/login' && path !== '/auth/logout')
+        this.unauthorizedHandler?.()
+      throw new HttpError(
+        typeof payload.error === 'string' ? payload.error : 'No pudimos conectar con HGS CRM.',
+        response.status,
+        payload,
+      )
     }
     return payload as T
   }

@@ -5,18 +5,50 @@ import NotificationCenter from './NotificationCenter'
 import { appServices } from '../../core/container'
 
 const fetchMock = vi.fn()
-const response = (payload: unknown, status = 200) => ({ ok: status < 400, status, json: async () => payload })
+const response = (payload: unknown, status = 200) => ({
+  ok: status < 400,
+  status,
+  json: async () => payload,
+})
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.clearAllMocks() })
-const notice = (id: string) => ({ id, dealerId: 'dealer-1', dealerName: 'Dealer QA', title: `Aviso ${id}`, body: 'Texto original / English', createdAt: '2026-12-29T16:00:00Z', readAt: null })
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  vi.clearAllMocks()
+})
+const notice = (id: string) => ({
+  id,
+  dealerId: 'dealer-1',
+  dealerName: 'Dealer QA',
+  title: `Aviso ${id}`,
+  body: 'Texto original / English',
+  createdAt: '2026-12-29T16:00:00Z',
+  readAt: null,
+})
 
 describe('NotificationCenter', () => {
   it('marks a loaded dealer notification as read when the panel opens', async () => {
-    const notification = { id: 'notice-1', dealerId: 'dealer-1', dealerName: 'Dealer Uno', title: 'Lead necesita atención', body: 'Revisa la nueva consulta.', createdAt: '2026-11-30T16:00:00.000Z', readAt: null }
+    const notification = {
+      id: 'notice-1',
+      dealerId: 'dealer-1',
+      dealerName: 'Dealer Uno',
+      title: 'Lead necesita atención',
+      body: 'Revisa la nueva consulta.',
+      createdAt: '2026-11-30T16:00:00.000Z',
+      readAt: null,
+    }
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
-      if (url.endsWith('/auth/notifications')) return Promise.resolve(response({ notifications: [notification] }))
-      if (url.includes('/auth/notifications/notice-1/read?dealerId=dealer-1') && init?.method === 'PATCH') return Promise.resolve(response({ notification: { id: 'notice-1', readAt: '2026-11-30T16:01:00.000Z' } }))
+      if (url.endsWith('/auth/notifications'))
+        return Promise.resolve(response({ notifications: [notification] }))
+      if (
+        url.includes('/auth/notifications/notice-1/read?dealerId=dealer-1') &&
+        init?.method === 'PATCH'
+      )
+        return Promise.resolve(
+          response({ notification: { id: 'notice-1', readAt: '2026-11-30T16:01:00.000Z' } }),
+        )
       return Promise.resolve(response({}, 404))
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -24,12 +56,25 @@ describe('NotificationCenter', () => {
     const trigger = screen.getByRole('button', { name: /Notificaciones/ })
     fireEvent.click(trigger)
     expect(await screen.findByText('Lead necesita atención')).toBeTruthy()
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/backend/auth/notifications/notice-1/read?dealerId=dealer-1', expect.objectContaining({ method: 'PATCH', credentials: 'include' })))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Notificaciones' }).getAttribute('aria-label')).toBe('Notificaciones'))
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/backend/auth/notifications/notice-1/read?dealerId=dealer-1',
+        expect.objectContaining({ method: 'PATCH', credentials: 'include' }),
+      ),
+    )
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Notificaciones' }).getAttribute('aria-label'),
+      ).toBe('Notificaciones'),
+    )
   })
 
   it('clears the count for all loaded unread notices and skips already read items', async () => {
-    vi.spyOn(appServices.notifications, 'list').mockResolvedValue([notice('one'), notice('two'), { ...notice('old'), readAt: '2026-12-29T15:00:00Z' }])
+    vi.spyOn(appServices.notifications, 'list').mockResolvedValue([
+      notice('one'),
+      notice('two'),
+      { ...notice('old'), readAt: '2026-12-29T15:00:00Z' },
+    ])
     const read = vi.spyOn(appServices.notifications, 'markRead').mockResolvedValue(undefined)
     render(<NotificationCenter />)
     fireEvent.click(await screen.findByRole('button', { name: 'Notificaciones, 2 sin leer' }))
@@ -77,7 +122,9 @@ describe('NotificationCenter', () => {
 
   it('restores the count if persisting a read fails and supports an explicit retry', async () => {
     vi.spyOn(appServices.notifications, 'list').mockResolvedValue([notice('offline')])
-    const read = vi.spyOn(appServices.notifications, 'markRead').mockRejectedValue(new Error('Sin conexión QA'))
+    const read = vi
+      .spyOn(appServices.notifications, 'markRead')
+      .mockRejectedValue(new Error('Sin conexión QA'))
     render(<NotificationCenter />)
     fireEvent.click(await screen.findByRole('button', { name: 'Notificaciones, 1 sin leer' }))
     await screen.findByRole('alert')

@@ -24,12 +24,25 @@ export default function CreateWorkflowAiDialog({
     <AutomationDialogShell
       titleId="automation-ai-title"
       className="automation-ai-dialog"
-      onBackdropClick={() => { if (!busy) onCancel() }}
+      onBackdropClick={() => {
+        if (!busy) onCancel()
+      }}
     >
-      <button className="automation-dialog-close" aria-label="Cerrar" disabled={busy} onClick={onCancel}>×</button>
+      <button
+        className="automation-dialog-close"
+        aria-label="Cerrar"
+        disabled={busy}
+        onClick={onCancel}
+      >
+        ×
+      </button>
       <p className="eyebrow">ASISTENTE DE WORKFLOWS · LOCAL</p>
       <h2 id="automation-ai-title">Crear un borrador con IA</h2>
-      <p className="automation-ai-intro">Describe la automatización y revisa la propuesta antes de guardarla. Si la primera propuesta no valida, enviaremos también los problemas detectados para intentar corregirla una vez. No incluyas datos de clientes.</p>
+      <p className="automation-ai-intro">
+        Describe la automatización y revisa la propuesta antes de guardarla. Si la primera propuesta
+        no valida, enviaremos también los problemas detectados para intentar corregirla una vez. No
+        incluyas datos de clientes.
+      </p>
       <form onSubmit={onSubmit}>
         <label className="automation-field" htmlFor="automation-ai-prompt">
           Describe el flujo
@@ -45,15 +58,31 @@ export default function CreateWorkflowAiDialog({
           />
         </label>
         <label className="automation-ai-consent" htmlFor="automation-ai-consent">
-          <input id="automation-ai-consent" type="checkbox" checked={consent} onChange={(event) => onConsentChange(event.target.checked)} />
+          <input
+            id="automation-ai-consent"
+            type="checkbox"
+            checked={consent}
+            onChange={(event) => onConsentChange(event.target.checked)}
+          />
           <span className="automation-ai-consent-copy">
             <strong>Confirmo que quiero enviar este texto al proveedor de IA configurado.</strong>
-            <small>No se adjunta información del CRM. La propuesta no se guarda ni publica hasta que la revises.</small>
+            <small>
+              No se adjunta información del CRM. La propuesta no se guarda ni publica hasta que la
+              revises.
+            </small>
           </span>
         </label>
         <div className="automation-create-actions automation-ai-actions">
-          <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancelar</button>
-          <button type="submit" className="primary" disabled={busy || !consent || prompt.trim().length < 12}>{busy ? 'Generando…' : 'Generar propuesta'}</button>
+          <button type="button" className="secondary" disabled={busy} onClick={onCancel}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            className="primary"
+            disabled={busy || !consent || prompt.trim().length < 12}
+          >
+            {busy ? 'Generando…' : 'Generar propuesta'}
+          </button>
         </div>
       </form>
     </AutomationDialogShell>

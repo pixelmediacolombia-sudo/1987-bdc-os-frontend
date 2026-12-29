@@ -22,7 +22,11 @@ export default function AutomationDialogShell({
   }
 
   return (
-    <div className="automation-modal-backdrop" role="presentation" onMouseDown={handleBackdropMouseDown}>
+    <div
+      className="automation-modal-backdrop"
+      role="presentation"
+      onMouseDown={handleBackdropMouseDown}
+    >
       <section
         className={className ? `automation-create-dialog ${className}` : 'automation-create-dialog'}
         role={role}

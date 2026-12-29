@@ -4,17 +4,51 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdminUserDirectory } from './AdminUserDirectory'
 
 const response = (body: unknown) => ({ ok: true, status: 200, json: async () => body })
-const dealers = [{ id: 'dealer-1', name: 'Dealer Andino', users: 1, pendingInvitations: 1, status: 'Activo' as const, initials: 'DA' }]
+const dealers = [
+  {
+    id: 'dealer-1',
+    name: 'Dealer Andino',
+    users: 1,
+    pendingInvitations: 1,
+    status: 'Activo' as const,
+    initials: 'DA',
+  },
+]
 const entries = [
-  { record_type: 'user', id: 'user-1', display_name: 'Alex Rivera', email: 'alex@example.com', account_type: 'user', status: 'active', created_at: '2026-11-20T10:00:00.000Z', expires_at: null, dealers: [{ id: 'dealer-1', name: 'Dealer Andino' }] },
-  { record_type: 'invitation', id: 'invite-1', display_name: 'Sam Lee', email: 'sam@example.com', account_type: 'user', status: 'pending', created_at: '2026-11-21T10:00:00.000Z', expires_at: '2026-11-24T10:00:00.000Z', dealers: [{ id: 'dealer-1', name: 'Dealer Andino' }] },
+  {
+    record_type: 'user',
+    id: 'user-1',
+    display_name: 'Alex Rivera',
+    email: 'alex@example.com',
+    account_type: 'user',
+    status: 'active',
+    created_at: '2026-11-20T10:00:00.000Z',
+    expires_at: null,
+    dealers: [{ id: 'dealer-1', name: 'Dealer Andino' }],
+  },
+  {
+    record_type: 'invitation',
+    id: 'invite-1',
+    display_name: 'Sam Lee',
+    email: 'sam@example.com',
+    account_type: 'user',
+    status: 'pending',
+    created_at: '2026-11-21T10:00:00.000Z',
+    expires_at: '2026-11-24T10:00:00.000Z',
+    dealers: [{ id: 'dealer-1', name: 'Dealer Andino' }],
+  },
 ]
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('AdminUserDirectory', () => {
   it('renders accounts and pending invitations without exposing invitation tokens', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(response({ entries, total: 2, limit: 50, offset: 0 }))
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(response({ entries, total: 2, limit: 50, offset: 0 }))
     vi.stubGlobal('fetch', fetchMock)
     render(<AdminUserDirectory dealers={dealers} />)
 
@@ -28,7 +62,9 @@ describe('AdminUserDirectory', () => {
   })
 
   it('sends the search and selected dealer to the backend', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(response({ entries: [], total: 0, limit: 50, offset: 0 }))
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(response({ entries: [], total: 0, limit: 50, offset: 0 }))
     vi.stubGlobal('fetch', fetchMock)
     render(<AdminUserDirectory dealers={dealers} />)
     await screen.findByText('Todavía no hay usuarios registrados')

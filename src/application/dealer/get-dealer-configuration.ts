@@ -8,7 +8,9 @@ export interface DealerConfigurationRepository {
 export class GetDealerConfiguration {
   private readonly repository: DealerConfigurationRepository
 
-  constructor(repository: DealerConfigurationRepository) { this.repository = repository }
+  constructor(repository: DealerConfigurationRepository) {
+    this.repository = repository
+  }
 
   execute(dealerId: string): Promise<DealerConfiguration> {
     return this.repository.get(dealerId)

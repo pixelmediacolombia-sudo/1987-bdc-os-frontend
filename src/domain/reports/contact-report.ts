@@ -16,7 +16,20 @@ export type ContactReport = {
   sources: Array<{ source: 'manual' | 'meta'; contacts: number }>
   consent: Array<{ state: 'granted' | 'unknown' | 'denied'; contacts: number }>
   assignees: Array<{ id: string; name: string }>
-  recentContacts: Array<{ id: string; name: string; source: 'manual' | 'meta'; consentState: string; createdAt: string; channels: string[] }>
+  recentContacts: Array<{
+    id: string
+    name: string
+    source: 'manual' | 'meta'
+    consentState: string
+    createdAt: string
+    channels: string[]
+  }>
 }
 
-export type ContactReportFilters = { dealerId: string; from: string; to: string; channel?: string; assignedUserId?: string }
+export type ContactReportFilters = {
+  dealerId: string
+  from: string
+  to: string
+  channel?: string
+  assignedUserId?: string
+}

@@ -15,8 +15,14 @@ export type DealerProfile = {
   metaConnectionStatus: 'active' | 'simulated' | 'disabled'
 }
 
-export type DealerProfileUpdate = Omit<DealerProfile, 'dealerId' | 'metaOauthConfigured' | 'metaConnected' | 'metaConnectionStatus'>
-export type DealerPreferences = Pick<DealerProfile, 'dealerId' | 'timezone' | 'currency' | 'language'>
+export type DealerProfileUpdate = Omit<
+  DealerProfile,
+  'dealerId' | 'metaOauthConfigured' | 'metaConnected' | 'metaConnectionStatus'
+>
+export type DealerPreferences = Pick<
+  DealerProfile,
+  'dealerId' | 'timezone' | 'currency' | 'language'
+>
 
 export interface DealerProfileRepository {
   getPreferences(dealerId: string): Promise<DealerPreferences>

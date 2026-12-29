@@ -5,7 +5,12 @@ import { HttpDealerProfileRepository } from './http-dealer-profile-repository'
 describe('dealer regional preferences', () => {
   it('uses the member read-only route without requesting manager profile settings', async () => {
     const calls: string[] = []
-    const preferences = { dealerId: 'dealer-qa', language: 'en' as const, timezone: 'America/Bogota', currency: 'USD' }
+    const preferences = {
+      dealerId: 'dealer-qa',
+      language: 'en' as const,
+      timezone: 'America/Bogota',
+      currency: 'USD',
+    }
     const client = new HttpClient('/backend', async (input, options) => {
       calls.push(String(input))
       expect(options?.credentials).toBe('include')

@@ -25,13 +25,16 @@ export type DealerFilters = {
 export function dealerFromSnapshot(snapshot: DealerSnapshot): Dealer {
   const name = snapshot.name?.trim() || 'Dealer sin nombre'
   const backendStatus = snapshot.status.trim().toLocaleLowerCase('en')
-  const status: DealerStatus = backendStatus === 'disabled' || backendStatus === 'suspended' || backendStatus === 'inactive'
-    ? 'Inactivo'
-    : backendStatus === 'onboarding' || backendStatus === 'invited' || (snapshot.userCount === 0 && snapshot.pendingInvitationCount > 0)
-      ? 'Pendiente'
-      : backendStatus === 'active'
-        ? 'Activo'
-        : 'Inactivo'
+  const status: DealerStatus =
+    backendStatus === 'disabled' || backendStatus === 'suspended' || backendStatus === 'inactive'
+      ? 'Inactivo'
+      : backendStatus === 'onboarding' ||
+          backendStatus === 'invited' ||
+          (snapshot.userCount === 0 && snapshot.pendingInvitationCount > 0)
+        ? 'Pendiente'
+        : backendStatus === 'active'
+          ? 'Activo'
+          : 'Inactivo'
 
   return {
     id: snapshot.id,
@@ -39,7 +42,12 @@ export function dealerFromSnapshot(snapshot: DealerSnapshot): Dealer {
     users: Number(snapshot.userCount),
     pendingInvitations: Number(snapshot.pendingInvitationCount),
     status,
-    initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'BD',
+    initials:
+      name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join('') || 'BD',
   }
 }
 
@@ -47,7 +55,8 @@ export function filterDealers(dealers: Dealer[], filters: DealerFilters): Dealer
   const query = filters.query.trim().toLocaleLowerCase('es')
   return dealers.filter((dealer) => {
     const matchesStatus = filters.status === 'Todos' || dealer.status === filters.status
-    const matchesQuery = !query || `${dealer.name} ${dealer.id}`.toLocaleLowerCase('es').includes(query)
+    const matchesQuery =
+      !query || `${dealer.name} ${dealer.id}`.toLocaleLowerCase('es').includes(query)
     return matchesStatus && matchesQuery
   })
 }

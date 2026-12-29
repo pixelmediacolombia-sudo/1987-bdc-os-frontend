@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "bootstrap:admin": "node scripts/create-local-admin.mjs"
+    "bootstrap:admin": "node scripts/create-local-admin.mjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,css}\" \"scripts/**/*.{js,cjs,mjs}\" \"e2e/**/*.{ts,js,cjs,mjs}\" \"*.{ts,js,cjs,mjs,json,html}\" \"perf/**/*.{js,mjs,cjs}\" \"security/**/*.{js,mjs,cjs}\" \"docker/webhook-receiver/**/*.{js,mjs,cjs}\" --no-error-on-unmatched-pattern",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,css}\" \"scripts/**/*.{js,cjs,mjs}\" \"e2e/**/*.{ts,js,cjs,mjs}\" \"*.{ts,js,cjs,mjs,json,html}\" \"perf/**/*.{js,mjs,cjs}\" \"security/**/*.{js,mjs,cjs}\" \"docker/webhook-receiver/**/*.{js,mjs,cjs}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -27,6 +29,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "jsdom": "^31.0.1",
     "oxlint": "^1.90.0",
+    "prettier": "3.10.3",
     "typescript": "~7.0.2",
     "vite": "^8.3.6",
     "vitest": "^5.1.1"

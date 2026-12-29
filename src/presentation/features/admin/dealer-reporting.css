@@ -1,12 +1,44 @@
-.dealer-reporting-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-.dealer-reporting-tabs button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
-.dealer-reporting-tabs button[aria-selected=true], .dealer-reporting-tabs button:hover { background: var(--ink); color: #fff; }
+.dealer-reporting-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.dealer-reporting-tabs button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.dealer-reporting-tabs button[aria-selected='true'],
+.dealer-reporting-tabs button:hover {
+  background: var(--ink);
+  color: #fff;
+}
 /* Contain absolute screen-reader labels inside the native table scroller. */
-.admin-view .admin-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; }
-.app-shell .admin-dealer-drawer.admin-dealer-drawer--reporting { width: min(1180px, calc(100vw - 32px)); max-width: 100%; }
-.admin-dealer-drawer--reporting .reports-heading h1 { font-size: 32px !important; }
-.admin-dealer-drawer--reporting .reports-heading { flex-wrap: wrap; }
-.admin-dealer-drawer--reporting [role=tabpanel] { min-width: 0; }
+.admin-view .admin-table-wrap {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.app-shell .admin-dealer-drawer.admin-dealer-drawer--reporting {
+  width: min(1180px, calc(100vw - 32px));
+  max-width: 100%;
+}
+.admin-dealer-drawer--reporting .reports-heading h1 {
+  font-size: 32px !important;
+}
+.admin-dealer-drawer--reporting .reports-heading {
+  flex-wrap: wrap;
+}
+.admin-dealer-drawer--reporting [role='tabpanel'] {
+  min-width: 0;
+}
 .app-shell .admin-dealer-drawer .admin-member-invite .primary,
 .app-shell .admin-dealer-drawer .admin-meta-connect {
   width: fit-content;
@@ -45,6 +77,12 @@
   line-height: 1.4;
 }
 @media (max-width: 600px) {
-  .app-shell .admin-dealer-drawer.admin-dealer-drawer--reporting { width: 100%; padding: 20px 16px; }
-  .dealer-reporting-tabs button { flex: 1; padding-inline: 10px; }
+  .app-shell .admin-dealer-drawer.admin-dealer-drawer--reporting {
+    width: 100%;
+    padding: 20px 16px;
+  }
+  .dealer-reporting-tabs button {
+    flex: 1;
+    padding-inline: 10px;
+  }
 }

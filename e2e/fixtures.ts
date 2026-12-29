@@ -14,7 +14,8 @@ export const test = base.extend<{ page: Page }>({
     // admin endpoints exercised against Docker by the admin E2E specs.
     await page.route('**/backend/auth/**', (route) => {
       const url = new URL(route.request().url())
-      if (url.pathname.endsWith('/session') || url.pathname.includes('/admin/')) return route.continue()
+      if (url.pathname.endsWith('/session') || url.pathname.includes('/admin/'))
+        return route.continue()
       const body = url.pathname.endsWith('/automation/workflow-folders')
         ? { folders: [] }
         : url.pathname.endsWith('/automation/workflows')
@@ -22,7 +23,12 @@ export const test = base.extend<{ page: Page }>({
           : url.pathname.endsWith('/contacts/dealers')
             ? { dealers: [] }
             : url.pathname.endsWith('/contacts')
-              ? { contacts: [], total: 0, limit: Number(url.searchParams.get('limit') ?? 10), offset: Number(url.searchParams.get('offset') ?? 0) }
+              ? {
+                  contacts: [],
+                  total: 0,
+                  limit: Number(url.searchParams.get('limit') ?? 10),
+                  offset: Number(url.searchParams.get('offset') ?? 0),
+                }
               : url.pathname.endsWith('/opportunities')
                 ? { opportunities: [] }
                 : url.pathname.endsWith('/conversations')
@@ -31,35 +37,65 @@ export const test = base.extend<{ page: Page }>({
                     ? { notifications: [] }
                     : url.pathname.endsWith('/conversations/assignees')
                       ? { assignees: [] }
-                    : url.pathname.endsWith('/conversation-agents')
-                      ? { agents: [] }
-                      : url.pathname.endsWith('/dashboard')
-                        ? { metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineValueCents: '0' }, attention: [], activities: [] }
-                        : {}
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+                      : url.pathname.endsWith('/conversation-agents')
+                        ? { agents: [] }
+                        : url.pathname.endsWith('/dashboard')
+                          ? {
+                              metrics: {
+                                unreadConversations: 0,
+                                newContacts: 0,
+                                activeOpportunities: 0,
+                                pipelineValueCents: '0',
+                              },
+                              attention: [],
+                              activities: [],
+                            }
+                          : {}
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(body),
+      })
     })
     // Keep tests isolated from the developer's local auth session. Individual
     // specs register more specific routes for the API behavior they exercise.
-    await page.route('**/backend/auth/notifications**', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ notifications: [] }),
-    }))
-    await page.route('**/backend/auth/dashboard**', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ metrics: { unreadConversations: 0, newContacts: 0, activeOpportunities: 0, pipelineValueCents: '0' }, attention: [], activities: [] }),
-    }))
-    await page.route('**/backend/auth/conversation-agents**', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ agents: [] }),
-    }))
-    await page.route('**/backend/auth/automation/workflow-folders**', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ folders: [] }),
-    }))
+    await page.route('**/backend/auth/notifications**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ notifications: [] }),
+      }),
+    )
+    await page.route('**/backend/auth/dashboard**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          metrics: {
+            unreadConversations: 0,
+            newContacts: 0,
+            activeOpportunities: 0,
+            pipelineValueCents: '0',
+          },
+          attention: [],
+          activities: [],
+        }),
+      }),
+    )
+    await page.route('**/backend/auth/conversation-agents**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ agents: [] }),
+      }),
+    )
+    await page.route('**/backend/auth/automation/workflow-folders**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ folders: [] }),
+      }),
+    )
     await use(page)
   },
 })

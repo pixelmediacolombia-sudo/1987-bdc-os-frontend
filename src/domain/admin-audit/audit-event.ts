@@ -1,4 +1,5 @@
-export type AuditCategory = 'dealers' | 'users' | 'invitations' | 'settings' | 'security' | 'contacts'
+export type AuditCategory =
+  'dealers' | 'users' | 'invitations' | 'settings' | 'security' | 'contacts'
 
 export type AuditEvent = {
   id: string

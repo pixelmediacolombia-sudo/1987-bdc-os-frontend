@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-ssr/
+output/
+tmp/
+docs/
+coverage/
+playwright-report/
+test-results/
+.playwright-browsers/
+.agents/
+.codex/
+.git/
+.env*
+package-lock.json
+*.min.js
+*.min.css

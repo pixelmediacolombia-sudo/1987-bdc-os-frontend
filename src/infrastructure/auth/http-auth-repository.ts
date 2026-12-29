@@ -7,7 +7,9 @@ type LoginResponse = { user?: AuthUser }
 export class HttpAuthRepository implements AuthRepository {
   private readonly http: HttpClient
 
-  constructor(http: HttpClient) { this.http = http }
+  constructor(http: HttpClient) {
+    this.http = http
+  }
 
   async getCurrentSession(): Promise<AuthUser | null> {
     try {

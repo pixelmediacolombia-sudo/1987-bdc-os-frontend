@@ -9,10 +9,18 @@ type Props = {
   onSubmit: FormEventHandler<HTMLFormElement>
 }
 
-export default function CreateWorkflowDialog({ name, saving, onNameChange, onCancel, onSubmit }: Props) {
+export default function CreateWorkflowDialog({
+  name,
+  saving,
+  onNameChange,
+  onCancel,
+  onSubmit,
+}: Props) {
   return (
     <AutomationDialogShell titleId="automation-create-title" onBackdropClick={onCancel}>
-      <button className="automation-dialog-close" aria-label="Cerrar" onClick={onCancel}>×</button>
+      <button className="automation-dialog-close" aria-label="Cerrar" onClick={onCancel}>
+        ×
+      </button>
       <p className="eyebrow">NUEVO WORKFLOW</p>
       <h2 id="automation-create-title">Crea un borrador</h2>
       <p>Ponle un nombre y abre el canvas para conectar su primer trigger.</p>
@@ -28,8 +36,12 @@ export default function CreateWorkflowDialog({ name, saving, onNameChange, onCan
           placeholder="Ej. Seguimiento de mensajes entrantes"
         />
         <div>
-          <button type="button" className="secondary" onClick={onCancel}>Cancelar</button>
-          <button className="primary" disabled={saving || !name.trim()}>{saving ? 'Creando…' : 'Crear borrador'}</button>
+          <button type="button" className="secondary" onClick={onCancel}>
+            Cancelar
+          </button>
+          <button className="primary" disabled={saving || !name.trim()}>
+            {saving ? 'Creando…' : 'Crear borrador'}
+          </button>
         </div>
       </form>
     </AutomationDialogShell>

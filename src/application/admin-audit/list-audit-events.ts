@@ -3,7 +3,9 @@ import type { AuditFilters, AuditRepository } from '../../domain/admin-audit/aud
 export class ListAuditEvents {
   private readonly audit: AuditRepository
 
-  constructor(audit: AuditRepository) { this.audit = audit }
+  constructor(audit: AuditRepository) {
+    this.audit = audit
+  }
 
   execute(filters: AuditFilters) {
     return this.audit.list(filters)

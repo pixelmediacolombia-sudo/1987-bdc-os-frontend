@@ -1,4 +1,9 @@
-import type { AdminUserEntry, AdminUserFilters, AdminUserPage, AdminUserRepository } from '../../domain/admin-users/admin-user'
+import type {
+  AdminUserEntry,
+  AdminUserFilters,
+  AdminUserPage,
+  AdminUserRepository,
+} from '../../domain/admin-users/admin-user'
 import { HttpClient } from '../http/http-client'
 
 type AdminUserResponse = {
@@ -21,7 +26,9 @@ type AdminUserResponse = {
 export class HttpAdminUserRepository implements AdminUserRepository {
   private readonly http: HttpClient
 
-  constructor(http: HttpClient) { this.http = http }
+  constructor(http: HttpClient) {
+    this.http = http
+  }
 
   async list(filters: AdminUserFilters): Promise<AdminUserPage> {
     const query = new URLSearchParams()
@@ -32,7 +39,8 @@ export class HttpAdminUserRepository implements AdminUserRepository {
       accountType: filters.accountType === 'all' ? '' : filters.accountType,
       limit: String(filters.limit ?? 50),
       offset: String(filters.offset ?? 0),
-    })) if (value) query.set(key, value)
+    }))
+      if (value) query.set(key, value)
     const result = await this.http.get<AdminUserResponse>(`/auth/admin/users?${query.toString()}`)
     return {
       entries: result.entries.map((entry) => ({

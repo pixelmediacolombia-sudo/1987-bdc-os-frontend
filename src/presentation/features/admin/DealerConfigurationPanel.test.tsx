@@ -2,16 +2,58 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { DealerConfigurationPanel } from './DealerConfigurationPanel'
 
-const { execute, setMetaConnectionState } = vi.hoisted(() => ({ execute: vi.fn(), setMetaConnectionState: vi.fn() }))
-vi.mock('../../../core/container', () => ({ appServices: { configuration: { getDealer: { execute: (...args: unknown[]) => execute(...args) }, setMetaConnectionState: (...args: unknown[]) => setMetaConnectionState(...args) } } }))
+const { execute, setMetaConnectionState } = vi.hoisted(() => ({
+  execute: vi.fn(),
+  setMetaConnectionState: vi.fn(),
+}))
+vi.mock('../../../core/container', () => ({
+  appServices: {
+    configuration: {
+      getDealer: { execute: (...args: unknown[]) => execute(...args) },
+      setMetaConnectionState: (...args: unknown[]) => setMetaConnectionState(...args),
+    },
+  },
+}))
 
-const configuration = (oauthConfigured: boolean, connectionState: 'active' | 'simulated' | 'disabled' = 'disabled') => ({
+const configuration = (
+  oauthConfigured: boolean,
+  connectionState: 'active' | 'simulated' | 'disabled' = 'disabled',
+) => ({
   dealer: { id: 'dealer-1', name: 'Dealer Local', status: 'active', timezone: 'America/Bogota' },
   policy: { version: 'local-v1', financialPolicyKeys: [] },
-  flags: { sofiaEnabled: false, qualificationFlowEnabled: false, qualificationSignalEnabled: false, metaCapiEnabled: false, conversationAiShadowEnabled: false, conversationAiSendEnabled: false, facebookPageConfigured: false },
+  flags: {
+    sofiaEnabled: false,
+    qualificationFlowEnabled: false,
+    qualificationSignalEnabled: false,
+    metaCapiEnabled: false,
+    conversationAiShadowEnabled: false,
+    conversationAiSendEnabled: false,
+    facebookPageConfigured: false,
+  },
   integrations: {
-    metaCapi: { enabled: false, status: 'disabled' as const, credentialSource: 'none' as const, hasCredential: false, datasetId: null, eventName: 'LeadSubmitted', testEventCodeConfigured: false, lastEventStatus: null, lastEventAt: null },
-    metaMessaging: { oauthConfigured, simulatorEnabled: true, connectionState, status: 'not_connected' as const, pageId: null, instagramBusinessId: null, whatsappPhoneNumberId: null, grantedScopes: [], connectedAt: null, updatedAt: null },
+    metaCapi: {
+      enabled: false,
+      status: 'disabled' as const,
+      credentialSource: 'none' as const,
+      hasCredential: false,
+      datasetId: null,
+      eventName: 'LeadSubmitted',
+      testEventCodeConfigured: false,
+      lastEventStatus: null,
+      lastEventAt: null,
+    },
+    metaMessaging: {
+      oauthConfigured,
+      simulatorEnabled: true,
+      connectionState,
+      status: 'not_connected' as const,
+      pageId: null,
+      instagramBusinessId: null,
+      whatsappPhoneNumberId: null,
+      grantedScopes: [],
+      connectedAt: null,
+      updatedAt: null,
+    },
   },
 })
 
@@ -47,16 +89,24 @@ describe('DealerConfigurationPanel Meta connection', () => {
     execute.mockResolvedValue(configuration(false))
     render(<DealerConfigurationPanel dealerId="dealer-1" />)
 
-    expect(await screen.findByText('La conexión Meta quedó actualizada para este dealer.')).toBeTruthy()
+    expect(
+      await screen.findByText('La conexión Meta quedó actualizada para este dealer.'),
+    ).toBeTruthy()
     await waitFor(() => expect(window.location.search).toBe(''))
   })
 
   it('shows a safe, actionable message when Meta did not grant messaging permissions', async () => {
-    window.history.replaceState(null, '', '/?meta_connection=error&meta_error=permissions_missing&dealer_id=dealer-1')
+    window.history.replaceState(
+      null,
+      '',
+      '/?meta_connection=error&meta_error=permissions_missing&dealer_id=dealer-1',
+    )
     execute.mockResolvedValue(configuration(false))
     render(<DealerConfigurationPanel dealerId="dealer-1" />)
 
-    expect(await screen.findByText(/Meta no concedió permisos de mensajería compatibles/)).toBeTruthy()
+    expect(
+      await screen.findByText(/Meta no concedió permisos de mensajería compatibles/),
+    ).toBeTruthy()
     await waitFor(() => expect(window.location.search).toBe(''))
   })
 

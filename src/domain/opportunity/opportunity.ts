@@ -37,7 +37,13 @@ export type OpportunityInput = {
   nextActionAt?: string | null
 }
 
-export type OpportunityActivity = { id: string; action: string; summary: string; actorName: string; createdAt: string }
+export type OpportunityActivity = {
+  id: string
+  action: string
+  summary: string
+  actorName: string
+  createdAt: string
+}
 
 export type HomeDashboardData = {
   metrics: {
@@ -77,4 +83,11 @@ export type HomeDashboardData = {
   }>
 }
 
-export type OpportunityUpdate = { stage?: OpportunityStage; assignedUserId?: string | null; nextAction?: string | null; nextActionAt?: string | null; notes?: string | null; archived?: boolean }
+export type OpportunityUpdate = {
+  stage?: OpportunityStage
+  assignedUserId?: string | null
+  nextAction?: string | null
+  nextActionAt?: string | null
+  notes?: string | null
+  archived?: boolean
+}

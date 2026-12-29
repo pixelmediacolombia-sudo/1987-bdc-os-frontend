@@ -59,8 +59,22 @@ export type InventoryDemandInput = {
   optionVins: string[]
 }
 export type InventoryDemandResponse = {
-  summary: Array<{ model: string; uniqueContacts: number; noMatch: number; withAlternative: number; soldAtSearch: number }>
-  items: Array<{ id: string; contactId: string; contactName: string; requestedModel: string;
-    outcome: 'no_match' | 'alternative_proposed'; soldAtSearch: boolean; lastSeenAt: string;
-    stockMatch: { vin: string; priceCents: number; currency: string } | null; canCreateTask: boolean }>
+  summary: Array<{
+    model: string
+    uniqueContacts: number
+    noMatch: number
+    withAlternative: number
+    soldAtSearch: number
+  }>
+  items: Array<{
+    id: string
+    contactId: string
+    contactName: string
+    requestedModel: string
+    outcome: 'no_match' | 'alternative_proposed'
+    soldAtSearch: boolean
+    lastSeenAt: string
+    stockMatch: { vin: string; priceCents: number; currency: string } | null
+    canCreateTask: boolean
+  }>
 }

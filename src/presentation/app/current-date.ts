@@ -1,4 +1,5 @@
 import { uiLocale } from '../i18n/ui-locale'
+
 const BDC_TIME_ZONE = 'America/Bogota'
 
 export function formatCurrentDate(date: Date = new Date()): string {
@@ -7,5 +8,7 @@ export function formatCurrentDate(date: Date = new Date()): string {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-  }).format(date).toLocaleUpperCase('es-CO')
+  })
+    .format(date)
+    .toLocaleUpperCase('es-CO')
 }

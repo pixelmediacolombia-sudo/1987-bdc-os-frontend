@@ -10,7 +10,11 @@ const hash = `scrypt$32768$8$1$${salt.toString('base64url')}$${derived.toString(
 const composeEscapedHash = hash.replaceAll('$', '$$')
 
 try {
-  writeFileSync('.env', `BDC_ADMIN_EMAIL=${email}\nBDC_ADMIN_NAME=${displayName}\nBDC_ADMIN_PASSWORD_HASH=${composeEscapedHash}\n`, { flag: 'wx', mode: 0o600 })
+  writeFileSync(
+    '.env',
+    `BDC_ADMIN_EMAIL=${email}\nBDC_ADMIN_NAME=${displayName}\nBDC_ADMIN_PASSWORD_HASH=${composeEscapedHash}\n`,
+    { flag: 'wx', mode: 0o600 },
+  )
 } catch (error) {
   if (error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST') {
     console.error('Ya existe .env; no lo sobrescribí. Conserva tu configuración local.')

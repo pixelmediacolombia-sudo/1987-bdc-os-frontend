@@ -1,17 +1,49 @@
 import type { CommercialSignal } from '../contact/contact'
 import type { CommercialSignalRoute } from '../dealer/commercial-signal-route'
 
-export type MetaSignalItem = Pick<CommercialSignal, 'id' | 'status' | 'reasonCode' | 'comparedAt' | 'emitter' | 'routeVersion' | 'providerAckId' | 'deliveryError'> & {
+export type MetaSignalItem = Pick<
+  CommercialSignal,
+  | 'id'
+  | 'status'
+  | 'reasonCode'
+  | 'comparedAt'
+  | 'emitter'
+  | 'routeVersion'
+  | 'providerAckId'
+  | 'deliveryError'
+> & {
   channel: string | null
   deliveredAt: string | null
   contact: { id: string; name: string }
   opportunity: { id: string; title: string; stage: string }
-  origin: { messageId: string; conversationId: string; receivedAt: string; adId: string | null; campaignId: string | null; provenance: string | null } | null
-  appointments: Array<{ id: string; title: string; startsAt: string; status: string; vehicleVin: string | null;
-    arrivalAt: string | null; arrivalSource: string | null; saleAt: string | null; saleSource: string | null; saleFolio: string | null }>
+  origin: {
+    messageId: string
+    conversationId: string
+    receivedAt: string
+    adId: string | null
+    campaignId: string | null
+    provenance: string | null
+  } | null
+  appointments: Array<{
+    id: string
+    title: string
+    startsAt: string
+    status: string
+    vehicleVin: string | null
+    arrivalAt: string | null
+    arrivalSource: string | null
+    saleAt: string | null
+    saleSource: string | null
+    saleFolio: string | null
+  }>
   appointmentsTruncated: boolean
 }
-export type MetaSignalFilters = { dealerId: string; channel?: string; status?: string; offset?: number }
+export type MetaSignalFilters = {
+  dealerId: string
+  channel?: string
+  status?: string
+  offset?: number
+}
 export type MetaSignalsReport = {
   generatedAt: string
   timeZone: string
@@ -21,5 +53,10 @@ export type MetaSignalsReport = {
   canViewRoutes: boolean
   routes: CommercialSignalRoute[]
   items: MetaSignalItem[]
-  evidence: { advertisedVehicle: 'not_recorded'; visits: 'pending_source'; sales: 'pending_dms'; adSpend: 'not_connected' }
+  evidence: {
+    advertisedVehicle: 'not_recorded'
+    visits: 'pending_source'
+    sales: 'pending_dms'
+    adSpend: 'not_connected'
+  }
 }

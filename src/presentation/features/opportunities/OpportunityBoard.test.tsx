@@ -5,7 +5,18 @@ import OpportunityBoard from './OpportunityBoard'
 afterEach(cleanup)
 
 it('uses native scrolling without navigation buttons and keeps card keyboard controls intact', () => {
-  render(<OpportunityBoard columns={5}><section className="opportunity-lane"><label>Etapa<select><option>Nuevo</option></select></label></section></OpportunityBoard>)
+  render(
+    <OpportunityBoard columns={5}>
+      <section className="opportunity-lane">
+        <label>
+          Etapa
+          <select>
+            <option>Nuevo</option>
+          </select>
+        </label>
+      </section>
+    </OpportunityBoard>,
+  )
   const region = screen.getByRole('region', { name: 'Tablero de oportunidades por etapa' })
   const scrollBy = vi.fn()
   region.scrollBy = scrollBy

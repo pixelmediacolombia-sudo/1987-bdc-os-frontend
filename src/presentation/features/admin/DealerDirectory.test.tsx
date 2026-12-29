@@ -5,14 +5,30 @@ import type { Dealer } from '../../../domain/dealer/dealer'
 import { DealerDirectory } from './DealerDirectory'
 
 const dealers: Dealer[] = Array.from({ length: 9 }, (_, index) => ({
-  id: `dealer-${index + 1}`, name: `Dealer ${index + 1}`, status: 'Activo', users: 1, pendingInvitations: 0, initials: 'DE',
+  id: `dealer-${index + 1}`,
+  name: `Dealer ${index + 1}`,
+  status: 'Activo',
+  users: 1,
+  pendingInvitations: 0,
+  initials: 'DE',
 }))
 
 describe('DealerDirectory', () => {
   it('shows four dealers per page and keeps the selected dealer available', () => {
     const onSelectDealer = vi.fn()
-    render(<DealerDirectory dealers={dealers} total={dealers.length} loading={false} error="" onRetry={vi.fn()}
-      status="Todos" onStatusChange={vi.fn()} onCreateDealer={vi.fn()} onSelectDealer={onSelectDealer} />)
+    render(
+      <DealerDirectory
+        dealers={dealers}
+        total={dealers.length}
+        loading={false}
+        error=""
+        onRetry={vi.fn()}
+        status="Todos"
+        onStatusChange={vi.fn()}
+        onCreateDealer={vi.fn()}
+        onSelectDealer={onSelectDealer}
+      />,
+    )
 
     const pagination = screen.getByRole('navigation', { name: 'Páginas de dealers' })
     expect(screen.getAllByRole('button', { name: /^Ver dealer/ })).toHaveLength(4)
@@ -25,6 +41,8 @@ describe('DealerDirectory', () => {
     fireEvent.click(within(pagination).getByRole('button', { name: 'Siguiente' }))
     expect(screen.getAllByRole('button', { name: /^Ver dealer/ })).toHaveLength(1)
     expect(within(pagination).getByText('Mostrando 9–9 de 9 dealers')).toBeTruthy()
-    expect(within(pagination).getByRole('button', { name: 'Siguiente' }).hasAttribute('disabled')).toBe(true)
+    expect(
+      within(pagination).getByRole('button', { name: 'Siguiente' }).hasAttribute('disabled'),
+    ).toBe(true)
   })
 })

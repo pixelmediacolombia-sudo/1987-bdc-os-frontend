@@ -1,4 +1,12 @@
-import { dealerFromSnapshot, type CreateDealerInput, type CreatedDealer, type Dealer, type DealerInvitation, type DealerRepository, type InviteDealerMemberInput } from '../../domain/dealer/dealer'
+import {
+  dealerFromSnapshot,
+  type CreateDealerInput,
+  type CreatedDealer,
+  type Dealer,
+  type DealerInvitation,
+  type DealerRepository,
+  type InviteDealerMemberInput,
+} from '../../domain/dealer/dealer'
 import { HttpClient } from '../http/http-client'
 
 type DealerResponse = {
@@ -12,11 +20,26 @@ type DealerResponse = {
 type ListDealersResponse = { dealers: DealerResponse[] }
 type CreateDealerResponse = {
   dealer: Pick<DealerResponse, 'id' | 'name' | 'status'>
-  invitation: { email: string; url?: string; delivery?: 'sent' | 'manual' | 'failed'; expiresInHours: number }
+  invitation: {
+    email: string
+    url?: string
+    delivery?: 'sent' | 'manual' | 'failed'
+    expiresInHours: number
+  }
 }
-type InvitationResponse = { invitation: { email: string; url?: string; delivery?: 'sent' | 'manual' | 'failed'; expiresInHours: number } }
+type InvitationResponse = {
+  invitation: {
+    email: string
+    url?: string
+    delivery?: 'sent' | 'manual' | 'failed'
+    expiresInHours: number
+  }
+}
 
-function mapInvitation(invitation: InvitationResponse['invitation'], fallbackEmail: string): DealerInvitation {
+function mapInvitation(
+  invitation: InvitationResponse['invitation'],
+  fallbackEmail: string,
+): DealerInvitation {
   return {
     email: invitation.email ?? fallbackEmail,
     url: invitation.url,
@@ -38,7 +61,9 @@ function fromApi(value: DealerResponse): Dealer {
 export class HttpDealerRepository implements DealerRepository {
   private readonly http: HttpClient
 
-  constructor(http: HttpClient) { this.http = http }
+  constructor(http: HttpClient) {
+    this.http = http
+  }
 
   async list(): Promise<Dealer[]> {
     const result = await this.http.get<ListDealersResponse>('/auth/admin/dealers')
@@ -54,20 +79,26 @@ export class HttpDealerRepository implements DealerRepository {
   }
 
   async inviteMember(input: InviteDealerMemberInput): Promise<DealerInvitation> {
-    const result = await this.http.post<InvitationResponse>(`/auth/admin/dealers/${encodeURIComponent(input.dealerId)}/invitations`, {
-      displayName: input.displayName,
-      email: input.email,
-      role: 'manager',
-    })
+    const result = await this.http.post<InvitationResponse>(
+      `/auth/admin/dealers/${encodeURIComponent(input.dealerId)}/invitations`,
+      {
+        displayName: input.displayName,
+        email: input.email,
+        role: 'manager',
+      },
+    )
     return mapInvitation(result.invitation, input.email)
   }
 
   async inviteAdvisor(input: InviteDealerMemberInput): Promise<DealerInvitation> {
-    const result = await this.http.post<InvitationResponse>(`/auth/dealer/${encodeURIComponent(input.dealerId)}/advisors/invitations`, {
-      displayName: input.displayName,
-      email: input.email,
-      role: 'advisor',
-    })
+    const result = await this.http.post<InvitationResponse>(
+      `/auth/dealer/${encodeURIComponent(input.dealerId)}/advisors/invitations`,
+      {
+        displayName: input.displayName,
+        email: input.email,
+        role: 'advisor',
+      },
+    )
     return mapInvitation(result.invitation, input.email)
   }
 

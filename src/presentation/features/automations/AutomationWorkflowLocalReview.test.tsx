@@ -11,8 +11,18 @@ function workflowDefinition(channel: string): WorkflowDefinition {
     schemaVersion: 1,
     name: 'Mensaje por canal',
     nodes: [
-      { id: 'trigger', type: 'trigger.event', position: { x: 0, y: 0 }, config: { eventType: 'message.received' } },
-      { id: 'if', type: 'condition.if', position: { x: 300, y: 0 }, config: { field: 'message.channel', operator: 'equals', value: channel } },
+      {
+        id: 'trigger',
+        type: 'trigger.event',
+        position: { x: 0, y: 0 },
+        config: { eventType: 'message.received' },
+      },
+      {
+        id: 'if',
+        type: 'condition.if',
+        position: { x: 300, y: 0 },
+        config: { field: 'message.channel', operator: 'equals', value: channel },
+      },
       { id: 'true', type: 'flow.end', position: { x: 600, y: 0 }, config: { outcome: 'complete' } },
       { id: 'false', type: 'flow.end', position: { x: 600, y: 180 }, config: { outcome: 'stop' } },
     ],
@@ -27,7 +37,14 @@ function workflowDefinition(channel: string): WorkflowDefinition {
 describe('AutomationWorkflowLocalReview', () => {
   it('previews each synthetic step without calling the persisted QA run flow', async () => {
     const user = userEvent.setup()
-    render(<AutomationWorkflowLocalReview draft={workflowDefinition('messenger')} draftRevision={2} published={null} assignees={[]} />)
+    render(
+      <AutomationWorkflowLocalReview
+        draft={workflowDefinition('messenger')}
+        draftRevision={2}
+        published={null}
+        assignees={[]}
+      />,
+    )
 
     await user.click(screen.getByRole('button', { name: 'Simular borrador' }))
     expect(screen.getByText(/Simulación en memoria/)).toBeTruthy()
@@ -46,7 +63,18 @@ describe('AutomationWorkflowLocalReview', () => {
     const user = userEvent.setup()
     const publishedDefinition = workflowDefinition('instagram')
     const draftDefinition = workflowDefinition('messenger')
-    render(<AutomationWorkflowLocalReview draft={draftDefinition} draftRevision={3} published={{ revision: 2, definition: publishedDefinition, publishedAt: '2026-12-02T12:00:00.000Z' }} assignees={[]} />)
+    render(
+      <AutomationWorkflowLocalReview
+        draft={draftDefinition}
+        draftRevision={3}
+        published={{
+          revision: 2,
+          definition: publishedDefinition,
+          publishedAt: '2026-12-02T12:00:00.000Z',
+        }}
+        assignees={[]}
+      />,
+    )
 
     await user.click(screen.getByRole('button', { name: 'Comparar publicado' }))
     expect(screen.getByRole('heading', { name: 'Borrador y publicación' })).toBeTruthy()

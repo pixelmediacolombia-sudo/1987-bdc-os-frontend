@@ -47,7 +47,8 @@ describe('AdminSystemHealth', () => {
   })
 
   it('shows a retryable error when the endpoint fails', async () => {
-    mocks.getSystemHealth.mockRejectedValueOnce(new Error('Servicio no disponible.'))
+    mocks.getSystemHealth
+      .mockRejectedValueOnce(new Error('Servicio no disponible.'))
       .mockResolvedValueOnce(healthy)
     render(<AdminSystemHealth />)
 

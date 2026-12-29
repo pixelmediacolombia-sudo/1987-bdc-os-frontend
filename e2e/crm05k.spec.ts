@@ -7,23 +7,37 @@ const workflowId = '50000000-0000-4000-8000-000000000052'
 const proposalName = 'Seguimiento ramificado por origen'
 const prompt = 'Clasifica el origen de cada lead y asigna el seguimiento correspondiente'
 
-test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras guardar', async ({ page }, testInfo) => {
+test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras guardar', async ({
+  page,
+}, testInfo) => {
   let generatedRequest: Record<string, unknown> | null = null
   let savedDefinition: typeof complexAiWorkflowProposal | null = null
   let publishCalls = 0
   let testRunCalls = 0
 
   await page.setViewportSize({ width: 1600, height: 1000 })
-  await page.route('**/backend/auth/session', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ authenticated: true, user: { id: 'crm05k-e2e', email: 'qa@dealer.local', displayName: 'QA Dealer', accountType: 'user' } }),
-  }))
-  await page.route('**/backend/auth/contacts/dealers', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ dealers: [{ id: dealerId, name: 'Dealer CRM-05-K E2E' }] }),
-  }))
+  await page.route('**/backend/auth/session', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        authenticated: true,
+        user: {
+          id: 'crm05k-e2e',
+          email: 'qa@dealer.local',
+          displayName: 'QA Dealer',
+          accountType: 'user',
+        },
+      }),
+    }),
+  )
+  await page.route('**/backend/auth/contacts/dealers', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ dealers: [{ id: dealerId, name: 'Dealer CRM-05-K E2E' }] }),
+    }),
+  )
   await page.route('**/backend/auth/automation/workflows**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -31,23 +45,67 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
 
     if (request.method() === 'POST' && path.endsWith('/workflows/generate')) {
       generatedRequest = request.postDataJSON() as Record<string, unknown>
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ definition: complexAiWorkflowProposal }) })
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ definition: complexAiWorkflowProposal }),
+      })
     }
     if (request.method() === 'GET' && path.endsWith('/workflows')) {
-      const workflows = savedDefinition ? [{ id: workflowId, name: proposalName, draftRevision: 1, publishedRevision: null, updatedAt: '2026-12-07T12:00:00.000Z' }] : []
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ workflows }) })
+      const workflows = savedDefinition
+        ? [
+            {
+              id: workflowId,
+              name: proposalName,
+              draftRevision: 1,
+              publishedRevision: null,
+              updatedAt: '2026-12-07T12:00:00.000Z',
+            },
+          ]
+        : []
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ workflows }),
+      })
     }
     if (request.method() === 'POST' && path.endsWith('/workflows')) {
-      const body = request.postDataJSON() as { dealerId: string; name: string; definition: typeof complexAiWorkflowProposal }
+      const body = request.postDataJSON() as {
+        dealerId: string
+        name: string
+        definition: typeof complexAiWorkflowProposal
+      }
       expect(body.dealerId).toBe(dealerId)
       expect(body.name).toBe(proposalName)
       savedDefinition = body.definition
-      const workflow = { id: workflowId, name: proposalName, draft: { revision: 1, definition: savedDefinition, updatedAt: '2026-12-07T12:00:00.000Z' }, published: null }
-      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ workflow, validationIssues: [] }) })
+      const workflow = {
+        id: workflowId,
+        name: proposalName,
+        draft: { revision: 1, definition: savedDefinition, updatedAt: '2026-12-07T12:00:00.000Z' },
+        published: null,
+      }
+      return route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ workflow, validationIssues: [] }),
+      })
     }
-    if (request.method() === 'GET' && path.endsWith(`/workflows/${workflowId}`) && savedDefinition) {
-      const workflow = { id: workflowId, name: proposalName, draft: { revision: 1, definition: savedDefinition, updatedAt: '2026-12-07T12:00:00.000Z' }, published: null }
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ workflow, validationIssues: [] }) })
+    if (
+      request.method() === 'GET' &&
+      path.endsWith(`/workflows/${workflowId}`) &&
+      savedDefinition
+    ) {
+      const workflow = {
+        id: workflowId,
+        name: proposalName,
+        draft: { revision: 1, definition: savedDefinition, updatedAt: '2026-12-07T12:00:00.000Z' },
+        published: null,
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ workflow, validationIssues: [] }),
+      })
     }
     if (path.endsWith('/publish')) publishCalls += 1
     if (path.endsWith('/test-runs')) testRunCalls += 1
@@ -64,7 +122,9 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
   await generateButton.click()
 
   await expect(page.getByRole('heading', { name: 'Workflow generado correctamente' })).toBeVisible()
-  await expect(page.getByText(/“Seguimiento ramificado por origen” está listo para revisar/)).toBeVisible()
+  await expect(
+    page.getByText(/“Seguimiento ramificado por origen” está listo para revisar/),
+  ).toBeVisible()
   expect(generatedRequest).toEqual({ dealerId, prompt, confirmExternalProcessing: true })
   expect(savedDefinition).toBeNull()
   expect(publishCalls).toBe(0)
@@ -84,7 +144,9 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
   await page.getByRole('button', { name: 'Seleccionar Condición IF' }).click()
   const inspector = page.getByRole('complementary', { name: 'Configuración del nodo' })
   await inspector.getByRole('button', { name: '+ Añadir condición' }).click()
-  await inspector.getByRole('combobox', { name: 'Campo de la condición 2' }).selectOption('message.channel')
+  await inspector
+    .getByRole('combobox', { name: 'Campo de la condición 2' })
+    .selectOption('message.channel')
   await inspector.getByRole('textbox', { name: 'Valor de la condición 2' }).fill('messenger')
   await inspector.getByRole('combobox', { name: 'Combinar condiciones' }).selectOption('and')
   await page.getByRole('button', { name: 'Simular borrador' }).click()
@@ -96,7 +158,10 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
 
   await inspector.getByRole('combobox', { name: 'Combinar condiciones' }).selectOption('or')
   await page.getByRole('button', { name: 'Simular borrador' }).click()
-  await page.getByRole('dialog', { name: 'Simular borrador' }).getByRole('button', { name: 'Iniciar recorrido' }).click()
+  await page
+    .getByRole('dialog', { name: 'Simular borrador' })
+    .getByRole('button', { name: 'Iniciar recorrido' })
+    .click()
   const orSimulation = page.getByRole('dialog', { name: 'Simular borrador' })
   await orSimulation.getByRole('button', { name: 'Siguiente paso' }).click()
   await expect(orSimulation.getByText('Ruta · Verdadero')).toBeVisible()
@@ -104,13 +169,18 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
   await orSimulation.getByRole('button', { name: 'Cerrar simulación' }).click()
 
   mkdirSync('output/evidence', { recursive: true })
-  await page.screenshot({ path: 'output/evidence/crm-05-k-grafo-complejo-local-2026-12-07.png', fullPage: true })
+  await page.screenshot({
+    path: 'output/evidence/crm-05-k-grafo-complejo-local-2026-12-07.png',
+    fullPage: true,
+  })
 
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
   await expect(page.getByText('Borrador guardado')).toBeVisible()
   expect(savedDefinition?.nodes).toHaveLength(10)
   expect(savedDefinition?.edges).toHaveLength(9)
-  expect(savedDefinition?.nodes.find((node) => node.type === 'condition.if')?.config).toMatchObject({ combinator: 'or' })
+  expect(savedDefinition?.nodes.find((node) => node.type === 'condition.if')?.config).toMatchObject(
+    { combinator: 'or' },
+  )
   expect(publishCalls).toBe(0)
   expect(testRunCalls).toBe(0)
 
@@ -126,7 +196,9 @@ test('CRM-05-K muestra una propuesta IF/Switch validada y solo la persiste tras 
   await expect(page.locator('.automation-canvas-toolbar')).toContainText('Borrador sin publicar')
   await page.getByRole('button', { name: 'Seleccionar Condición IF' }).click()
   const reopenedInspector = page.getByRole('complementary', { name: 'Configuración del nodo' })
-  await expect(reopenedInspector.getByRole('combobox', { name: 'Combinar condiciones' })).toHaveValue('or')
+  await expect(
+    reopenedInspector.getByRole('combobox', { name: 'Combinar condiciones' }),
+  ).toHaveValue('or')
   expect(savedDefinition?.edges.map((edge) => edge.sourcePort)).toContain('true')
   expect(savedDefinition?.edges.map((edge) => edge.sourcePort)).toContain('false')
   expect(savedDefinition?.edges.map((edge) => edge.sourcePort)).toContain('default')

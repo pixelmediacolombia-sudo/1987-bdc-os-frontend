@@ -1,16 +1,79 @@
-.inbox-history-refresh { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 8px 14px; }
-.inbox-history-refresh p { margin: 0; color: #9b3434; }
-.inbox-attachments { padding: 0; margin: 8px 0; list-style: none; }
-.inbox-attachments a { display: inline-block; max-width: 100%; padding: 6px 0; color: #315a48; overflow-wrap: anywhere; text-decoration: underline; }
-.inbox-delivery.is-read, .inbox-delivery.is-delivered { color: #315a48; }
-.inbox-delivery.is-failed { color: #9b3434; }
-.inbox-attachment-composer { margin-top: 10px; padding-top: 10px; border-top: 1px solid #deded8; display: grid; gap: 7px; }
-.inbox-attachment-composer label { display: grid; gap: 6px; font-size: 12px; }
-.inbox-attachment-composer input { width: 100%; min-width: 0; font-size: 12px; }
-.inbox-attachment-composer small { line-height: 1.5; color: #666b63; }
-.inbox-attachment-selection { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.inbox-attachment-selection span { flex: 1 1 100%; overflow-wrap: anywhere; font-size: 12px; }
-.inbox-attachment-composer p { margin: 0; font-size: 12px; line-height: 1.5; }
-.inbox-attachment-composer [role=alert] { color: #9b3434; }
-.inbox-attachment-composer [role=status] { color: #315a48; }
-.inbox-media-storage { font-size: 11px; display: block; color: #666b63; }
+.inbox-history-refresh {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px;
+}
+.inbox-history-refresh p {
+  margin: 0;
+  color: #9b3434;
+}
+.inbox-attachments {
+  padding: 0;
+  margin: 8px 0;
+  list-style: none;
+}
+.inbox-attachments a {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 0;
+  color: #315a48;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+.inbox-delivery.is-read,
+.inbox-delivery.is-delivered {
+  color: #315a48;
+}
+.inbox-delivery.is-failed {
+  color: #9b3434;
+}
+.inbox-attachment-composer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #deded8;
+  display: grid;
+  gap: 7px;
+}
+.inbox-attachment-composer label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.inbox-attachment-composer input {
+  width: 100%;
+  min-width: 0;
+  font-size: 12px;
+}
+.inbox-attachment-composer small {
+  line-height: 1.5;
+  color: #666b63;
+}
+.inbox-attachment-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.inbox-attachment-selection span {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.inbox-attachment-composer p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.inbox-attachment-composer [role='alert'] {
+  color: #9b3434;
+}
+.inbox-attachment-composer [role='status'] {
+  color: #315a48;
+}
+.inbox-media-storage {
+  font-size: 11px;
+  display: block;
+  color: #666b63;
+}

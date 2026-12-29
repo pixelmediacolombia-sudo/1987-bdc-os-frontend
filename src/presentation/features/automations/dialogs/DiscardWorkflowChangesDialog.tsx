@@ -17,8 +17,12 @@ export default function DiscardWorkflowChangesDialog({ onKeepEditing, onDiscard 
       <h2 id="automation-discard-title">¿Estás seguro de que vas a volver?</h2>
       <p id="automation-discard-description">Se perderán los cambios sin guardar.</p>
       <div className="automation-discard-actions">
-        <button type="button" className="secondary" autoFocus onClick={onKeepEditing}>No</button>
-        <button type="button" className="primary automation-discard-confirm" onClick={onDiscard}>Sí</button>
+        <button type="button" className="secondary" autoFocus onClick={onKeepEditing}>
+          No
+        </button>
+        <button type="button" className="primary automation-discard-confirm" onClick={onDiscard}>
+          Sí
+        </button>
       </div>
     </AutomationDialogShell>
   )

@@ -1,7 +1,18 @@
 export type ApiTokenScope =
-  | 'contacts:read' | 'contacts:write' | 'conversations:read' | 'opportunities:read' | 'tasks:read' | 'appointments:read'
-  | 'reports:read' | 'notifications:read' | 'webhooks:read' | 'automations:read' | 'agents:read'
-  | 'settings:profile:read' | 'meta:connection:read' | 'meta:capi:read'
+  | 'contacts:read'
+  | 'contacts:write'
+  | 'conversations:read'
+  | 'opportunities:read'
+  | 'tasks:read'
+  | 'appointments:read'
+  | 'reports:read'
+  | 'notifications:read'
+  | 'webhooks:read'
+  | 'automations:read'
+  | 'agents:read'
+  | 'settings:profile:read'
+  | 'meta:connection:read'
+  | 'meta:capi:read'
 
 export type ApiAccessToken = {
   id: string

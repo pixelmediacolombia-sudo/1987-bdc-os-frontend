@@ -30,7 +30,16 @@ export type ContactMessage = {
   deliveryAt?: string | null
   deliveryErrorCode?: string | null
   deliverySource?: 'meta_webhook' | 'local_qa' | null
-  attachments?: Array<{ kind: 'image' | 'audio'; filename?: string; mimeType?: string; storageState?: string; size?: number; sha256?: string; storedAt?: string; downloadUrl: string }>
+  attachments?: Array<{
+    kind: 'image' | 'audio'
+    filename?: string
+    mimeType?: string
+    storageState?: string
+    size?: number
+    sha256?: string
+    storedAt?: string
+    downloadUrl: string
+  }>
   createdAt: string
 }
 
@@ -50,13 +59,21 @@ export type CommercialQualification = {
   updatedAt: string
 }
 
-export type CommercialQualificationInput = Pick<CommercialQualification, 'sourceMessageId' | 'specificRequest' | 'purchaseWindow' | 'intentConfirmed' | 'rejectionReason'> & { bdcReviewed: boolean }
+export type CommercialQualificationInput = Pick<
+  CommercialQualification,
+  'sourceMessageId' | 'specificRequest' | 'purchaseWindow' | 'intentConfirmed' | 'rejectionReason'
+> & { bdcReviewed: boolean }
 
 export type CommercialQualificationDetail = {
   qualification: CommercialQualification | null
   policy: { version: string; requireBdcReview: boolean }
   contactReachable: boolean
-  history: Array<Pick<CommercialQualification, 'revision' | 'status' | 'reasonCode' | 'ruleVersion' | 'policyVersion' | 'sourceMessageId'> & { actorName: string | null; createdAt: string }>
+  history: Array<
+    Pick<
+      CommercialQualification,
+      'revision' | 'status' | 'reasonCode' | 'ruleVersion' | 'policyVersion' | 'sourceMessageId'
+    > & { actorName: string | null; createdAt: string }
+  >
 }
 
 export type CommercialSignal = {
@@ -117,7 +134,10 @@ export type InboxConversation = {
 
 export type InboxAssignee = { id: string; displayName: string }
 
-export type ContactDetail = Omit<ContactSummary, 'conversationCount' | 'lastActivity' | 'channels'> & {
+export type ContactDetail = Omit<
+  ContactSummary,
+  'conversationCount' | 'lastActivity' | 'channels'
+> & {
   conversations: ContactConversation[]
   activities: ContactActivity[]
 }
@@ -130,7 +150,9 @@ export type ContactInput = {
   preferredLanguage: string | null
 }
 
-export function contactLabel(contact: Pick<ContactSummary, 'phone' | 'email' | 'displayName'>): string {
+export function contactLabel(
+  contact: Pick<ContactSummary, 'phone' | 'email' | 'displayName'>,
+): string {
   return contact.displayName?.trim() || contact.phone || contact.email || 'Contacto sin nombre'
 }
 

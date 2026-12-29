@@ -3,7 +3,9 @@ import type { AdminUserFilters, AdminUserRepository } from '../../domain/admin-u
 export class ListAdminUsers {
   private readonly users: AdminUserRepository
 
-  constructor(users: AdminUserRepository) { this.users = users }
+  constructor(users: AdminUserRepository) {
+    this.users = users
+  }
 
   execute(filters: AdminUserFilters) {
     return this.users.list(filters)

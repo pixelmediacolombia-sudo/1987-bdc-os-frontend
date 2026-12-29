@@ -1,17 +1,112 @@
 /* Raster/HGS: square notices using the existing brand and rules. */
-.notification-toasts { position: fixed; z-index: 80; top: 80px; right: 16px; display: grid; gap: 10px; width: min(370px, calc(100vw - 32px)); max-height: calc(var(--app-viewport-height, 100dvh) - 96px); overflow-y: auto; pointer-events: none; }
-.notification-toast { display: flex; align-items: start; gap: 10px; padding: 16px; border: 1px solid #d9d9d3; border-left: 3px solid var(--accent, #ff6b24); border-radius: 0; box-shadow: none; background: #fff; color: var(--ink, #111214); pointer-events: auto; text-align: start; }
-.notification-toast-content { min-width: 0; flex: 1; display: grid; gap: 8px; }
-.notification-toast-label { color: var(--muted, #65665f); font-size: 11px; }
-.notification-toast strong { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-.notification-toast p { margin: 0; color: #535650; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.notification-toast small { font-size: 11px; line-height: 1.4; color: var(--muted, #65665f); overflow-wrap: anywhere; }
-.notification-toast .notification-toast-open { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; justify-self: start; border: 0; padding: 5px 0; background: #fff; color: var(--ink, #111214); font-size: 12px; min-height: 32px; text-decoration: underline; cursor: pointer; }
-.notification-toast .notification-toast-dismiss { flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 1px solid transparent; background: #fff; color: var(--ink, #111214); cursor: pointer; border-radius: 0; font-size: 20px; }
-.notification-toast .notification-toast-dismiss:hover { border-color: #d9d9d3; background: #f2f2f0; }
+.notification-toasts {
+  position: fixed;
+  z-index: 80;
+  top: 80px;
+  right: 16px;
+  display: grid;
+  gap: 10px;
+  width: min(370px, calc(100vw - 32px));
+  max-height: calc(var(--app-viewport-height, 100dvh) - 96px);
+  overflow-y: auto;
+  pointer-events: none;
+}
+.notification-toast {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #d9d9d3;
+  border-left: 3px solid var(--accent, #ff6b24);
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+  color: var(--ink, #111214);
+  pointer-events: auto;
+  text-align: start;
+}
+.notification-toast-content {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 8px;
+}
+.notification-toast-label {
+  color: var(--muted, #65665f);
+  font-size: 11px;
+}
+.notification-toast strong {
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.notification-toast p {
+  margin: 0;
+  color: #535650;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.notification-toast small {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted, #65665f);
+  overflow-wrap: anywhere;
+}
+.notification-toast .notification-toast-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  justify-self: start;
+  border: 0;
+  padding: 5px 0;
+  background: #fff;
+  color: var(--ink, #111214);
+  font-size: 12px;
+  min-height: 32px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.notification-toast .notification-toast-dismiss {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: #fff;
+  color: var(--ink, #111214);
+  cursor: pointer;
+  border-radius: 0;
+  font-size: 20px;
+}
+.notification-toast .notification-toast-dismiss:hover {
+  border-color: #d9d9d3;
+  background: #f2f2f0;
+}
 @media (max-width: 600px) {
-  .notification-toasts { top: 68px; right: 8px; width: calc(100vw - 16px); max-height: calc(var(--app-viewport-height, 100dvh) - 84px); }
-  .notification-toast { padding: 12px; }
-  .notification-toast .notification-toast-dismiss { width: 40px; height: 40px; min-height: 40px; flex-basis: 40px; }
-  .notification-toast .notification-toast-open { min-height: 40px; }
+  .notification-toasts {
+    top: 68px;
+    right: 8px;
+    width: calc(100vw - 16px);
+    max-height: calc(var(--app-viewport-height, 100dvh) - 84px);
+  }
+  .notification-toast {
+    padding: 12px;
+  }
+  .notification-toast .notification-toast-dismiss {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    flex-basis: 40px;
+  }
+  .notification-toast .notification-toast-open {
+    min-height: 40px;
+  }
 }

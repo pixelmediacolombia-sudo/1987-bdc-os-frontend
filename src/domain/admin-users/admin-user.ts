@@ -25,7 +25,12 @@ export type AdminUserFilters = {
   offset?: number
 }
 
-export type AdminUserPage = { entries: AdminUserEntry[]; total: number; limit: number; offset: number }
+export type AdminUserPage = {
+  entries: AdminUserEntry[]
+  total: number
+  limit: number
+  offset: number
+}
 
 export interface AdminUserRepository {
   list(filters: AdminUserFilters): Promise<AdminUserPage>

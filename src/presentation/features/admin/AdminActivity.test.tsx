@@ -4,18 +4,40 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import AdminActivity from './AdminActivity'
 
 const event = {
-  id: 'event-1', actor_email: 'admin@bdc-os.local', actor_name: 'Admin HGS CRM', dealer_id: 'dealer-1',
-  dealer_name: 'Dealer Andino', category: 'dealers', action: 'dealer.created', outcome: 'success',
-  summary: 'Dealer creado y se registró la invitación.', reference_id: 'req-123', created_at: '2026-11-20T15:00:00.000Z',
+  id: 'event-1',
+  actor_email: 'admin@bdc-os.local',
+  actor_name: 'Admin HGS CRM',
+  dealer_id: 'dealer-1',
+  dealer_name: 'Dealer Andino',
+  category: 'dealers',
+  action: 'dealer.created',
+  outcome: 'success',
+  summary: 'Dealer creado y se registró la invitación.',
+  reference_id: 'req-123',
+  created_at: '2026-11-20T15:00:00.000Z',
 }
 const response = (body: unknown) => ({ ok: true, status: 200, json: async () => body })
-const dealers = [{ id: 'dealer-1', name: 'Dealer Andino', users: 1, pendingInvitations: 0, status: 'Activo' as const, initials: 'DA' }]
+const dealers = [
+  {
+    id: 'dealer-1',
+    name: 'Dealer Andino',
+    users: 1,
+    pendingInvitations: 0,
+    status: 'Activo' as const,
+    initials: 'DA',
+  },
+]
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('AdminActivity', () => {
   it('renders backend events and expands the immutable reference details', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(response({ events: [event], total: 1, limit: 50, offset: 0 }))
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(response({ events: [event], total: 1, limit: 50, offset: 0 }))
     vi.stubGlobal('fetch', fetchMock)
     render(<AdminActivity dealers={dealers} />)
 
@@ -32,7 +54,15 @@ describe('AdminActivity', () => {
   it('passes selected category and dealer filters to the backend', async () => {
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = new URL(String(input), 'http://localhost')
-      return Promise.resolve(response({ events: [], total: 0, limit: 50, offset: 0, receivedCategory: url.searchParams.get('category') }))
+      return Promise.resolve(
+        response({
+          events: [],
+          total: 0,
+          limit: 50,
+          offset: 0,
+          receivedCategory: url.searchParams.get('category'),
+        }),
+      )
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<AdminActivity dealers={dealers} />)

@@ -26,7 +26,12 @@ export type Appointment = {
   updatedAt: string
 }
 
-export type AvailabilityEntry = { weekday: number; isAvailable: boolean; opensAt: string | null; closesAt: string | null }
+export type AvailabilityEntry = {
+  weekday: number
+  isAvailable: boolean
+  opensAt: string | null
+  closesAt: string | null
+}
 export type AppointmentInput = {
   dealerId: string
   title: string

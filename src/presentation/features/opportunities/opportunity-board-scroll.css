@@ -1,10 +1,86 @@
-.opportunities-view{min-width:0;max-width:100%}
-.opportunity-board-shell{--opportunity-column-width:340px;min-width:0;width:100%;max-width:100%;display:grid;gap:10px}
-.opportunity-board-hint{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
-.content:has(>.opportunities-view){padding-bottom:16px}
-.opportunity-board-scroller{min-width:0;max-width:100%;overflow-x:scroll;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
-.opportunity-board-scroller:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.app-shell .opportunity-board-scroller::-webkit-scrollbar{height:12px;width:10px}.app-shell .opportunity-board-scroller::-webkit-scrollbar-track{background:#ededeb}.app-shell .opportunity-board-scroller::-webkit-scrollbar-thumb{background:#777773;border:2px solid #ededeb}.app-shell .opportunity-board-scroller::-webkit-scrollbar-corner{background:#ededeb}
-.opportunity-board-scroller>.opportunity-board{width:max-content;min-width:100%;gap:16px;overflow:visible;padding-bottom:8px;align-items:start}
-.opportunity-board-scroller .opportunity-lane{min-width:0;width:100%;padding:14px}.opportunity-board-scroller .opportunity-card{min-width:0;overflow-wrap:anywhere}.opportunity-board-scroller .opportunity-card-title{flex-wrap:wrap;gap:8px}.opportunity-board-scroller .opportunity-card-title>strong{flex:1 1 160px;min-width:0;font-size:15px;line-height:1.5}.opportunity-board-scroller .history-toggle{flex-shrink:0}.opportunity-board-scroller .opportunity-card :is(input,select,textarea){max-width:100%;min-width:0}
-@media(max-width:600px){.opportunity-board-shell{--opportunity-column-width:min(340px,calc(100vw - 32px))}}
+.opportunities-view {
+  min-width: 0;
+  max-width: 100%;
+}
+.opportunity-board-shell {
+  --opportunity-column-width: 340px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  display: grid;
+  gap: 10px;
+}
+.opportunity-board-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.content:has(> .opportunities-view) {
+  padding-bottom: 16px;
+}
+.opportunity-board-scroller {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: scroll;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.opportunity-board-scroller:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.app-shell .opportunity-board-scroller::-webkit-scrollbar {
+  height: 12px;
+  width: 10px;
+}
+.app-shell .opportunity-board-scroller::-webkit-scrollbar-track {
+  background: #ededeb;
+}
+.app-shell .opportunity-board-scroller::-webkit-scrollbar-thumb {
+  background: #777773;
+  border: 2px solid #ededeb;
+}
+.app-shell .opportunity-board-scroller::-webkit-scrollbar-corner {
+  background: #ededeb;
+}
+.opportunity-board-scroller > .opportunity-board {
+  width: max-content;
+  min-width: 100%;
+  gap: 16px;
+  overflow: visible;
+  padding-bottom: 8px;
+  align-items: start;
+}
+.opportunity-board-scroller .opportunity-lane {
+  min-width: 0;
+  width: 100%;
+  padding: 14px;
+}
+.opportunity-board-scroller .opportunity-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.opportunity-board-scroller .opportunity-card-title {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.opportunity-board-scroller .opportunity-card-title > strong {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.opportunity-board-scroller .history-toggle {
+  flex-shrink: 0;
+}
+.opportunity-board-scroller .opportunity-card :is(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .opportunity-board-shell {
+    --opportunity-column-width: min(340px, calc(100vw - 32px));
+  }
+}
