@@ -57,3 +57,15 @@ Publicación autorizada posteriormente: el usuario indicó hacer commit y push d
 Se conservan las mismas cuentas **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**, su único dealer y el administrador global existente. El respaldo **APX-G02 QA · importación permanente** y su contacto **APX-G02 QA · contacto importado**, conversación de dos mensajes y cita del 29/12/2026 permanecen para revisión. Los registros operativos se asignan al asesor original; el gestor mantiene su consulta habitual. No se activan canales, recordatorios ni workflows.
 
 `node scripts/seed-apx-g02-qa.cjs` solo conserva el archivo si falta; no reinicia registros operativos, cambios manuales o lotes revertidos. Las pruebas reutilizan identidades, crean sus lotes temporales con IDs de origen `g02-temp-…` y limpian solo esos IDs. La importación/reversión permanente es una operación explícita del administrador; el gestor consulta y recibe avisos, y el asesor no accede al módulo. [Contrato, alcance e inventario de archivos](avance-apx-g02-importacion-local-2026-12-29.md).
+
+
+## APX-G03 · casos permanentes de canales (29 de diciembre de 2026)
+
+En el mismo dealer QA y con los mismos usuarios, buscar `APX-G03 QA` en Bandeja: Messenger, Instagram y WhatsApp. Son tres hilos asignados al asesor QA existente, con seis mensajes cada uno y estados rotulados **QA local · sin envío externo**. Las referencias de imagen/audio permiten revisar el error de adjunto no disponible; no son medios válidos ni pruebas de descarga desde Meta. El refresco conserva el borrador.
+
+El seed [seed-apx-g03-qa.cjs](../scripts/seed-apx-g03-qa.cjs) es aditivo: no actualiza usuarios, membresías ni filas ya creadas. No ejecutarlo contra producción. Las pruebas de descarga crean y eliminan solo sus sesiones/filas temporales, conservando las sesiones anteriores. [Informe APX-G03](avance-apx-g03-canales-local-2026-12-29.md).
+
+
+## APX-G03 · archivos conservados
+
+Buscar **APX-G03 QA · archivos conservados** en Bandeja. Usa el mismo dealer y asesor QA y agrega una imagen PNG y un audio Opus silencioso descargables desde PostgreSQL; no se conectó Meta ni se enviaron mensajes externos. [Seed aditivo](../scripts/seed-apx-g03-files-qa.cjs). No reescribe casos, archivos ni cuentas existentes. Se conserva el borrador al seleccionar/quitar un adjunto. [Cierre y validación](cierre-apx-g03-adjuntos-y-archivos-local-2026-12-29.md).

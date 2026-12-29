@@ -912,42 +912,4 @@ body:not(:has(.app-shell)) .raster-grid-overlay { left: 0; }
   .admin-attention > .panel-heading { padding-inline: 13px; }
 }
 
-/* Bandeja: la lista y la conversación usan el ancho completo por separado. */
-.inbox-workspace.is-list,
-.inbox-workspace.is-detail { display: flex; grid-template-columns: none; }
-.inbox-workspace.is-list .inbox-list-panel { width: 100%; flex: 1; max-height: none; border: 0; }
-.inbox-workspace.is-list .inbox-conversation-card { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; min-height: 84px; gap: 16px; padding: 16px 20px; }
-.inbox-workspace.is-list .inbox-card-main { display: grid; grid-template-columns: minmax(175px, .9fr) minmax(200px, 1.4fr) minmax(220px, 1fr); align-items: center; gap: 20px; }
-.inbox-workspace.is-list .inbox-card-top { display: grid; align-content: center; gap: 5px; }
-.inbox-workspace.is-list .inbox-card-top strong { font-size: 15px; }
-.inbox-workspace.is-list .inbox-card-top time { font-size: 11px; }
-.inbox-workspace.is-list .inbox-card-preview { font-size: 13px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.inbox-workspace.is-list .inbox-card-meta { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px 16px; font-size: 11px; }
-.inbox-workspace.is-detail .inbox-thread-panel { width: 100%; flex: 1; min-height: 0; }
-.inbox-workspace.is-detail .inbox-thread-heading { padding: 10px 20px; }
-.inbox-workspace.is-detail .inbox-thread-heading h2 { font-size: 16px; }
-.inbox-workspace.is-detail .inbox-thread-messages { padding-block: 16px; padding-inline: max(24px, calc(50% - 480px)); gap: 14px; min-height: 110px; }
-.inbox-workspace.is-detail .inbox-message { max-width: min(68%, 720px); padding: 13px 16px; }
-.inbox-workspace.is-detail .inbox-reply-area { flex-shrink: 0; padding-block: 12px 20px; padding-inline: max(24px, calc(50% - 480px)); }
-.inbox-workspace.is-detail .inbox-commercial-launch { flex-shrink: 0; padding-block: 12px; padding-inline: max(24px, calc(50% - 480px)); }
-.inbox-back-button { flex: 0 0 auto; border-radius: 0; font-size: 12px; }
-.inbox-commercial-launch .secondary { flex: 0 0 auto; white-space: nowrap; }
-@media (min-width: 851px) and (max-height: 760px) {
-  .content:has(> .inbox-view) { padding-block: 16px; }
-  .inbox-view .inbox-heading { margin-bottom: 10px; }
-}
-@media (max-width: 900px) {
-  .inbox-workspace.is-list .inbox-card-main { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .inbox-workspace.is-list .inbox-card-top { display: flex; }
-  .inbox-workspace.is-list .inbox-card-preview { white-space: nowrap; display: block; }
-}
-@media (max-width: 850px) {
-  .inbox-workspace.is-list .inbox-list-panel { min-height: 420px; }
-  .inbox-workspace.is-detail .inbox-thread-panel { min-height: 600px; }
-  .inbox-workspace.is-detail .inbox-thread-heading,
-  .inbox-workspace.is-detail .inbox-thread-messages,
-  .inbox-workspace.is-detail .inbox-reply-area,
-  .inbox-workspace.is-detail .inbox-commercial-launch { padding-inline: 16px; }
-  .inbox-workspace.is-detail .inbox-message { max-width: 90%; }
-  .inbox-back-button { width: 100%; }
-}
+/* Inbox composition is scoped in features/inbox/inbox-layout.css. */

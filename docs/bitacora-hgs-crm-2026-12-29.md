@@ -29,3 +29,15 @@ La publicación conserva **qa.meta.gestor@hgs.test**, **qa.meta.asesor@hgs.test*
 Solo se publican archivos de la app, pruebas/preparación y actualizaciones `.md`. Capturas, JSON de evidencia, credenciales, `.env*`, `tmp/`, PDF y cambios ajenos preexistentes quedan fuera. Los enlaces de evidencia del informe son rutas locales. Publicar en GitHub no acredita una migración real de GHL ni validación productiva.
 
 Commit backend creado: `9f15f959f3aa4754ec716f715cbf6bd3b13a2928` — `feat(migration): add idempotent QA imports and protected rollback`. El frontend incluye este registro en su commit de publicación; su SHA y la coincidencia de ambos remotos se confirman al terminar los pushes.
+
+
+## APX-G03 · canales directos en local
+
+Avance local de WhatsApp, Messenger e Instagram: contrato de texto, firma, deduplicación por activo, recibos durables anticipados/fuera de orden, persistencia literal y adjuntos imagen/audio con descarga privada. Bandeja con estados y refresco sin perder borrador; administración con configuración por canal. Se mantienen rutas como registro de URLs y controladores/repositorios para la lógica y persistencia.
+
+QA permanente conservado y tres casos APX-G03 añadidos sin cambiar los anteriores. Contenedores reconstruidos/recreados. La validación usa destinatarios y Graph de prueba locales; no acredita entrega real ni corte de GHL. Sin GitHub. [Informe y todos los archivos modificados](avance-apx-g03-canales-local-2026-12-29.md).
+
+
+## APX-G03 · envío y conservación de archivos
+
+Se completaron los dos faltantes locales: envío de imagen/audio y conservación de sus bytes en PostgreSQL. Se añadieron archivo automático con reintentos, acceso a la copia local tras caducidad del origen, controles de carga y estados en bandeja. Nuevo caso aditivo **APX-G03 QA · archivos conservados**, con los mismos usuarios QA. Se mantienen auditoría append-only, volumen de PostgreSQL y cambios exclusivamente locales. [Informe de cierre y archivos](cierre-apx-g03-adjuntos-y-archivos-local-2026-12-29.md).

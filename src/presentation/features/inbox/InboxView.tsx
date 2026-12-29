@@ -1,10 +1,14 @@
 import { uiLocale } from '../../i18n/ui-locale'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import SavedProposal from './SavedProposal'
+import MessageDelivery from './MessageDelivery'
+import MessageAttachments from './MessageAttachments'
+import AttachmentComposer from './AttachmentComposer'
+import { conversationDraftKey, type ReplyDraft, type AttachmentDraft } from './inbox-drafts'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { appServices } from '../../../core/container'
-import type { ContactConversation, ContactDealer, ContactMessage, InboxAssignee, InboxConversation } from '../../../domain/contact/contact'
+import type { ContactConversation, ContactDealer, ContactDetail, ContactMessage, InboxAssignee, InboxConversation } from '../../../domain/contact/contact'
 import { contactInitials, contactLabel } from '../../../domain/contact/contact'
 import { HttpError } from '../../../infrastructure/http/http-client'
 import Icon from '../../components/Icon'
@@ -32,12 +36,24 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
   const [items, setItems] = useState<InboxConversation[]>([])
   const [selectedId, setSelectedId] = useState('')
   const [selectedConversation, setSelectedConversation] = useState<ContactConversation | null>(null)
+  const [selectedContact, setSelectedContact] = useState<ContactDetail | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [focusMode, setFocusMode] = useState(false)
+  const [composerExpanded, setComposerExpanded] = useState(false)
+  const [overlayDetails, setOverlayDetails] = useState(() => window.matchMedia?.('(max-width: 1599px)').matches ?? true)
+  const detailsTrigger = useRef<HTMLButtonElement>(null)
+  const historyRegion = useRef<HTMLDivElement>(null)
+  const historyPinned = useRef(true)
+  const viewedConversation = useRef('')
+  const replyDrafts = useRef(new Map<string, ReplyDraft>())
+  const attachmentDrafts = useRef(new Map<string, AttachmentDraft>())
   const [replyDraft, setReplyDraft] = useState('')
   const [proposalProof, setProposalProof] = useState<InventoryOfferProof | null>(null)
   const [replyError, setReplyError] = useState('')
   const [replyNotice, setReplyNotice] = useState('')
   const [replyUncertain, setReplyUncertain] = useState(false)
   const [replySaving, setReplySaving] = useState(false)
+  const [mediaSending, setMediaSending] = useState(false)
   const [conversationAgents, setConversationAgents] = useState<ConversationAgent[]>([])
   const [agentAvailability, setAgentAvailability] = useState<AgentAvailability>('loading')
   const [showAgentDraft, setShowAgentDraft] = useState(false)
@@ -52,14 +68,34 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
   const [detailLoading, setDetailLoading] = useState(false)
   const [error, setError] = useState('')
   const [detailError, setDetailError] = useState('')
+  const [refreshingHistory, setRefreshingHistory] = useState(false)
+  const [historyError, setHistoryError] = useState('')
   const [actionError, setActionError] = useState('')
   const [updating, setUpdating] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
   const selected = useMemo(() => items.find((item) => item.id === selectedId) ?? null, [items, selectedId])
   draftContext.current = `${dealerId}:${selectedId}`
+  const latestReplyDraft = useRef<ReplyDraft>({ text: '', proof: null, requestId: null, uncertain: false })
+  latestReplyDraft.current = { text: replyDraft, proof: proposalProof, requestId: replyRequestId.current, uncertain: replyUncertain }
+  const en = uiLocale() === 'en-US'
+  useEffect(() => {
+    const query = window.matchMedia?.('(max-width: 1599px)')
+    if (!query) return
+    const update = () => setOverlayDetails(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  function chooseConversation(id: string) {
+    if (replySaving || mediaSending) return
+    if (selected) replyDrafts.current.set(conversationDraftKey(dealerId, selected.id), latestReplyDraft.current)
+    setSelectedId(id); setDetailsOpen(false); setComposerExpanded(false)
+    if (!id) setFocusMode(false)
+    if (!id && focusConversationId) onShowAll()
+  }
+  function closeDetails() { setDetailsOpen(false); detailsTrigger.current?.focus({ preventScroll: true }) }
   const activeDealer = dealers.find((dealer) => dealer.id === dealerId)
 
-  useEffect(() => { setOffset(0); setItems([]); setTotal(0); setSelectedId('') }, [dealerId, search, channel, unreadOnly, focusConversationId])
+  useEffect(() => { setOffset(0); setItems([]); setTotal(0); setSelectedId(''); setFocusMode(false); setDetailsOpen(false) }, [dealerId, search, channel, unreadOnly, focusConversationId])
   useEffect(() => { setShowAgentDraft(false); setConfirmAgentProcessing(false); setShowInventoryProposal(false) }, [dealerId, selectedId])
 
   useEffect(() => {
@@ -163,6 +199,8 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
   const sendReply = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!selected || !selectedConversation || !dealerId || !replyDraft.trim() || replySaving || replyUncertain) return
+    const requestContext = draftContext.current
+    const submittedDraft = { text: replyDraft, proof: proposalProof }
     const requestId = replyRequestId.current ?? globalThis.crypto.randomUUID()
     replyRequestId.current = requestId
     setReplySaving(true)
@@ -173,6 +211,10 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
         clientMessageId: requestId, content: replyDraft, ...(proposalProof ? { inventoryProof: proposalProof } : {}),
       })
       const saved = result.message
+      replyDrafts.current.set(requestContext, saved.status === 'sent'
+        ? { text: '', proof: null, requestId: null, uncertain: false }
+        : { ...submittedDraft, requestId, uncertain: true })
+      if (draftContext.current !== requestContext) return
       setSelectedConversation((current) => current ? { ...current, messages: [...current.messages.filter((message) => message.id !== saved.id), saved] } : current)
       if (saved.status === 'pending' || saved.status === 'uncertain') {
         setReplyUncertain(true)
@@ -184,11 +226,13 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
         : item))
       setReplyDraft('')
       setProposalProof(null)
-      setReplyNotice('Mensaje enviado.')
+      setReplyNotice(uiLocale() === 'en-US' ? 'Meta accepted the message. Delivery is pending confirmation.' : 'Meta aceptó el mensaje. La entrega está pendiente de confirmar.')
       replyRequestId.current = null
     } catch (cause) {
       const payload = cause instanceof HttpError ? cause.payload : {}
       const saved = payload.message && typeof payload.message === 'object' ? payload.message as ContactMessage : undefined
+      replyDrafts.current.set(requestContext, { ...submittedDraft, requestId, uncertain: saved?.status === 'uncertain' || saved?.status === 'pending' })
+      if (draftContext.current !== requestContext) return
       if (saved) setSelectedConversation((current) => current ? { ...current, messages: [...current.messages.filter((message) => message.id !== saved.id), saved] } : current)
       const uncertain = saved?.status === 'uncertain'
       setReplyUncertain(Boolean(uncertain))
@@ -204,56 +248,101 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
     setDetailLoading(true)
     setDetailError('')
     setSelectedConversation(null)
-    setReplyDraft('')
-    setProposalProof(null)
+    const key = conversationDraftKey(dealerId, selected.id)
+    const cached = replyDrafts.current.get(key)
+    setReplyDraft(cached?.text ?? '')
+    setProposalProof(cached?.proof ?? null)
     setReplyError('')
     setReplyNotice('')
-    setReplyUncertain(false)
-    replyRequestId.current = null
+    setReplyUncertain(cached?.uncertain ?? false)
+    replyRequestId.current = cached?.requestId ?? null
+    setSelectedContact(null)
     appServices.contacts.get(dealerId, selected.contactId).then((contact) => {
-      if (active) setSelectedConversation(contact.conversations.find((item) => item.id === selected.id) ?? null)
+      if (active) { setSelectedContact(contact); setSelectedConversation(contact.conversations.find((item) => item.id === selected.id) ?? null) }
     }).catch((cause: unknown) => {
       if (active) setDetailError(cause instanceof Error ? cause.message : 'No pudimos cargar los mensajes.')
     }).finally(() => { if (active) setDetailLoading(false) })
-    return () => { active = false }
+    return () => { active = false; replyDrafts.current.set(key, latestReplyDraft.current) }
   }, [dealerId, selected?.id, selected?.contactId])
 
   const threadMessages = useMemo(() => [
     ...(selectedConversation?.messages ?? []),
   ].sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt)), [selectedConversation])
+  useEffect(() => {
+    if (!selectedConversation || !historyRegion.current) return
+    if (viewedConversation.current !== selectedConversation.id) {
+      viewedConversation.current = selectedConversation.id
+      historyPinned.current = true
+    }
+    if (historyPinned.current) historyRegion.current.scrollTop = historyRegion.current.scrollHeight
+  }, [selectedConversation?.id, threadMessages.length])
   const latestOutbound = [...threadMessages].reverse().find((message) => message.direction === 'outbound')
-  const deliveryBlocked = replyUncertain || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'
+  const deliveryBlocked = replyUncertain || mediaSending || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'
 
-  return <section className={`inbox-view ${selected ? 'inbox-view--detail' : ''}`} aria-labelledby="inbox-title">
-      <header className="inbox-heading"><div><span className="eyebrow">CONVERSACIONES DEL DEALER</span><h1 id="inbox-title">Bandeja</h1><p>{selected ? `Conversación con ${contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null })}` : 'Revisa y busca conversaciones por nombre, teléfono, mensaje o canal.'}</p></div>{selected && <button type="button" className="secondary inbox-back-button" aria-label="Regresar a la bandeja" onClick={() => { setSelectedId(''); if (focusConversationId) onShowAll() }}>← Volver</button>}</header>
-    {!selected && <div className="inbox-toolbar"><div className="inbox-dealer-scope"><small>ACCESO DEL DEALER</small><strong>{activeDealer?.name || (loading ? 'Cargando dealer…' : 'Dealer no disponible')}</strong></div><div className={`inbox-ai-agent-status is-${agentAvailability}`} role="status" aria-label={`Copiloto ${agentAvailabilityLabels[agentAvailability].toLowerCase()}`}><span className="inbox-ai-agent-status-dot" aria-hidden="true"/><span>Copiloto</span><strong>{agentAvailabilityLabels[agentAvailability]}</strong></div><label className="inbox-channel-filter"><span>Canal</span><select aria-label="Filtrar por canal" value={channel} onChange={(event) => setChannel(event.target.value)}><option value="">Todos los canales</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option></select></label><button className={`secondary inbox-unread-filter ${unreadOnly ? 'active' : ''}`} aria-pressed={unreadOnly} onClick={() => setUnreadOnly((value) => !value)}>No leídas</button><span className="inbox-count">{items.length} mostradas · {total} {unreadOnly ? 'sin leer' : 'conversaciones'}</span></div>}
-    {error ? <div className="inbox-error" role="alert"><p>{error}</p><button className="secondary" onClick={() => setRetryCount((value) => value + 1)}>Reintentar</button></div> : <div className={`inbox-workspace ${selected ? 'is-detail' : 'is-list'}`}>
-      {!selected && <aside className="inbox-list-panel" aria-label="Lista de conversaciones"><div className="inbox-list-heading"><strong>Recientes</strong><span>{loading ? 'Cargando…' : items.length}</span></div>
-        {loading && offset === 0 ? <p className="inbox-empty">Cargando conversaciones…</p> : items.length ? <><ul className="inbox-conversation-list">{items.map((item) => <li key={item.id}><button className={`inbox-conversation-card ${item.id === selectedId ? 'selected' : ''} ${item.isRead ? '' : 'unread'}`} aria-current={item.id === selectedId ? 'true' : undefined} onClick={() => setSelectedId(item.id)}><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: item.contactName, phone: item.phone, email: null }))}</span><span className="inbox-card-main"><span className="inbox-card-top"><strong translate="no">{contactLabel({ displayName: item.contactName, phone: item.phone, email: null })}</strong><time>{dateLabel(item.lastActivity)}</time></span><span className="inbox-card-preview" translate="no">{item.lastMessage || 'Sin mensajes registrados'}</span><span className="inbox-card-meta"><span>{channels[item.channel.toLowerCase()] || item.channel}</span><span>{item.assignedUserName ? `Asignada a ${item.assignedUserName}` : 'Sin asignar'}</span><span>{item.isRead ? 'Leída' : 'No leída'}</span></span></span></button></li>)}</ul>{items.length < total && <button className="secondary inbox-load-more" disabled={loading} onClick={() => setOffset(items.length)}>{loading ? 'Cargando…' : 'Cargar más conversaciones'}</button>}</> : <div className="inbox-empty"><Icon name="inbox" size={19} /><strong>{search.trim() ? 'No encontramos conversaciones' : unreadOnly ? 'No hay conversaciones sin leer' : 'No hay conversaciones'}</strong><span>{search.trim() ? 'Prueba con otro nombre, teléfono o mensaje.' : 'Cuando lleguen mensajes al dealer, aparecerán aquí.'}</span>{search.trim() && <button className="secondary" onClick={() => onSearch('')}>Limpiar búsqueda</button>}</div>}
-      </aside>}
-      {selected && <section className="inbox-thread-panel" aria-label="Detalle de conversación">
-        <>
-          <header className="inbox-thread-heading"><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null }))}</span><div><h2 translate="no">{contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null })}</h2><p>{channels[selected.channel.toLowerCase()] || selected.channel} · {selected.phone || 'Sin teléfono'}</p></div><span className="inbox-thread-state">{selected.state === 'open' ? 'Abierta' : selected.state}</span></header>
-          <div className="inbox-assignment-controls"><label>Asignada a<select aria-label="Asignar conversación" value={selected.assignedUserId ?? ''} disabled={updating || !canAssign} onChange={(event) => void updateSelected({ assignedUserId: event.target.value || null })}><option value="">Sin asignar</option>{assignees.map((person) => <option key={person.id} value={person.id}>{person.displayName}</option>)}</select></label><button className="secondary" disabled={updating} onClick={() => void updateSelected({ isRead: !selected.isRead })}>{selected.isRead ? 'Marcar no leída' : 'Marcar leída'}</button></div>
-          {actionError && <p className="inbox-action-error" role="alert">{actionError}</p>}
-          <div className="inbox-thread-content">
-          <div className="inbox-thread-messages" role="region" aria-label="Historial de mensajes" tabIndex={0}>
-            {detailLoading ? <p className="inbox-thread-message-state">Cargando mensajes…</p> : detailError ? <p className="inbox-thread-message-state error">{detailError}</p> : threadMessages.length ? threadMessages.map((message) => <article className={`inbox-message ${message.direction === 'outbound' ? 'outbound' : ''} ${message.status === 'failed' ? 'delivery-failed' : ''} ${message.status === 'uncertain' ? 'delivery-uncertain' : ''}`} key={message.id}><p translate="no">{message.content}</p><small>{message.direction === 'outbound' ? message.senderName || 'Equipo' : 'Contacto'} · {dateLabel(message.createdAt)}{message.status === 'sent' ? ' · Enviado' : message.status === 'pending' ? ' · Enviando' : message.status === 'failed' ? ' · No enviado' : message.status === 'uncertain' ? ' · Entrega sin confirmar' : ''}</small></article>) : <p className="inbox-thread-message-state">Esta conversación todavía no tiene mensajes.</p>}
+  async function refreshHistory() {
+    if (!selected || !dealerId || refreshingHistory) return
+    const requestedContext = draftContext.current
+    setRefreshingHistory(true)
+    setHistoryError('')
+    try {
+      const contact = await appServices.contacts.get(dealerId, selected.contactId)
+      if (draftContext.current === requestedContext) { setDetailError(''); setSelectedContact(contact); setSelectedConversation(contact.conversations.find((item) => item.id === selected.id) ?? null) }
+    } catch {
+      if (draftContext.current === requestedContext) setHistoryError(uiLocale() === 'en-US' ? 'Could not refresh delivery status.' : 'No pudimos actualizar el estado de entrega.')
+    } finally { setRefreshingHistory(false) }
+  }
+
+  return <section className={`inbox-view inbox-workbench ${selected ? 'inbox-view--detail' : ''} ${focusMode ? 'is-focused' : ''} ${detailsOpen && !overlayDetails ? 'has-details' : ''}`} aria-labelledby="inbox-title">
+    {selected ? <h1 id="inbox-title" className="inbox-screen-title">{en ? 'Inbox' : 'Bandeja'}</h1> : <header className="inbox-heading"><div><h1 id="inbox-title">{en ? 'Inbox' : 'Bandeja'}</h1><p>{en ? 'Your dealer’s conversations, in one place.' : 'Las conversaciones de tu dealer, en un solo lugar.'}</p></div></header>}
+    {error ? <div className="inbox-error" role="alert"><p>{error}</p><button className="secondary" onClick={() => setRetryCount(value => value + 1)}>{en ? 'Retry' : 'Reintentar'}</button></div> : <div className={`inbox-workspace ${selected ? 'is-detail' : 'is-list'}`}>
+      <aside className="inbox-list-panel" id="inbox-conversations" aria-label={en ? 'Conversation list' : 'Lista de conversaciones'}>
+        <div className="inbox-list-heading"><div><h2>{en ? 'Conversations' : 'Conversaciones'}</h2><small translate="no">{activeDealer?.name || (loading ? '…' : '')}</small></div><span>{loading ? '…' : total}</span></div>
+        <div className="inbox-list-filters"><label><span className="inbox-screen-title">{en ? 'Channel' : 'Canal'}</span><select aria-label={en ? 'Filter by channel' : 'Filtrar por canal'} value={channel} disabled={replySaving || mediaSending} onChange={event => setChannel(event.target.value)}><option value="">{en ? 'All channels' : 'Todos los canales'}</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option></select></label><button type="button" className={`inbox-unread-filter ${unreadOnly ? 'active' : ''}`} disabled={replySaving || mediaSending} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(value => !value)}>{en ? 'Unread' : 'No leídas'}</button></div>
+        {loading && offset === 0 ? <p className="inbox-empty" role="status">{en ? 'Loading conversations…' : 'Cargando conversaciones…'}</p> : items.length ? <ul className="inbox-conversation-list">{items.map(item => <li key={item.id}><button disabled={replySaving || mediaSending} className={`inbox-conversation-card ${item.id === selectedId ? 'selected' : ''} ${item.isRead ? '' : 'unread'}`} aria-current={item.id === selectedId ? 'true' : undefined} onClick={() => chooseConversation(item.id)}><span className="inbox-avatar">{contactInitials(contactLabel({ displayName: item.contactName, phone: item.phone, email: null }))}</span><span className="inbox-card-main"><span className="inbox-card-top"><strong translate="no">{contactLabel({ displayName: item.contactName, phone: item.phone, email: null })}</strong><time>{new Date(item.lastActivity).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })}</time></span><span className="inbox-card-preview" translate="no">{item.lastMessage || (en ? 'No messages yet' : 'Sin mensajes registrados')}</span><span className="inbox-card-meta"><span>{channels[item.channel.toLowerCase()] || item.channel}</span><span translate="no">{item.assignedUserName || (en ? 'Unassigned' : 'Sin asignar')}</span>{!item.isRead && <span className="inbox-unread-dot" aria-label={en ? 'Unread' : 'No leída'} />}</span></span></button></li>)}</ul> : <div className="inbox-empty"><Icon name="inbox" size={24} /><strong>{en ? 'No conversations found' : 'No encontramos conversaciones'}</strong><span>{en ? 'Try a different search or filter.' : 'Prueba con otra búsqueda o filtro.'}</span>{search.trim() && <button className="secondary" onClick={() => onSearch('')}>{en ? 'Clear search' : 'Limpiar búsqueda'}</button>}</div>}
+        {items.length < total && <button className="secondary inbox-load-more" disabled={loading} onClick={() => setOffset(items.length)}>{loading ? (en ? 'Loading…' : 'Cargando…') : (en ? 'Load more conversations' : 'Cargar más conversaciones')}</button>}
+        <div className={`inbox-ai-agent-status is-${agentAvailability}`} role="status"><span className="inbox-ai-agent-status-dot" aria-hidden="true" /><span>{en ? 'Copilot' : 'Copiloto'} · {agentAvailabilityLabels[agentAvailability]}</span></div>
+      </aside>
+      {selected ? <section className="inbox-thread-panel" aria-label={en ? 'Conversation details' : 'Detalle de conversación'}>
+        <header className="inbox-thread-heading">
+          <button type="button" className="inbox-icon-button inbox-back-button" disabled={replySaving || mediaSending} aria-label={en ? 'Return to inbox' : 'Regresar a la bandeja'} title={en ? 'Return to inbox' : 'Regresar a la bandeja'} onClick={() => chooseConversation('')}><Icon name="arrow-left" size={18} /></button>
+          <span className="inbox-avatar">{contactInitials(contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null }))}</span>
+          <div className="inbox-thread-identity"><h2 translate="no" title={contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null })}>{contactLabel({ displayName: selected.contactName, phone: selected.phone, email: null })}</h2><p><span>{channels[selected.channel.toLowerCase()] || selected.channel}</span><span aria-hidden="true"> · </span><span translate="no">{selected.assignedUserName || (en ? 'Unassigned' : 'Sin asignar')}</span></p></div>
+          <span className="inbox-thread-state">{selected.state === 'open' ? (en ? 'Open' : 'Abierta') : selected.state === 'paused' ? (en ? 'Paused' : 'Pausada') : (en ? 'Closed' : 'Cerrada')}</span>
+          <div className="inbox-header-actions">
+            <button type="button" className="inbox-icon-button inbox-focus-button" aria-expanded={!focusMode} aria-controls="inbox-conversations" title={en ? (focusMode ? 'Show conversation list' : 'Hide conversation list') : (focusMode ? 'Mostrar lista de conversaciones' : 'Ocultar lista de conversaciones')} aria-label={en ? (focusMode ? 'Show conversation list' : 'Hide conversation list') : (focusMode ? 'Mostrar lista de conversaciones' : 'Ocultar lista de conversaciones')} onClick={() => setFocusMode(value => !value)}><Icon name="inbox" size={17} /></button>
+            <button className="inbox-icon-button inbox-read-button" type="button" disabled={updating} aria-label={selected.isRead ? (en ? 'Mark unread' : 'Marcar no leída') : (en ? 'Mark read' : 'Marcar leída')} title={selected.isRead ? (en ? 'Mark unread' : 'Marcar no leída') : (en ? 'Mark read' : 'Marcar leída')} onClick={() => void updateSelected({ isRead: !selected.isRead })}><Icon name="mail" size={17} /></button>
+            <button className="inbox-icon-button" type="button" disabled={detailLoading || refreshingHistory} aria-label={en ? 'Refresh messages and delivery' : 'Actualizar mensajes y entrega'} title={en ? 'Refresh messages and delivery' : 'Actualizar mensajes y entrega'} onClick={() => void refreshHistory()}><Icon name="message-rotate" size={17} /></button>
+            <button ref={detailsTrigger} className={`inbox-icon-button ${detailsOpen ? 'active' : ''}`} type="button" aria-label={en ? 'Contact details' : 'Detalles del contacto'} title={en ? 'Contact details' : 'Detalles del contacto'} aria-expanded={detailsOpen} aria-controls="inbox-contact-details" onClick={() => setDetailsOpen(value => !value)}><Icon name="user-round" size={18} /></button>
           </div>
+        </header>
+        {(actionError || historyError) && <p className="inbox-action-error" role="alert">{actionError || historyError}</p>}
+        <div className="inbox-thread-content"><div ref={historyRegion} className="inbox-thread-messages" role="region" aria-label={en ? 'Message history' : 'Historial de mensajes'} tabIndex={0} aria-busy={detailLoading || refreshingHistory} onScroll={event => { const region = event.currentTarget; historyPinned.current = region.scrollHeight - region.scrollTop - region.clientHeight < 60 }}>
+          {detailLoading ? <p className="inbox-thread-message-state" role="status">{en ? 'Loading messages…' : 'Cargando mensajes…'}</p> : detailError ? <div className="inbox-thread-message-state error" role="alert"><p>{detailError}</p><button className="secondary" onClick={() => void refreshHistory()}>{en ? 'Retry' : 'Reintentar'}</button></div> : threadMessages.length ? threadMessages.map(message => <article className={`inbox-message ${message.direction === 'outbound' ? 'outbound' : ''} ${message.status === 'failed' ? 'delivery-failed' : ''} ${message.status === 'uncertain' ? 'delivery-uncertain' : ''}`} key={message.id}><p translate="no">{message.content}</p><MessageAttachments message={message} /><small>{message.direction === 'outbound' ? message.senderName || (en ? 'Team' : 'Equipo') : (en ? 'Contact' : 'Contacto')} · {dateLabel(message.createdAt)}<MessageDelivery message={message} /></small></article>) : <p className="inbox-thread-message-state">{en ? 'This conversation has no messages yet.' : 'Esta conversación todavía no tiene mensajes.'}</p>}
+        </div></div>
+        {selectedConversation && !detailError ? <div className={`inbox-reply-area ${composerExpanded ? 'is-expanded' : ''}`}>
+          {replyNotice && <p className="inbox-reply-success" role="status">{replyNotice}</p>}{replyError && <p className="inbox-reply-error" role="alert">{replyError}</p>}
+          <form id="inbox-reply-form" className="inbox-reply-form" onSubmit={sendReply}>
+            <div className="inbox-reply-label-row"><label htmlFor="inbox-reply-draft">{en ? 'Reply' : 'Responder'}</label><button type="button" className="inbox-tool-button" aria-expanded={composerExpanded} aria-controls="inbox-reply-draft" onClick={() => setComposerExpanded(value => !value)}>{en ? (composerExpanded ? 'Collapse reply' : 'Expand reply') : (composerExpanded ? 'Contraer respuesta' : 'Ampliar respuesta')}<Icon name="chevron" size={13} /></button></div>
+            {proposalProof && <p className="inbox-proposal-proof">VIN <span translate="no">{proposalProof.vin}</span> · USD {(proposalProof.priceCents / 100).toFixed(2)}<button type="button" className="inbox-tool-button" onClick={() => { setProposalProof(null); setReplyDraft(''); replyRequestId.current = null }}>{en ? 'Remove proposal' : 'Quitar propuesta'}</button></p>}
+            <textarea id="inbox-reply-draft" aria-label={en ? 'Write your message' : 'Escribe tu mensaje'} rows={2} maxLength={2000} value={replyDraft} onChange={event => setReplyDraft(event.target.value)} placeholder={en ? 'Write a message…' : 'Escribe un mensaje…'} disabled={replySaving || deliveryBlocked} readOnly={Boolean(proposalProof)} />
+          </form>
+          <div className="inbox-composer-toolbar">
+            <AttachmentComposer key={conversationDraftKey(dealerId, selected.id)} dealerId={dealerId} conversationId={selected.id} draftCache={{ read: () => attachmentDrafts.current.get(conversationDraftKey(dealerId, selected.id)), write: value => attachmentDrafts.current.set(conversationDraftKey(dealerId, selected.id), value) }} disabled={selectedConversation.state !== 'open' || replySaving || detailLoading || replyUncertain || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'} onBusy={setMediaSending} onChanged={refreshHistory} />
+            <div className="inbox-reply-tools"><button type="button" className="inbox-tool-button" title={en ? 'Propose vehicles' : 'Proponer vehículos'} onClick={() => setShowInventoryProposal(true)} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="car" size={17} /><span>{en ? 'Vehicles' : 'Vehículos'}</span></button>{conversationAgents.length > 0 && <button type="button" className="inbox-tool-button" title={en ? 'Create AI draft' : 'Crear borrador con IA'} onClick={() => { setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setConfirmAgentProcessing(false); setShowAgentDraft(true) }} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="brain" size={16} /><span>IA</span></button>}</div>
+            <span className="inbox-reply-counter">{replyDraft.length}/2000</span><button className="primary inbox-send-reply" type="submit" form="inbox-reply-form" disabled={!replyDraft.trim() || replySaving || detailLoading || deliveryBlocked}>{replySaving ? (en ? 'Sending…' : 'Enviando…') : deliveryBlocked ? (en ? 'Delivery under review' : 'Entrega en revisión') : (en ? 'Send message' : 'Enviar mensaje')}<Icon name="arrow" size={16} /></button>
+          </div>
+        </div> : <footer className="inbox-readonly-note">{en ? 'History is unavailable right now.' : 'El historial no está disponible en este momento.'}</footer>}
+      </section> : <section className="inbox-idle"><Icon name="inbox" size={30} /><h2>{en ? 'Select a conversation' : 'Selecciona una conversación'}</h2><p>{en ? 'Read, reply and review customer details here.' : 'Lee, responde y consulta los datos del cliente desde aquí.'}</p></section>}
+      {selected && detailsOpen && <>
+        {overlayDetails && <button className="inbox-details-backdrop" data-modal-backdrop aria-label={en ? 'Close contact details' : 'Cerrar detalles del contacto'} onClick={closeDetails} />}
+        <aside id="inbox-contact-details" className={`inbox-contact-details ${overlayDetails ? 'is-overlay' : ''}`} role={overlayDetails ? 'dialog' : undefined} aria-modal={overlayDetails ? true : undefined} aria-labelledby="inbox-details-title">
+          <header><h2 id="inbox-details-title">{en ? 'Contact details' : 'Detalles del contacto'}</h2><button className="inbox-icon-button" type="button" aria-label={en ? 'Close contact details' : 'Cerrar detalles del contacto'} onClick={closeDetails}><Icon name="close" size={17} /></button></header>
+          <div className="inbox-details-content"><section><h3>{en ? 'Contact' : 'Contacto'}</h3><strong translate="no">{contactLabel({displayName: selected.contactName, phone: selected.phone, email:null})}</strong><dl><div><dt>{en ? 'Phone' : 'Teléfono'}</dt><dd translate="no">{selected.phone || '—'}</dd></div><div><dt>{en ? 'Email' : 'Correo'}</dt><dd translate="no">{selectedContact?.email || '—'}</dd></div><div><dt>{en ? 'Channel' : 'Canal'}</dt><dd>{channels[selected.channel.toLowerCase()] || selected.channel}</dd></div></dl></section>
+          <section className="inbox-assignment-controls"><h3>{en ? 'Ownership' : 'Asignación'}</h3><label>{en ? 'Assigned to' : 'Asignada a'}<select aria-label={en ? 'Assign conversation' : 'Asignar conversación'} value={selected.assignedUserId ?? ''} disabled={updating || !canAssign} onChange={event => void updateSelected({ assignedUserId: event.target.value || null })}><option value="">{en ? 'Unassigned' : 'Sin asignar'}</option>{assignees.map(person => <option key={person.id} value={person.id} translate="no">{person.displayName}</option>)}</select></label><button className="secondary" disabled={updating} onClick={() => void updateSelected({ isRead: !selected.isRead })}>{selected.isRead ? (en ? 'Mark unread' : 'Marcar no leída') : (en ? 'Mark read' : 'Marcar leída')}</button></section>
           {selectedConversation && !detailError && <CommercialQualificationPanel dealerId={dealerId} conversationId={selected.id} contactId={selected.contactId} messages={threadMessages} />}
-          </div>
-          {selectedConversation && !detailError ? <div className="inbox-reply-area">
-            {replyNotice && <p className="inbox-reply-success" role="status">{replyNotice}</p>}
-            {replyError && <p className="inbox-reply-error" role="alert">{replyError}</p>}
-            <form className="inbox-reply-form" onSubmit={sendReply}>
-              <div className="inbox-reply-label-row"><label htmlFor="inbox-reply-draft">Responder</label><div className="inbox-reply-tools"><button type="button" className="secondary" onClick={() => setShowInventoryProposal(true)} disabled={replySaving || detailLoading || deliveryBlocked}>Proponer vehículos</button>{conversationAgents.length > 0 && <button type="button" className="secondary inbox-agent-draft-button" onClick={() => { setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setConfirmAgentProcessing(false); setShowAgentDraft(true) }} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="brain" size={14} />Crear borrador con IA</button>}</div></div>
-              {proposalProof && <p className="inbox-proposal-proof">Propuesta vinculada al VIN {proposalProof.vin}, USD {(proposalProof.priceCents / 100).toFixed(2)}, versión {proposalProof.rowVersion}. <button type="button" className="secondary" onClick={() => { setProposalProof(null); setReplyDraft(''); replyRequestId.current = null }}>Quitar propuesta</button></p>}
-              <textarea id="inbox-reply-draft" aria-label="Escribe tu mensaje" rows={3} maxLength={2000} value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder="Escribe un mensaje…" disabled={replySaving || deliveryBlocked} readOnly={Boolean(proposalProof)} />
-              <footer><span>{replyDraft.length}/2000</span><button className="primary" type="submit" disabled={!replyDraft.trim() || replySaving || detailLoading || deliveryBlocked}>{replySaving ? 'Enviando…' : deliveryBlocked ? 'Entrega en revisión' : replyError ? 'Reintentar envío' : 'Enviar mensaje'}</button></footer>
-            </form>
-          </div> : <footer className="inbox-readonly-note">El historial no está disponible en este momento.</footer>}
-        </>
-      </section>}
+          <section><h3>{en ? 'Saved files' : 'Archivos conservados'}</h3><p>{threadMessages.flatMap(message => message.attachments ?? []).filter(file => file.storageState === 'stored').length} {en ? 'in the loaded history' : 'en el historial cargado'}</p><small>{en ? 'Open or download each file from its message.' : 'Abre o descarga cada archivo desde su mensaje.'}</small></section></div>
+        </aside>
+      </>}
     </div>}
     {showInventoryProposal && selected && selectedConversation?.id === selected.id && <SavedProposal dealerId={dealerId} conversationId={selected.id} agentId={conversationAgents[0]?.id} messages={threadMessages} onClose={() => setShowInventoryProposal(false)} onSelect={(unit, content) => { setReplyDraft(content); setProposalProof(unit.proof); setReplyError(''); setReplyNotice('Propuesta lista para revisar. La disponibilidad se comprobará al enviar.'); replyRequestId.current = null; setShowInventoryProposal(false) }} />}
     {showAgentDraft && selected && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !agentDraftLoading) closeAgentDraft() }}><section className="dialog inbox-agent-draft-dialog" role="dialog" aria-modal="true" aria-labelledby="inbox-agent-draft-title"><header><span className="dialog-icon"><Icon name="brain" size={17} /></span><button className="icon-button" aria-label="Cerrar" onClick={closeAgentDraft} disabled={agentDraftLoading}><Icon name="close" /></button></header><h2 id="inbox-agent-draft-title">Crear borrador con IA</h2><p>Se enviarán a OpenAI los últimos mensajes, los hechos activos, la configuración de SofIA para este dealer y las instrucciones y base aprobada del agente. La política y clasificación A/B/C de SofIA se mantienen como base. No se enviará ningún mensaje automáticamente.</p><label>Agente de SofIA<select value={selectedAgentId} onChange={(event) => setSelectedAgentId(event.target.value)}>{conversationAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name} · {agent.model}</option>)}</select></label><label className="inbox-agent-consent"><input type="checkbox" checked={confirmAgentProcessing} onChange={(event) => setConfirmAgentProcessing(event.target.checked)} /><span>Confirmo que quiero enviar este contexto a OpenAI para preparar un borrador.</span></label>{agentDraftError && <p className="conversation-agents-error" role="alert">{agentDraftError}</p>}<footer><button type="button" className="secondary" onClick={closeAgentDraft} disabled={agentDraftLoading}>Cancelar</button><button type="button" className="primary" onClick={() => void generateAgentDraft()} disabled={!confirmAgentProcessing || !selectedAgentId || agentDraftLoading}>{agentDraftLoading ? 'Generando…' : 'Generar borrador'}</button></footer></section></div>}

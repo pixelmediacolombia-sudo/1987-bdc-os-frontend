@@ -148,7 +148,7 @@ describe('HGS CRM first screen', () => {
     await renderDashboard()
     await user.click(screen.getByRole('button', { name: /Laura Méndez/ }))
     expect(await screen.findByRole('heading', { name: 'Bandeja' })).toBeTruthy()
-    expect(await screen.findByText('Conversación con Laura Méndez')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Laura Méndez' })).toBeTruthy()
     expect(fetch).toHaveBeenCalledWith(expect.stringContaining('conversationId=conversation-1'), expect.any(Object))
   })
 

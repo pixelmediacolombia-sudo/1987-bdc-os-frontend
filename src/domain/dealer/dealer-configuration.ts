@@ -23,6 +23,8 @@ export type DealerConfiguration = {
       lastEventAt: string | null
     }
     metaMessaging: {
+      pageCredentialConfigured?: boolean
+      whatsappCredentialConfigured?: boolean
       oauthConfigured: boolean
       simulatorEnabled: boolean
       connectionState: 'active' | 'simulated' | 'disabled'

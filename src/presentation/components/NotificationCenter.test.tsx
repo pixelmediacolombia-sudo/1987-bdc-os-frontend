@@ -2,14 +2,16 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import NotificationCenter from './NotificationCenter'
+import { appServices } from '../../core/container'
 
 const fetchMock = vi.fn()
 const response = (payload: unknown, status = 200) => ({ ok: status < 400, status, json: async () => payload })
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.clearAllMocks() })
+const notice = (id: string) => ({ id, dealerId: 'dealer-1', dealerName: 'Dealer QA', title: `Aviso ${id}`, body: 'Texto original / English', createdAt: '2026-12-29T16:00:00Z', readAt: null })
 
 describe('NotificationCenter', () => {
-  it('shows a dealer notification and marks only that item as read', async () => {
+  it('marks a loaded dealer notification as read when the panel opens', async () => {
     const notification = { id: 'notice-1', dealerId: 'dealer-1', dealerName: 'Dealer Uno', title: 'Lead necesita atención', body: 'Revisa la nueva consulta.', createdAt: '2026-11-30T16:00:00.000Z', readAt: null }
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
@@ -22,9 +24,67 @@ describe('NotificationCenter', () => {
     const trigger = screen.getByRole('button', { name: /Notificaciones/ })
     fireEvent.click(trigger)
     expect(await screen.findByText('Lead necesita atención')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Marcar como leída: Lead necesita atención' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/backend/auth/notifications/notice-1/read?dealerId=dealer-1', expect.objectContaining({ method: 'PATCH', credentials: 'include' })))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Notificaciones' }).getAttribute('aria-label')).toBe('Notificaciones'))
+  })
+
+  it('clears the count for all loaded unread notices and skips already read items', async () => {
+    vi.spyOn(appServices.notifications, 'list').mockResolvedValue([notice('one'), notice('two'), { ...notice('old'), readAt: '2026-12-29T15:00:00Z' }])
+    const read = vi.spyOn(appServices.notifications, 'markRead').mockResolvedValue(undefined)
+    render(<NotificationCenter />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Notificaciones, 2 sin leer' }))
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+    expect(read.mock.calls.map(([item]) => item.id).sort()).toEqual(['one', 'two'])
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeTruthy())
+    expect(screen.getByText('Todo al día')).toBeTruthy()
+  })
+
+  it('shows each arriving notice once; dismissing a toast preserves unread state and opening clears it', async () => {
+    const list = vi.spyOn(appServices.notifications, 'list').mockResolvedValue([])
+    const read = vi.spyOn(appServices.notifications, 'markRead').mockResolvedValue(undefined)
+    const view = render(<NotificationCenter />)
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
+    list.mockResolvedValue([notice('new')])
+    fireEvent.focus(window)
+    expect((await screen.findByRole('status')).textContent).toContain('Aviso new')
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar aviso' }))
+    expect(read).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Notificaciones, 1 sin leer' })).toBeTruthy()
+    fireEvent.focus(window)
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(3))
+    expect(view.container.querySelectorAll('.notification-toast')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Notificaciones, 1 sin leer' }))
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1))
+    // The mocked GET deliberately remains stale; a confirmed read must win.
+    fireEvent.focus(window)
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(5))
+    expect(view.container.querySelector('.notification-count')).toBeNull()
+  })
+
+  it('marks arrivals as read while the panel is open, without an overlapping toast', async () => {
+    const list = vi.spyOn(appServices.notifications, 'list').mockResolvedValue([])
+    const read = vi.spyOn(appServices.notifications, 'markRead').mockResolvedValue(undefined)
+    const view = render(<NotificationCenter />)
+    fireEvent.click(screen.getByRole('button', { name: 'Notificaciones' }))
+    await screen.findByText('Todavía no tienes notificaciones.')
+    list.mockResolvedValue([notice('visible')])
+    fireEvent.focus(window)
+    await screen.findByText('Aviso visible')
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1))
+    expect(view.container.querySelector('.notification-toast')).toBeNull()
+    expect(view.container.querySelector('.notification-count')).toBeNull()
+  })
+
+  it('restores the count if persisting a read fails and supports an explicit retry', async () => {
+    vi.spyOn(appServices.notifications, 'list').mockResolvedValue([notice('offline')])
+    const read = vi.spyOn(appServices.notifications, 'markRead').mockRejectedValue(new Error('Sin conexión QA'))
+    render(<NotificationCenter />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Notificaciones, 1 sin leer' }))
+    await screen.findByRole('alert')
+    await screen.findByRole('button', { name: 'Notificaciones, 1 sin leer' })
+    read.mockResolvedValue(undefined)
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeTruthy())
   })
 
   it('closes on Escape and returns focus to the trigger', async () => {

@@ -46,6 +46,10 @@ export class HttpClient {
     })
   }
 
+  async postBinary<T>(path: string, file: File): Promise<T> {
+    return this.send<T>(path, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-media-type': file.type }, body: file })
+  }
+
   async put<T>(path: string, body?: unknown): Promise<T> {
     return this.send<T>(path, {
       method: 'PUT',

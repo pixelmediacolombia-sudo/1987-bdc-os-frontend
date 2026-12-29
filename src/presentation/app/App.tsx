@@ -36,6 +36,7 @@ import DealerSettingsView from '../features/dealer-settings/DealerSettingsView'
 import '../styles/raster.css'
 import '../styles/apex-brand.css'
 import '../styles/apx-responsive.css'
+import '../features/inbox/inbox-layout.css'
 import type { Language } from '../i18n/strings'
 
 type DealerEntry = Dealer

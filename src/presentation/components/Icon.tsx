@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import type { IconName } from '../app/navigation'
 
 const paths: Record<IconName, ReactNode> = {
+  paperclip: <path d="m8 12 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9m-6 10 7-7" />,
+  car: <><path d="m5 7 2-3h10l2 3 2 5v6H3v-6zM3 12h18M7 18v3m10-3v3M7 14h1m8 0h1" /></>,
   home: <><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7" /></>,
   inbox: <><path d="M4 4h16v16H4zM4 14h4l2 2h4l2-2h4" /></>,
   users: <><circle cx="9" cy="8" r="3" /><path d="M3 20c.5-3.4 2.4-5 6-5s5.5 1.6 6 5m1-14a3 3 0 0 1 0 6m1 3c2.2.5 3.4 2 3.8 5" /></>,

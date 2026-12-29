@@ -187,3 +187,15 @@ Se implementa la importación sintética de contactos, conversaciones, mensajes 
 Solo el administrador global existente opera; **qa.meta.gestor@hgs.test** consulta su dealer y recibe avisos internos, y **qa.meta.asesor@hgs.test** conserva su operación sin acceso a migración. Se mantienen identidades, contraseñas, sesiones anteriores, membresías y casos permanentes. La demostración APX-G02 queda visible en los mismos perfiles; importar historial no activa workflows, ciclos de espera ni recordatorios. Trabajo local, sin staging, commit, push ni despliegue.
 
 El inventario/exportación real de APX-G01, elección del dealer piloto, conciliación con datos reales, pruebas de proveedores y producción siguen pendientes. Este avance QA no acredita una migración real ni habilita APX-G03 por sí solo.
+
+
+## APX-G03 · avance local del 29 de diciembre de 2026
+
+Se implementaron recibos durables por activo y destinatario, compatibilidad de orden/idempotencia, texto y hora originales, referencias de imagen/audio y descarga autenticada, estados en bandeja y configuración por canal. Se conserva APX-G02 al comparar snapshots históricos. Hay tres casos QA visibles, con evidencia explícita de simulación local y sin envíos externos.
+
+La aceptación real y el corte de GHL siguen pendientes: dealer/activos reales, credenciales, suscripciones y prueba controlada de cada canal/número. [Detalle, validación y links de archivos](avance-apx-g03-canales-local-2026-12-29.md). Sin commit ni push.
+
+
+## APX-G03 · ampliación de adjuntos y archivo local
+
+Implementados envío de imagen/audio con upload multipart por activo y copia persistente en PostgreSQL; archivo automático de entrantes, reintentos durables, descarga sin depender del origen, estados de conservación y controles por dealer/asignación. El borrador se conserva y un envío incierto no se repite automáticamente. Las cuentas y casos QA anteriores permanecen. [Cierre, pruebas y todos los links de archivos](cierre-apx-g03-adjuntos-y-archivos-local-2026-12-29.md). Sin commit ni push; la aceptación real y el corte de GHL siguen pendientes.

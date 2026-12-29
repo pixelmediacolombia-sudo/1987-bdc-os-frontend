@@ -58,7 +58,12 @@ export class HttpContactRepository {
     await this.http.patch<{ conversation: InboxConversation }>(`/auth/conversations/${encodeURIComponent(conversationId)}?${query.toString()}`, input)
   }
 
-  async sendConversationMessage(dealerId: string, conversationId: string, input: { clientMessageId: string; content: string; inventoryProof?: import('../../domain/inventory/inventory').InventoryOfferProof }): Promise<ConversationMessageResponse> {
+  uploadConversationAttachment(dealerId: string, conversationId: string, uploadId: string, file: File): Promise<{attachment: {id: string; filename: string; size: number; sha256: string}}> {
+    const query = new URLSearchParams({dealerId, uploadId, filename: file.name})
+    return this.http.postBinary(`/auth/conversations/${encodeURIComponent(conversationId)}/attachments?${query}`, file)
+  }
+
+  async sendConversationMessage(dealerId: string, conversationId: string, input: { clientMessageId: string; content: string; attachmentId?: string; inventoryProof?: import('../../domain/inventory/inventory').InventoryOfferProof }): Promise<ConversationMessageResponse> {
     const query = new URLSearchParams({ dealerId })
     return this.http.post<ConversationMessageResponse>(`/auth/conversations/${encodeURIComponent(conversationId)}/messages?${query.toString()}`, input)
   }

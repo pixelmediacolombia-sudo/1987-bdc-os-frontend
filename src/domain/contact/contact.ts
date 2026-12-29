@@ -26,6 +26,11 @@ export type ContactMessage = {
   senderName?: string | null
   content: string
   status?: string
+  deliveryStatus?: 'sent' | 'delivered' | 'read' | 'failed' | null
+  deliveryAt?: string | null
+  deliveryErrorCode?: string | null
+  deliverySource?: 'meta_webhook' | 'local_qa' | null
+  attachments?: Array<{ kind: 'image' | 'audio'; filename?: string; mimeType?: string; storageState?: string; size?: number; sha256?: string; storedAt?: string; downloadUrl: string }>
   createdAt: string
 }
 
