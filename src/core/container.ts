@@ -7,6 +7,7 @@ import { GetCurrentSession } from '../application/auth/get-current-session'
 import { SignIn } from '../application/auth/sign-in'
 import { SignOut } from '../application/auth/sign-out'
 import { HttpAuthRepository } from '../infrastructure/auth/http-auth-repository'
+import { HttpWorkflowMigrationRepository } from '../infrastructure/automations/http-workflow-migration-repository'
 import { HttpClient } from '../infrastructure/http/http-client'
 import { HttpDealerRepository } from '../infrastructure/dealer/http-dealer-repository'
 import { HttpAuditRepository } from '../infrastructure/admin-audit/http-audit-repository'
@@ -47,6 +48,7 @@ const conversationAgentRepository = new HttpConversationAgentRepository(http)
 const contactReportRepository = new HttpContactReportRepository(http)
 
 export const appServices = {
+  workflowMigrations: new HttpWorkflowMigrationRepository(http),
   ghlImports: {
     list: (dealerId: string) => http.get<{ batches: import('../domain/dealer/ghl-import').ImportBatch[] }>(`/auth/dealer/ghl-backups/imports?dealerId=${encodeURIComponent(dealerId)}`),
     preview: (dealerId: string, id: string) => http.post<import('../domain/dealer/ghl-import').ImportPreview>(`/auth/dealer/ghl-backups/${encodeURIComponent(id)}/import-preview?dealerId=${encodeURIComponent(dealerId)}`, {}),

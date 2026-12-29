@@ -77,3 +77,9 @@ Buscar **APX-G05 QA-018 · ES** y **APX-G05 QA-018 · EN** en Bandeja. Se usan l
 [Seed aditivo](../scripts/seed-apx-g05-qa.cjs) y [auditoría de conservación](../scripts/audit-apx-g05-qa.cjs). No reinician usuarios, credenciales, sesiones anteriores, datos manuales ni casos ya creados. El seed tampoco renueva fuentes vencidas; la frescura real se respeta. Reactivar asistencia no activa envíos automáticos y no elimina una baja. [Cierre y archivos](cierre-apx-g05-sofia-local-2026-12-29.md).
 
 La autorización posterior para publicar APX-G05 en GitHub no cambia estas cuentas, sus credenciales o las demostraciones permanentes. La evidencia QA y los archivos temporales continúan excluidos de la publicación.
+
+## APX-G06 · workflows QA normalizados
+
+En **Automatizaciones → Workflows GHL**, el gestor habitual consulta **APX-G06 QA · asignación por canal**, **APX-G06 QA · espera y seguimiento** y el caso bloqueado **APX-G06 QA · acción pendiente**. El administrador global existente opera desde **Dealers → ficha del dealer QA → Workflows GHL**. El asesor mantiene su acceso operativo sin herramientas de migración.
+
+Se agregan dos borradores nativos, sin publicación y con ejecutor de origen; no se activan solos. Los casos reutilizan el asesor QA existente. [Seed aditivo](../scripts/seed-apx-g06-qa.cjs) y [auditoría](../scripts/audit-apx-g06-qa.cjs): no reinician cuentas, credenciales, sesiones anteriores, borradores o decisiones manuales. Cada prueba temporal usa una ubicación `qa-g06-…` y limpia únicamente sus propios registros. [Cierre y archivos](cierre-apx-g06-workflows-local-2026-12-29.md). La autorización posterior para publicar el código en GitHub conserva estas cuentas y demostraciones; el inventario real queda diferido por decisión del usuario.

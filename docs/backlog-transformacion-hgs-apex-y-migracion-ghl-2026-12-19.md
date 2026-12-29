@@ -205,3 +205,9 @@ Implementados envío de imagen/audio con upload multipart por activo y copia per
 Implementados contexto de memoria y objetivos en Bandeja, borrador editable con revisión explícita, propuesta de inventario vigente, cesión humana persistente y bloqueo por opt-out. QA-018 validado en ES/EN con gestor y asesor; se conservan las cuentas y casos anteriores. Se agregan dos casos permanentes APX-G05 sin envíos externos. También se iguala el sombreado de Configuración con el menú principal.
 
 [Cierre local, validación, límites y links de todos los archivos](cierre-apx-g05-sofia-local-2026-12-29.md). Backend y frontend actualizados en contenedores locales. Tras el cierre, el usuario autorizó publicar APX-G05 con Conventional Commits en ambos repositorios. La aceptación con proveedores reales y producción continúa pendiente. APX-G06 sigue como trabajo posterior del backlog.
+
+## APX-G06 · continuación QA local · 29 de diciembre de 2026
+
+El usuario eligió continuar solo con QA local y dejar el dealer real para después. Implementados inventario QA normalizado, reconstrucción revisada a Flow Builder, comparación de condiciones/acciones y ramas, control del ejecutor, historial y rollback a un nuevo borrador inactivo. Los workflows QA no se suscriben a eventos reales ni envían mensajes externos. El gestor consulta y abre el borrador; el administrador global opera la migración. Se conservan las cuentas y los casos anteriores.
+
+[Cierre, validación, límites e inventario de archivos](cierre-apx-g06-workflows-local-2026-12-29.md). Contenedores locales actualizados. Tras el cierre, el usuario autorizó publicar APX-G06 en GitHub con Conventional Commits para backend y frontend, excluyendo evidencia y archivos temporales. El inventario y equivalencia de workflows reales, el corte GHL y producción siguen pendientes.

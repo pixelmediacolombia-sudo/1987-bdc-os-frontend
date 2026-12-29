@@ -1,3 +1,4 @@
+import WorkflowMigrationPanel from './WorkflowMigrationPanel'
 import DealerManagementLinks, { type ManagementDestination } from '../../components/DealerManagementLinks'
 import { useUnsavedWorkspaceChanges } from '../../app/WorkspaceNavigation'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
@@ -27,6 +28,7 @@ const NODE_DRAG_MIME = 'application/x-bdc-workflow-node'
 const WORKFLOWS_PAGE_SIZE = 4
 
 export default function AutomationWorkflowsView({ search, onOpenManagement }: Props) {
+  const [migrationOpen, setMigrationOpen] = useState(false)
   const [assignees, setAssignees] = useState<InboxAssignee[]>([])
   const [assigneesLoading, setAssigneesLoading] = useState(false)
   const [assigneesError, setAssigneesError] = useState('')
@@ -450,8 +452,9 @@ export default function AutomationWorkflowsView({ search, onOpenManagement }: Pr
   </section>
 
   return <section className="automation-list-view">
-    <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions"><button type="button" className="secondary automation-ai-create" onClick={() => { setShowAiBuilder(true); setAiPrompt(''); setAiConsent(false); setAiOutcome(null); setError('') }} disabled={!dealerId}>Crear con IA</button><button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
+    <header className="automation-page-heading"><div><p className="eyebrow">AUTOMATIZA EL TRABAJO DEL DEALER</p><h1>Automatizaciones</h1><p>Diseña flujos visuales con eventos y condiciones de tu CRM.</p></div><div className="automation-page-actions"><button type="button" className="secondary" aria-expanded={migrationOpen} aria-controls="workflow-migration-panel" onClick={() => setMigrationOpen(value => !value)} disabled={!dealerId}>Workflows GHL</button><button type="button" className="secondary automation-ai-create" onClick={() => { setShowAiBuilder(true); setAiPrompt(''); setAiConsent(false); setAiOutcome(null); setError('') }} disabled={!dealerId}>Crear con IA</button><button className="primary" onClick={() => { setNameDraft(''); setShowCreate(true) }} disabled={!dealerId}><Icon name="plus" size={15} /> Nueva automatización</button></div></header>
     <DealerManagementLinks active="Automatizaciones" onOpen={onOpenManagement} />
+    {migrationOpen && dealerId && <div id="workflow-migration-panel"><WorkflowMigrationPanel key={dealerId} dealerId={dealerId} onOpenWorkflow={id => { void openWorkflow(id) }} /></div>}
     {error && <div className="automation-alert" role="alert">{error}<button className="secondary" onClick={() => { setError(''); setLoading(true); void Promise.all([appServices.automationWorkflows.list(dealerId), appServices.automationWorkflows.listFolders(dealerId)]).then(([workflows, loadedFolders]) => { setItems(workflows); setFolders(loadedFolders) }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No pudimos cargar las automatizaciones.')).finally(() => setLoading(false)) }}>Reintentar</button></div>}
     <div className="automation-library-toolbar">
       <form className="automation-library-search" role="search" onSubmit={(event) => event.preventDefault()}>
