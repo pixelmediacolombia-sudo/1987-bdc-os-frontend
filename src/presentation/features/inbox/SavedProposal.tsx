@@ -8,10 +8,11 @@ import '../inventory/inventory.css'
 
 type Candidate = { unit: AvailableInventoryUnit; reason: 'solicitado' | 'alternativa' }
 
-export default function SavedProposal({ dealerId, conversationId, agentId, messages, onClose, onSelect }: {
+export default function SavedProposal({ dealerId, conversationId, agentId, responseLanguage, messages, onClose, onSelect }: {
   dealerId: string
   conversationId?: string
   agentId?: string
+  responseLanguage?: string
   messages: ContactMessage[]
   onClose?: () => void
   onSelect: (unit: AvailableInventoryUnit, content: string) => void
@@ -95,7 +96,8 @@ export default function SavedProposal({ dealerId, conversationId, agentId, messa
       const unit = candidate.unit
       const model = `${unit.year} ${unit.make} ${unit.model}${unit.trim ? ` ${unit.trim}` : ''}`
       const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(unit.priceCents / 100)
-      onSelect(unit, `Encontré ${model} (VIN ${unit.vin}) por ${amount} en nuestro inventario. ¿Te gustaría que coordinemos una visita para verlo?`)
+      const english = /^en\b/i.test(responseLanguage ?? '')
+      onSelect(unit, english ? `I found a ${model} (VIN ${unit.vin}) for ${amount} in our inventory. Would you like to arrange a visit to see it?` : `Encontré ${model} (VIN ${unit.vin}) por ${amount} en nuestro inventario. ¿Te gustaría que coordinemos una visita para verlo?`)
       setNotice('Borrador preparado. Revísalo y decide si quieres enviarlo. Se comprobará otra vez al enviar.')
     } catch { setNotice('No pudimos revalidar la unidad. No se preparó la respuesta.') }
     finally { setBusy(false) }

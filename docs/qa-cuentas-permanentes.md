@@ -69,3 +69,11 @@ El seed [seed-apx-g03-qa.cjs](../scripts/seed-apx-g03-qa.cjs) es aditivo: no act
 ## APX-G03 · archivos conservados
 
 Buscar **APX-G03 QA · archivos conservados** en Bandeja. Usa el mismo dealer y asesor QA y agrega una imagen PNG y un audio Opus silencioso descargables desde PostgreSQL; no se conectó Meta ni se enviaron mensajes externos. [Seed aditivo](../scripts/seed-apx-g03-files-qa.cjs). No reescribe casos, archivos ni cuentas existentes. Se conserva el borrador al seleccionar/quitar un adjunto. [Cierre y validación](cierre-apx-g03-adjuntos-y-archivos-local-2026-12-29.md).
+
+## APX-G05 · memoria, inventario y atención humana
+
+Buscar **APX-G05 QA-018 · ES** y **APX-G05 QA-018 · EN** en Bandeja. Se usan las mismas cuentas, membresías y dealer QA, con asignación al asesor existente. En **SofIA** se consultan los seis hechos de compra, objetivos y modo de atención. Presupuesto total USD 22.000 e inicial USD 2.000 permanecen separados. Las unidades son sintéticas y no se enviaron mensajes externos.
+
+[Seed aditivo](../scripts/seed-apx-g05-qa.cjs) y [auditoría de conservación](../scripts/audit-apx-g05-qa.cjs). No reinician usuarios, credenciales, sesiones anteriores, datos manuales ni casos ya creados. El seed tampoco renueva fuentes vencidas; la frescura real se respeta. Reactivar asistencia no activa envíos automáticos y no elimina una baja. [Cierre y archivos](cierre-apx-g05-sofia-local-2026-12-29.md).
+
+La autorización posterior para publicar APX-G05 en GitHub no cambia estas cuentas, sus credenciales o las demostraciones permanentes. La evidencia QA y los archivos temporales continúan excluidos de la publicación.

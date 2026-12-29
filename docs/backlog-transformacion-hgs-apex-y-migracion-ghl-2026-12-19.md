@@ -199,3 +199,9 @@ La aceptación real y el corte de GHL siguen pendientes: dealer/activos reales, 
 ## APX-G03 · ampliación de adjuntos y archivo local
 
 Implementados envío de imagen/audio con upload multipart por activo y copia persistente en PostgreSQL; archivo automático de entrantes, reintentos durables, descarga sin depender del origen, estados de conservación y controles por dealer/asignación. El borrador se conserva y un envío incierto no se repite automáticamente. Las cuentas y casos QA anteriores permanecen. [Cierre, pruebas y todos los links de archivos](cierre-apx-g03-adjuntos-y-archivos-local-2026-12-29.md). Sin commit ni push; la aceptación real y el corte de GHL siguen pendientes.
+
+## APX-G05 · SofIA asistida local · 29 de diciembre de 2026
+
+Implementados contexto de memoria y objetivos en Bandeja, borrador editable con revisión explícita, propuesta de inventario vigente, cesión humana persistente y bloqueo por opt-out. QA-018 validado en ES/EN con gestor y asesor; se conservan las cuentas y casos anteriores. Se agregan dos casos permanentes APX-G05 sin envíos externos. También se iguala el sombreado de Configuración con el menú principal.
+
+[Cierre local, validación, límites y links de todos los archivos](cierre-apx-g05-sofia-local-2026-12-29.md). Backend y frontend actualizados en contenedores locales. Tras el cierre, el usuario autorizó publicar APX-G05 con Conventional Commits en ambos repositorios. La aceptación con proveedores reales y producción continúa pendiente. APX-G06 sigue como trabajo posterior del backlog.

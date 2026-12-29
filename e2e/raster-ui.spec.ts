@@ -16,6 +16,7 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
   }))
   const json = (body: object) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('**/backend/auth/tasks?**', (route) => route.fulfill(json({ tasks: [] })))
+  await page.route('**/backend/auth/inventory/available?**', (route) => route.fulfill(json({ items: [], sources: [], confirmationLimitMinutes: 30 })))
   await page.route('**/backend/auth/conversation-agents/models?**', (route) => route.fulfill(json({ models: [], providerConfigured: false })))
   await page.route('**/backend/auth/dealer/policies/**', (route) => route.fulfill(json({
     basePolicyVersion: 'shared_dealer_v1', currentVersion: 0, currentOverrides: {}, canEdit: true, history: [],
@@ -69,7 +70,7 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
   expect(await allFilter.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(17, 18, 20)')
   await allFilter.hover()
   await expect.poll(() => allFilter.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
-  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Oportunidades', 'Tareas', 'Automatizaciones', 'SofIA', 'Visitas', 'Reportes', 'Configuración']) {
+  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Oportunidades', 'Tareas', 'Automatizaciones', 'SofIA', 'Visitas', 'Resultados', 'Configuración']) {
     await page.locator('.sidebar .nav-item').filter({ hasText: section }).click()
     await expect(page.locator('.breadcrumb strong')).toHaveText(section)
     await expect(page.locator('.main-column > .content')).toBeVisible()
@@ -82,7 +83,7 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       expect(await dealerLabel.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(255, 255, 255)')
       await page.screenshot({ path: testInfo.outputPath('apex-contacts-dealer-label.png') })
     }
-    if (section === 'Reportes') {
+    if (section === 'Resultados') {
       await expect(page.getByRole('combobox', { name: 'Dealer del reporte' })).toHaveCount(0)
       await expect(page.locator('.reports-filters > label')).toHaveCount(4)
       await expect(page.locator('.reports-summary article')).toHaveCount(4)
@@ -115,7 +116,7 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       await expect(aiButton).toBeEnabled()
       await expect.poll(() => aiButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(255, 255, 255)')
       await aiButton.hover()
-      await expect.poll(() => aiButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(23, 23, 23)')
+      await expect.poll(() => aiButton.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe('rgb(17, 18, 20)')
       await expect.poll(() => aiButton.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(255, 255, 255)')
       const createButton = page.getByRole('button', { name: 'Nueva automatización' })
       await expect(createButton).toBeEnabled()
@@ -137,7 +138,7 @@ test('Raster keeps dealer modules navigable without horizontal overflow', async 
       await page.screenshot({ path: testInfo.outputPath('apex-calendar-dialog.png'), fullPage: true })
       await dialog.getByRole('button', { name: 'Cerrar' }).click()
     }
-    if (['Inicio', 'Bandeja', 'Automatizaciones', 'Reportes', 'Configuración'].includes(section)) {
+    if (['Inicio', 'Bandeja', 'Automatizaciones', 'Resultados', 'Configuración'].includes(section)) {
       await page.screenshot({ path: testInfo.outputPath(`raster-${section.toLowerCase()}.png`) })
     }
   }
@@ -242,7 +243,7 @@ test('Raster details keep the dashboard, pipeline and settings readable', async 
 
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Oportunidades' }).click()
   await expect(page.locator('.opportunity-card')).toHaveCount(1)
-  expect(await page.locator('.opportunity-lane').first().evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+  expect(await page.locator('.opportunity-lane').first().evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(250, 250, 249)')
   expect(await page.locator('.opportunity-card').first().evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
   await page.screenshot({ path: testInfo.outputPath('opportunities-refined.png') })
 
@@ -287,7 +288,7 @@ test('Raster keeps mobile navigation and core screens within the viewport', asyn
     status: 200, contentType: 'application/json', body: JSON.stringify({ dealers: [] }),
   }))
   await page.goto('/')
-  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Reportes']) {
+  for (const section of ['Inicio', 'Bandeja', 'Contactos', 'Resultados']) {
     await page.getByRole('button', { name: 'Abrir navegación' }).click()
     await page.locator('.sidebar .nav-item').filter({ hasText: section }).click()
     await expect(page.locator('.sidebar')).not.toBeInViewport()

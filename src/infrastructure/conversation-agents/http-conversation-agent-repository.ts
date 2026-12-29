@@ -1,4 +1,4 @@
-import type { ConversationAgent, ConversationAgentInput } from '../../domain/conversation-agent/conversation-agent'
+import type { ConversationAgent, ConversationAgentInput, SofiaAssistanceContext } from '../../domain/conversation-agent/conversation-agent'
 import { HttpClient } from '../http/http-client'
 import type { AvailableInventoryUnit } from '../../domain/inventory/inventory'
 
@@ -9,6 +9,14 @@ export class HttpConversationAgentRepository {
   private readonly http: HttpClient
 
   constructor(http: HttpClient) { this.http = http }
+
+  context(dealerId: string, conversationId: string): Promise<{ context: SofiaAssistanceContext }> {
+    return this.http.get(`/auth/conversations/${encodeURIComponent(conversationId)}/assistance?${new URLSearchParams({ dealerId })}`)
+  }
+
+  control(dealerId: string, conversationId: string, mode: 'assisted' | 'human', revision: number): Promise<{ context: SofiaAssistanceContext }> {
+    return this.http.put(`/auth/conversations/${encodeURIComponent(conversationId)}/assistance?${new URLSearchParams({ dealerId })}`, { mode, revision, confirm: true })
+  }
 
   async models(dealerId: string): Promise<{ models: string[]; providerConfigured: boolean }> {
     const query = new URLSearchParams({ dealerId })

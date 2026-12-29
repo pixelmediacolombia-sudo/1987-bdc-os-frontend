@@ -82,6 +82,8 @@ html::-webkit-scrollbar-button, body::-webkit-scrollbar-button,
 }
 .app-shell .nav-item:hover,
 .app-shell .configuration-nav-item:hover { background: #222427; color: #fff; }
+.app-shell .configuration-nav-item { border-top: 0; border-right: 0; border-left: 0; }
+.app-shell .configuration-nav-item.is-active { border-bottom-color: transparent; }
 .app-shell .nav-item.is-active,
 .app-shell .configuration-nav-item.is-active {
   background: #292b2e !important;

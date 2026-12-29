@@ -1,6 +1,8 @@
 import { uiLocale } from '../../i18n/ui-locale'
 import { requireSingleDealer } from '../../../domain/contact/single-dealer'
 import SavedProposal from './SavedProposal'
+import SofiaAssistancePanel from './SofiaAssistancePanel'
+import { useSofiaAssistance } from './useSofiaAssistance'
 import MessageDelivery from './MessageDelivery'
 import MessageAttachments from './MessageAttachments'
 import AttachmentComposer from './AttachmentComposer'
@@ -13,7 +15,7 @@ import { contactInitials, contactLabel } from '../../../domain/contact/contact'
 import { HttpError } from '../../../infrastructure/http/http-client'
 import Icon from '../../components/Icon'
 import CommercialQualificationPanel from './CommercialQualificationPanel'
-import type { ConversationAgent } from '../../../domain/conversation-agent/conversation-agent'
+import type { ConversationAgent, SofiaAssistanceContext } from '../../../domain/conversation-agent/conversation-agent'
 import type { InventoryOfferProof } from '../../../domain/inventory/inventory'
 
 const channels: Record<string, string> = { messenger: 'Messenger', facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', ig: 'Instagram', whatsapp: 'WhatsApp' }
@@ -35,6 +37,10 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
   const [canAssign, setCanAssign] = useState(false)
   const [items, setItems] = useState<InboxConversation[]>([])
   const [selectedId, setSelectedId] = useState('')
+  const assistance = useSofiaAssistance(dealerId, selectedId)
+  const [agentReviewDraft, setAgentReviewDraft] = useState('')
+  const [replaceDraftConfirmed, setReplaceDraftConfirmed] = useState(false)
+  const agentReviewContext = useRef<SofiaAssistanceContext | null>(null)
   const [selectedConversation, setSelectedConversation] = useState<ContactConversation | null>(null)
   const [selectedContact, setSelectedContact] = useState<ContactDetail | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -107,7 +113,7 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
     return () => { active = false }
   }, [dealerId])
 
-  const closeAgentDraft = () => { setShowAgentDraft(false); setConfirmAgentProcessing(false) }
+  const closeAgentDraft = () => { setShowAgentDraft(false); setConfirmAgentProcessing(false); setAgentReviewDraft(''); setReplaceDraftConfirmed(false); agentReviewContext.current = null }
 
   useEffect(() => {
     let active = true
@@ -158,20 +164,37 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
   }, [dealerId])
 
   const generateAgentDraft = async () => {
-    if (!selected || !dealerId || !selectedAgentId || !confirmAgentProcessing || agentDraftLoading) return
+    if (!selected || !dealerId || !selectedAgentId || !confirmAgentProcessing || agentDraftLoading || !assistance.context || assistance.context.blockReason) return
     const requestedContext = draftContext.current
+    const reviewContext = assistance.context
     setAgentDraftLoading(true)
     setAgentDraftError('')
     try {
       const result = await appServices.conversationAgents.draft(dealerId, selectedAgentId, selected.id)
       if (draftContext.current !== requestedContext) return
-      const agent = conversationAgents.find((item) => item.id === selectedAgentId)
-      setReplyDraft(result.draft)
-      setProposalProof(null)
-      setReplyNotice(`${agent?.name ?? 'El asistente'} preparó un borrador. Revísalo antes de enviarlo.`)
-      closeAgentDraft()
+      setAgentReviewDraft(result.draft)
+      agentReviewContext.current = reviewContext
+      setReplaceDraftConfirmed(false)
     } catch (cause) {
       if (draftContext.current === requestedContext) setAgentDraftError(cause instanceof Error ? cause.message : 'No pudimos generar el borrador.')
+    } finally { setAgentDraftLoading(false) }
+  }
+
+  const applyAgentDraft = async () => {
+    if (!agentReviewDraft.trim() || agentReviewDraft.length > 2000 || agentDraftLoading || (replyDraft.trim() && !replaceDraftConfirmed)) return
+    const requested = draftContext.current
+    setAgentDraftLoading(true); setAgentDraftError('')
+    try {
+      const latest = await assistance.refresh()
+      const previous = agentReviewContext.current
+      if (draftContext.current !== requested) return
+      if (!latest || latest.blockReason || !previous || latest.revision !== previous.revision || latest.latestInboundId !== previous.latestInboundId || latest.latestMessageId !== previous.latestMessageId || latest.policyVersion !== previous.policyVersion || latest.policyRevision !== previous.policyRevision || latest.preferredLanguage !== previous.preferredLanguage || JSON.stringify(latest.facts) !== JSON.stringify(previous.facts) || JSON.stringify(latest.objectives) !== JSON.stringify(previous.objectives)) {
+        setAgentDraftError(en ? 'The case changed. Refresh and create a new draft.' : 'El caso cambió. Actualiza y genera un borrador nuevo.')
+        return
+      }
+      setReplyDraft(agentReviewDraft); setProposalProof(null); replyRequestId.current = null
+      setReplyNotice(en ? 'Reviewed draft ready. Sending remains your decision.' : 'Borrador revisado y listo. Tú decides si lo envías.')
+      closeAgentDraft()
     } finally { setAgentDraftLoading(false) }
   }
 
@@ -277,11 +300,12 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
     if (historyPinned.current) historyRegion.current.scrollTop = historyRegion.current.scrollHeight
   }, [selectedConversation?.id, threadMessages.length])
   const latestOutbound = [...threadMessages].reverse().find((message) => message.direction === 'outbound')
-  const deliveryBlocked = replyUncertain || mediaSending || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'
+  const deliveryBlocked = assistance.context?.blockReason === 'opt_out' || replyUncertain || mediaSending || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'
 
   async function refreshHistory() {
     if (!selected || !dealerId || refreshingHistory) return
     const requestedContext = draftContext.current
+    void assistance.refresh()
     setRefreshingHistory(true)
     setHistoryError('')
     try {
@@ -327,9 +351,9 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
             <textarea id="inbox-reply-draft" aria-label={en ? 'Write your message' : 'Escribe tu mensaje'} rows={2} maxLength={2000} value={replyDraft} onChange={event => setReplyDraft(event.target.value)} placeholder={en ? 'Write a message…' : 'Escribe un mensaje…'} disabled={replySaving || deliveryBlocked} readOnly={Boolean(proposalProof)} />
           </form>
           <div className="inbox-composer-toolbar">
-            <AttachmentComposer key={conversationDraftKey(dealerId, selected.id)} dealerId={dealerId} conversationId={selected.id} draftCache={{ read: () => attachmentDrafts.current.get(conversationDraftKey(dealerId, selected.id)), write: value => attachmentDrafts.current.set(conversationDraftKey(dealerId, selected.id), value) }} disabled={selectedConversation.state !== 'open' || replySaving || detailLoading || replyUncertain || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'} onBusy={setMediaSending} onChanged={refreshHistory} />
-            <div className="inbox-reply-tools"><button type="button" className="inbox-tool-button" title={en ? 'Propose vehicles' : 'Proponer vehículos'} onClick={() => setShowInventoryProposal(true)} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="car" size={17} /><span>{en ? 'Vehicles' : 'Vehículos'}</span></button>{conversationAgents.length > 0 && <button type="button" className="inbox-tool-button" title={en ? 'Create AI draft' : 'Crear borrador con IA'} onClick={() => { setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setConfirmAgentProcessing(false); setShowAgentDraft(true) }} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="brain" size={16} /><span>IA</span></button>}</div>
-            <span className="inbox-reply-counter">{replyDraft.length}/2000</span><button className="primary inbox-send-reply" type="submit" form="inbox-reply-form" disabled={!replyDraft.trim() || replySaving || detailLoading || deliveryBlocked}>{replySaving ? (en ? 'Sending…' : 'Enviando…') : deliveryBlocked ? (en ? 'Delivery under review' : 'Entrega en revisión') : (en ? 'Send message' : 'Enviar mensaje')}<Icon name="arrow" size={16} /></button>
+            <AttachmentComposer key={conversationDraftKey(dealerId, selected.id)} dealerId={dealerId} conversationId={selected.id} draftCache={{ read: () => attachmentDrafts.current.get(conversationDraftKey(dealerId, selected.id)), write: value => attachmentDrafts.current.set(conversationDraftKey(dealerId, selected.id), value) }} disabled={assistance.context?.blockReason === 'opt_out' || selectedConversation.state !== 'open' || replySaving || detailLoading || replyUncertain || latestOutbound?.status === 'pending' || latestOutbound?.status === 'uncertain'} onBusy={setMediaSending} onChanged={refreshHistory} />
+            <div className="inbox-reply-tools"><button type="button" className="inbox-tool-button" title={en ? 'Propose vehicles' : 'Proponer vehículos'} onClick={() => setShowInventoryProposal(true)} disabled={replySaving || detailLoading || deliveryBlocked}><Icon name="car" size={17} /><span>{en ? 'Vehicles' : 'Vehículos'}</span></button><button type="button" className="inbox-tool-button" title={en ? 'SofIA context' : 'Contexto de SofIA'} aria-label={en ? 'SofIA context' : 'Contexto de SofIA'} onClick={() => { setDetailsOpen(true); window.requestAnimationFrame(() => document.getElementById('sofia-assistance')?.scrollIntoView({ block: 'nearest' })) }}><Icon name="brain" size={16} /><span>SofIA</span></button></div>
+            <span className="inbox-reply-counter">{replyDraft.length}/2000</span><button className="primary inbox-send-reply" type="submit" form="inbox-reply-form" disabled={!replyDraft.trim() || replySaving || detailLoading || deliveryBlocked}>{replySaving ? (en ? 'Sending…' : 'Enviando…') : assistance.context?.blockReason === 'opt_out' ? (en ? 'Contact opted out' : 'Contacto dado de baja') : deliveryBlocked ? (en ? 'Delivery under review' : 'Entrega en revisión') : (en ? 'Send message' : 'Enviar mensaje')}<Icon name="arrow" size={16} /></button>
           </div>
         </div> : <footer className="inbox-readonly-note">{en ? 'History is unavailable right now.' : 'El historial no está disponible en este momento.'}</footer>}
       </section> : <section className="inbox-idle"><Icon name="inbox" size={30} /><h2>{en ? 'Select a conversation' : 'Selecciona una conversación'}</h2><p>{en ? 'Read, reply and review customer details here.' : 'Lee, responde y consulta los datos del cliente desde aquí.'}</p></section>}
@@ -339,12 +363,13 @@ export default function InboxView({ search, onSearch, focusConversationId = '', 
           <header><h2 id="inbox-details-title">{en ? 'Contact details' : 'Detalles del contacto'}</h2><button className="inbox-icon-button" type="button" aria-label={en ? 'Close contact details' : 'Cerrar detalles del contacto'} onClick={closeDetails}><Icon name="close" size={17} /></button></header>
           <div className="inbox-details-content"><section><h3>{en ? 'Contact' : 'Contacto'}</h3><strong translate="no">{contactLabel({displayName: selected.contactName, phone: selected.phone, email:null})}</strong><dl><div><dt>{en ? 'Phone' : 'Teléfono'}</dt><dd translate="no">{selected.phone || '—'}</dd></div><div><dt>{en ? 'Email' : 'Correo'}</dt><dd translate="no">{selectedContact?.email || '—'}</dd></div><div><dt>{en ? 'Channel' : 'Canal'}</dt><dd>{channels[selected.channel.toLowerCase()] || selected.channel}</dd></div></dl></section>
           <section className="inbox-assignment-controls"><h3>{en ? 'Ownership' : 'Asignación'}</h3><label>{en ? 'Assigned to' : 'Asignada a'}<select aria-label={en ? 'Assign conversation' : 'Asignar conversación'} value={selected.assignedUserId ?? ''} disabled={updating || !canAssign} onChange={event => void updateSelected({ assignedUserId: event.target.value || null })}><option value="">{en ? 'Unassigned' : 'Sin asignar'}</option>{assignees.map(person => <option key={person.id} value={person.id} translate="no">{person.displayName}</option>)}</select></label><button className="secondary" disabled={updating} onClick={() => void updateSelected({ isRead: !selected.isRead })}>{selected.isRead ? (en ? 'Mark unread' : 'Marcar no leída') : (en ? 'Mark read' : 'Marcar leída')}</button></section>
+          <SofiaAssistancePanel context={assistance.context} loading={assistance.loading} busy={assistance.busy} error={assistance.error} canDraft={conversationAgents.length > 0} onRefresh={() => { void assistance.refresh() }} onControl={mode => { void assistance.control(mode) }} onInventory={() => { setDetailsOpen(false); setShowInventoryProposal(true) }} onDraft={() => { setDetailsOpen(false); setSelectedAgentId(conversationAgents[0]?.id ?? ''); setAgentDraftError(''); setAgentReviewDraft(''); setConfirmAgentProcessing(false); setShowAgentDraft(true) }} />
           {selectedConversation && !detailError && <CommercialQualificationPanel dealerId={dealerId} conversationId={selected.id} contactId={selected.contactId} messages={threadMessages} />}
           <section><h3>{en ? 'Saved files' : 'Archivos conservados'}</h3><p>{threadMessages.flatMap(message => message.attachments ?? []).filter(file => file.storageState === 'stored').length} {en ? 'in the loaded history' : 'en el historial cargado'}</p><small>{en ? 'Open or download each file from its message.' : 'Abre o descarga cada archivo desde su mensaje.'}</small></section></div>
         </aside>
       </>}
     </div>}
-    {showInventoryProposal && selected && selectedConversation?.id === selected.id && <SavedProposal dealerId={dealerId} conversationId={selected.id} agentId={conversationAgents[0]?.id} messages={threadMessages} onClose={() => setShowInventoryProposal(false)} onSelect={(unit, content) => { setReplyDraft(content); setProposalProof(unit.proof); setReplyError(''); setReplyNotice('Propuesta lista para revisar. La disponibilidad se comprobará al enviar.'); replyRequestId.current = null; setShowInventoryProposal(false) }} />}
-    {showAgentDraft && selected && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !agentDraftLoading) closeAgentDraft() }}><section className="dialog inbox-agent-draft-dialog" role="dialog" aria-modal="true" aria-labelledby="inbox-agent-draft-title"><header><span className="dialog-icon"><Icon name="brain" size={17} /></span><button className="icon-button" aria-label="Cerrar" onClick={closeAgentDraft} disabled={agentDraftLoading}><Icon name="close" /></button></header><h2 id="inbox-agent-draft-title">Crear borrador con IA</h2><p>Se enviarán a OpenAI los últimos mensajes, los hechos activos, la configuración de SofIA para este dealer y las instrucciones y base aprobada del agente. La política y clasificación A/B/C de SofIA se mantienen como base. No se enviará ningún mensaje automáticamente.</p><label>Agente de SofIA<select value={selectedAgentId} onChange={(event) => setSelectedAgentId(event.target.value)}>{conversationAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name} · {agent.model}</option>)}</select></label><label className="inbox-agent-consent"><input type="checkbox" checked={confirmAgentProcessing} onChange={(event) => setConfirmAgentProcessing(event.target.checked)} /><span>Confirmo que quiero enviar este contexto a OpenAI para preparar un borrador.</span></label>{agentDraftError && <p className="conversation-agents-error" role="alert">{agentDraftError}</p>}<footer><button type="button" className="secondary" onClick={closeAgentDraft} disabled={agentDraftLoading}>Cancelar</button><button type="button" className="primary" onClick={() => void generateAgentDraft()} disabled={!confirmAgentProcessing || !selectedAgentId || agentDraftLoading}>{agentDraftLoading ? 'Generando…' : 'Generar borrador'}</button></footer></section></div>}
+    {showInventoryProposal && selected && selectedConversation?.id === selected.id && <SavedProposal dealerId={dealerId} conversationId={selected.id} agentId={assistance.context && !assistance.context.blockReason ? (selectedAgentId || conversationAgents[0]?.id) : undefined} responseLanguage={assistance.context?.preferredLanguage || selectedContact?.preferredLanguage} messages={threadMessages} onClose={() => setShowInventoryProposal(false)} onSelect={(unit, content) => { setReplyDraft(content); setProposalProof(unit.proof); setReplyError(''); setReplyNotice('Propuesta lista para revisar. La disponibilidad se comprobará al enviar.'); replyRequestId.current = null; setShowInventoryProposal(false) }} />}
+    {showAgentDraft && selected && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !agentDraftLoading) closeAgentDraft() }}><section className="dialog inbox-agent-draft-dialog" role="dialog" aria-modal="true" aria-labelledby="inbox-agent-draft-title"><header><span className="dialog-icon"><Icon name="brain" size={17} /></span><button className="icon-button" aria-label="Cerrar" onClick={closeAgentDraft} disabled={agentDraftLoading}><Icon name="close" /></button></header><h2 id="inbox-agent-draft-title">Crear borrador con IA</h2><p>Se enviarán a OpenAI los últimos mensajes, los hechos activos, la configuración de SofIA para este dealer y las instrucciones y base aprobada del agente. La política y clasificación A/B/C de SofIA se mantienen como base. No se enviará ningún mensaje automáticamente.</p><label>Agente de SofIA<select value={selectedAgentId} onChange={(event) => setSelectedAgentId(event.target.value)}>{conversationAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name} · {agent.model}</option>)}</select></label><label className="inbox-agent-consent"><input type="checkbox" checked={confirmAgentProcessing} onChange={(event) => setConfirmAgentProcessing(event.target.checked)} /><span>Confirmo que quiero enviar este contexto a OpenAI para preparar un borrador.</span></label>{agentReviewDraft && <div className="inbox-agent-review"><label htmlFor="sofia-reviewed-draft">{en ? 'Review and edit the draft' : 'Revisa y edita el borrador'}</label><textarea id="sofia-reviewed-draft" translate="no" maxLength={2000} value={agentReviewDraft} onChange={event => setAgentReviewDraft(event.target.value)} />{replyDraft.trim() && <label><input type="checkbox" checked={replaceDraftConfirmed} onChange={event => setReplaceDraftConfirmed(event.target.checked)} />{en ? 'Replace my current text draft with this reviewed version.' : 'Reemplazar mi borrador actual con esta versión revisada.'}</label>}<button type="button" className="primary" disabled={agentDraftLoading || !agentReviewDraft.trim() || Boolean(replyDraft.trim() && !replaceDraftConfirmed)} onClick={() => void applyAgentDraft()}>{en ? 'Use reviewed draft' : 'Usar borrador revisado'}</button></div>}{agentDraftError && <p className="conversation-agents-error" role="alert">{agentDraftError}</p>}<footer><button type="button" className="secondary" onClick={closeAgentDraft} disabled={agentDraftLoading}>Cancelar</button><button type="button" className="primary" onClick={() => void generateAgentDraft()} disabled={!confirmAgentProcessing || !selectedAgentId || agentDraftLoading}>{agentDraftLoading ? 'Generando…' : 'Generar borrador'}</button></footer></section></div>}
   </section>
 }

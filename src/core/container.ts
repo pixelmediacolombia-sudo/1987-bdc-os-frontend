@@ -214,6 +214,8 @@ export const appServices = {
     markRead: (notification: import('../domain/notification/notification').NotificationRecord) => notificationRepository.markRead(notification),
   },
   conversationAgents: {
+    context: (dealerId: string, conversationId: string) => conversationAgentRepository.context(dealerId, conversationId),
+    control: (dealerId: string, conversationId: string, mode: 'assisted' | 'human', revision: number) => conversationAgentRepository.control(dealerId, conversationId, mode, revision),
     models: (dealerId: string) => conversationAgentRepository.models(dealerId),
     list: (dealerId: string) => conversationAgentRepository.list(dealerId),
     save: (input: import('../domain/conversation-agent/conversation-agent').ConversationAgentInput, agentId?: string) => conversationAgentRepository.save(input, agentId),
