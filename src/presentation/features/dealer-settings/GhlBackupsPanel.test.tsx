@@ -6,7 +6,7 @@ import GhlBackupsPanel from './GhlBackupsPanel'
 import type { GhlBackup } from '../../../domain/dealer/ghl-backup'
 
 const archive: GhlBackup = { id:'backup-qa',dealerId:'dealer-qa',locationId:'qa-permanent-apx-g01',locationName:'APX-G01 QA',capturedAt:'2026-12-28T16:00:00Z',createdAt:'2026-12-28T16:00:00Z',checksum:'a'.repeat(64),restoreCheckedAt:null,inventory:{totalRecords:13,complete:true,unresolvedReferences:0,collections:[{kind:'contacts',status:'complete',count:1,sourceTotal:1,owner:'qa.meta.gestor@hgs.test',from:'2026-12-28T00:00:00Z',to:'2026-12-28T23:59:59Z'}]} }
-beforeEach(()=>{vi.spyOn(appServices.ghlBackups,'list').mockResolvedValue({backups:[archive]})})
+beforeEach(()=>{vi.spyOn(appServices.ghlBackups,'list').mockResolvedValue({backups:[archive]});vi.spyOn(appServices.ghlImports,'list').mockResolvedValue({batches:[]})})
 afterEach(()=>{cleanup();vi.restoreAllMocks()})
 it('keeps the manager on read-only status without upload, download or restore controls',async()=>{
   render(<GhlBackupsPanel dealerId="dealer-qa" readOnly />)

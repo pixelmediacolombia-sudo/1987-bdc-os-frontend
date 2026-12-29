@@ -47,6 +47,13 @@ const conversationAgentRepository = new HttpConversationAgentRepository(http)
 const contactReportRepository = new HttpContactReportRepository(http)
 
 export const appServices = {
+  ghlImports: {
+    list: (dealerId: string) => http.get<{ batches: import('../domain/dealer/ghl-import').ImportBatch[] }>(`/auth/dealer/ghl-backups/imports?dealerId=${encodeURIComponent(dealerId)}`),
+    preview: (dealerId: string, id: string) => http.post<import('../domain/dealer/ghl-import').ImportPreview>(`/auth/dealer/ghl-backups/${encodeURIComponent(id)}/import-preview?dealerId=${encodeURIComponent(dealerId)}`, {}),
+    execute: (dealerId: string, id: string, checksum: string) => http.post<import('../domain/dealer/ghl-import').ImportDetails>(`/auth/dealer/ghl-backups/${encodeURIComponent(id)}/import?dealerId=${encodeURIComponent(dealerId)}`, { confirm: true, checksum }),
+    details: (dealerId: string, id: string) => http.get<import('../domain/dealer/ghl-import').ImportDetails>(`/auth/dealer/ghl-backups/imports/${encodeURIComponent(id)}?dealerId=${encodeURIComponent(dealerId)}`),
+    rollback: (dealerId: string, id: string) => http.post<import('../domain/dealer/ghl-import').ImportBatch>(`/auth/dealer/ghl-backups/imports/${encodeURIComponent(id)}/rollback?dealerId=${encodeURIComponent(dealerId)}`, { confirm: true }),
+  },
   ghlBackups: {
     list: (dealerId: string) => http.get<{ backups: import('../domain/dealer/ghl-backup').GhlBackup[] }>(`/auth/dealer/ghl-backups?dealerId=${encodeURIComponent(dealerId)}`),
     save: (dealerId: string, bundle: unknown) => http.post<{ backup: import('../domain/dealer/ghl-backup').GhlBackup; reused: boolean }>(`/auth/dealer/ghl-backups?dealerId=${encodeURIComponent(dealerId)}`, bundle),

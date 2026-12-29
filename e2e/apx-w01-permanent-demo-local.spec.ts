@@ -43,9 +43,18 @@ test('APX-W01 keeps the review demonstration visible in the same permanent QA pr
       if (role === 'ADVISOR') await expect(page.getByRole('combobox', { name: 'Asignar conversación' })).toBeDisabled()
       await shot('bdc')
       await navigate('Visitas')
+      await expect(page.locator('.calendar-layout')).toBeVisible()
       const picker = page.getByLabel('Día de visita', { exact: true })
       const visitDay = demo.appointments.find(a => a.id === demo.ids.advisorVisit)!.day
       if (await picker.isVisible()) await picker.fill(visitDay)
+      else {
+        // Permanent appointments keep their original dates when QA runs on a later day.
+        const viewport = page.viewportSize()!
+        await page.setViewportSize({ width: 390, height: viewport.height })
+        await picker.fill(visitDay)
+        await expect(picker).toHaveValue(visitDay)
+        await page.setViewportSize(viewport)
+      }
       const advisorVisit = page.locator('.calendar-agenda-item').filter({ hasText: 'APX-W01 QA · visita con VIN' })
       await expect(advisorVisit).toBeVisible()
       const managerVisit = page.locator('.calendar-agenda-item').filter({ hasText: 'APX-W01 QA · cita privada del gestor' })

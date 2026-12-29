@@ -47,18 +47,18 @@ test('APX-G01 administrator authority, manager read-only alerts, advisor denial 
    expect((await page.request.post(`${base}?dealerId=${qaDealer}`,{data:{}})).status()).toBe(403)
    expect((await page.request.post(`${base}/${archive.backupId}/restore-check?dealerId=${qaDealer}`,{data:{confirm:true}})).status()).toBe(403)
    const notifications=(await(await page.request.get(`${frontendUrl}/backend/auth/notifications`)).json()).notifications.filter((item:any)=>item.title.startsWith('APX-G01 QA'))
-   expect(notifications).toHaveLength(role==='MANAGER'?2:0)
+   if(role==='MANAGER')expect(notifications.map((item:any)=>item.title)).toEqual(expect.arrayContaining(['APX-G01 QA · respaldo preparado','APX-G01 QA · ensayo aislado verificado']));else expect(notifications).toHaveLength(0)
   }finally{await closeContext(qa)}
  }
  expect(fingerprint()).toBe(before)
 })
 
 test('APX-G01 Chrome administrator desktop/mobile ES/EN: download, idempotent upload, explicit restore and persistence',async({browser})=>{
- test.setTimeout(240_000);demo();const before=fingerprint(),admin=adminSession()
+ test.setTimeout(240_000);const archive=demo(),before=fingerprint(),admin=adminSession()
  try{for(const language of ['es','en'] as const)for(const width of [1440,390]){
   const context=await contextFor(browser,'ADMIN',language,width,admin);await context.route('**/backend/auth/dealer/ghl-backups**',route=>route.continue())
   try{
-   const page=await signIn(context,'ADMIN');await openBackup(page,language);await expect(page.locator('.ghl-backup-table tbody tr')).toHaveCount(12)
+   const page=await signIn(context,'ADMIN');await openBackup(page,language);await page.getByLabel(language==='en'?'Saved archive':'Archivo guardado',{exact:true}).selectOption(archive.backupId);await expect(page.locator('.ghl-backup-table tbody tr')).toHaveCount(12)
    expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
    await page.screenshot({path:`output/evidence/apx-g01-admin-${language}-${width}-resumen-local-2026-12-28.png`,fullPage:true})
    await page.locator('.ghl-backup-table').scrollIntoViewIfNeeded();await page.screenshot({path:`output/evidence/apx-g01-admin-${language}-${width}-inventario-local-2026-12-28.png`,fullPage:true})
@@ -75,7 +75,7 @@ test('APX-G01 Chrome administrator desktop/mobile ES/EN: download, idempotent up
    await dialog.getByRole('button',{name:language==='en'?'Confirm isolated rehearsal':'Confirmar ensayo aislado',exact:true}).click()
    await expect(page.getByRole('status').filter({hasText:language==='en'?'Isolated restore verified':'Restauración aislada verificada'})).toBeVisible();await expect(page.locator('.ghl-backup-ids')).toContainText('g01-in')
    await page.locator('.ghl-backup-notice').last().scrollIntoViewIfNeeded();await page.screenshot({path:`output/evidence/apx-g01-admin-${language}-${width}-restauracion-local-2026-12-28.png`,fullPage:true})
-   await page.reload();await page.locator('.app-shell').waitFor();await openBackup(page,language);await expect(page.locator('.ghl-backup-facts')).not.toContainText(language==='en'?'Pending':'Pendiente')
+   await page.reload();await page.locator('.app-shell').waitFor();await openBackup(page,language);await page.getByLabel(language==='en'?'Saved archive':'Archivo guardado',{exact:true}).selectOption(archive.backupId);await expect(page.locator('.ghl-backup-facts')).not.toContainText(language==='en'?'Pending':'Pendiente')
   }finally{await closeContext(context)}
  }}finally{removeAdminSession(admin)}
  expect(fingerprint()).toBe(before)

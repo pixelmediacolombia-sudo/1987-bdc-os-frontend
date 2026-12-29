@@ -179,3 +179,11 @@ Decisión de autoridad: **solo el administrador global ejecuta operaciones de mi
 Validación: frontend **185/185**, contrato backend **4/4**, Chrome real APX-G01 **3/3** y regresiones Chrome APX-W01/Reportes-Meta **2/2**. Se reconstruyen/recrean los servicios afectados y quedan seis saludables. La auditoría confirma un respaldo, un ensayo, dos avisos del gestor y cero del asesor; el runtime sin contexto de dealer no ve filas. No se modifica ningún registro operativo mediante el ensayo. Lint código 0 y 81 advertencias existentes.
 
 No hubo exportación real de GHL, importación operativa, envíos externos, commit ni push. Las capturas/evidencia y temporales siguen solo en local. Para continuar con datos reales debe elegirse el dealer y verificarse su inventario; la importación idempotente y conciliación operativa pertenecen a APX-G02. Los permisos y avisos deberán mantenerse en esos recorridos. La migración real y aceptación productiva de APX-G01 permanecen abiertas.
+
+## APX-G02 · continuación QA local del 29 de diciembre
+
+Se implementa la importación sintética de contactos, conversaciones, mensajes y citas con vista previa, correspondencia de responsables existentes, metadatos de consentimiento/procedencia y conciliación de origen/destino. Los calendarios, workflows, números, formularios y páginas quedan como inventario. La repetición conserva el lote y los conflictos de origen no sobrescriben datos anteriores. La reversión comprueba cambios y vínculos posteriores antes de eliminar exclusivamente registros del lote. [Contrato, validación, límites y archivos por repositorio](avance-apx-g02-importacion-local-2026-12-29.md).
+
+Solo el administrador global existente opera; **qa.meta.gestor@hgs.test** consulta su dealer y recibe avisos internos, y **qa.meta.asesor@hgs.test** conserva su operación sin acceso a migración. Se mantienen identidades, contraseñas, sesiones anteriores, membresías y casos permanentes. La demostración APX-G02 queda visible en los mismos perfiles; importar historial no activa workflows, ciclos de espera ni recordatorios. Trabajo local, sin staging, commit, push ni despliegue.
+
+El inventario/exportación real de APX-G01, elección del dealer piloto, conciliación con datos reales, pruebas de proveedores y producción siguen pendientes. Este avance QA no acredita una migración real ni habilita APX-G03 por sí solo.

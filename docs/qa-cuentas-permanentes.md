@@ -51,3 +51,9 @@ En APX-Q01 se unifica el nombre visible como **Resultados** (**Results** en ingl
 Después de comprobar el cierre local, el usuario autorizó publicar APX-Q01 en backend y frontend. Esta publicación mantiene las mismas cuentas QA, contraseñas, sesiones, membresías y casos visibles; no ejecuta una limpieza ni reinicializa los volúmenes. Las credenciales y archivos temporales continúan fuera de Git.
 
 Publicación autorizada posteriormente: el usuario indicó hacer commit y push de backend y frontend para estas tareas. Se conserva la demostración local y la regla de reutilización de **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**. Publicar los scripts y las pruebas no borra ni exporta la base de datos local. Contraseñas, sesiones y archivos `.env*` no forman parte de los commits. [Registro de publicación](bitacora-hgs-crm-2026-12-28.md).
+
+## APX-G02 · importación sintética permanente del 29 de diciembre
+
+Se conservan las mismas cuentas **qa.meta.gestor@hgs.test** y **qa.meta.asesor@hgs.test**, su único dealer y el administrador global existente. El respaldo **APX-G02 QA · importación permanente** y su contacto **APX-G02 QA · contacto importado**, conversación de dos mensajes y cita del 29/12/2026 permanecen para revisión. Los registros operativos se asignan al asesor original; el gestor mantiene su consulta habitual. No se activan canales, recordatorios ni workflows.
+
+`node scripts/seed-apx-g02-qa.cjs` solo conserva el archivo si falta; no reinicia registros operativos, cambios manuales o lotes revertidos. Las pruebas reutilizan identidades, crean sus lotes temporales con IDs de origen `g02-temp-…` y limpian solo esos IDs. La importación/reversión permanente es una operación explícita del administrador; el gestor consulta y recibe avisos, y el asesor no accede al módulo. [Contrato, alcance e inventario de archivos](avance-apx-g02-importacion-local-2026-12-29.md).
