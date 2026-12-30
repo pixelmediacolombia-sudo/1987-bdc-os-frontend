@@ -1,0 +1,214 @@
+.capture-migration {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.capture-migration :is(h3, h4, h5, p),
+.capture-dialog :is(h3, p) {
+  margin: 0;
+}
+.capture-migration p,
+.capture-dialog p {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.capture-migration h3,
+.capture-dialog h3 {
+  font-size: 19px;
+}
+.capture-migration :is(h4, h5) {
+  font-size: 15px;
+}
+.capture-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.capture-actions button,
+.capture-batches button {
+  min-height: 40px;
+  border-radius: 0;
+}
+.capture-batches,
+.capture-detail,
+.capture-preview {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.capture-batches article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.capture-batches article > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.capture-preview,
+.capture-rehearsal {
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+.capture-detail {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.capture-table {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+.capture-table table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.capture-table :is(th, td) {
+  padding: 12px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.capture-table td > :is(strong, span, small) {
+  display: block;
+  margin-bottom: 6px;
+}
+.capture-table ul {
+  margin: 0 0 10px;
+  padding-left: 16px;
+}
+.capture-rehearsal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.capture-rehearsal > :is(h4, p, .capture-consents, .capture-actions) {
+  grid-column: 1 / -1;
+}
+.capture-rehearsal label,
+.capture-dialog label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.capture-rehearsal :is(input:not([type='checkbox']), select),
+.capture-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.capture-consents {
+  display: grid;
+  gap: 14px;
+}
+.capture-migration .capture-check,
+.capture-dialog .capture-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.capture-migration .capture-check input[type='checkbox'],
+.capture-dialog .capture-check input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+}
+.capture-record {
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.capture-record summary {
+  cursor: pointer;
+}
+.capture-record :is(dd, dl) {
+  margin: 8px 0;
+}
+.capture-record dt {
+  font-weight: 600;
+}
+.capture-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.capture-comparison pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.capture-history {
+  display: grid;
+  gap: 14px;
+  padding-left: 22px;
+  font-size: 13px;
+}
+.capture-error,
+.capture-notice {
+  padding: 12px;
+  border: 1px solid var(--line);
+}
+.capture-error {
+  color: var(--danger, #9f241b);
+}
+.capture-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+}
+.capture-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.capture-dialog form {
+  display: grid;
+  gap: 16px;
+}
+.capture-dialog textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+@media (max-width: 600px) {
+  .capture-rehearsal,
+  .capture-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .capture-batches article {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .capture-preview,
+  .capture-rehearsal,
+  .capture-dialog {
+    padding: 14px;
+  }
+}

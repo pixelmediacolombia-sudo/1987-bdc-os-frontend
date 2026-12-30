@@ -6,6 +6,7 @@ import { useUnsavedWorkspaceChanges } from '../../app/WorkspaceNavigation'
 import type { Language } from '../../i18n/strings'
 import './ghl-backups.css'
 import OperationMigrationPanel from './OperationMigrationPanel'
+import CaptureMigrationPanel from './CaptureMigrationPanel'
 import GhlImportPanel from './GhlImportPanel'
 
 const names: Record<string, [string, string]> = {
@@ -270,6 +271,13 @@ export default function GhlBackupsPanel({
       </p>
       {readOnly && (
         <OperationMigrationPanel key={dealerId} dealerId={dealerId} language={language} />
+      )}
+      {readOnly && (
+        <CaptureMigrationPanel
+          key={`capture:${dealerId}`}
+          dealerId={dealerId}
+          language={language}
+        />
       )}
       {notice && (
         <p className="ghl-backup-notice" role="status">

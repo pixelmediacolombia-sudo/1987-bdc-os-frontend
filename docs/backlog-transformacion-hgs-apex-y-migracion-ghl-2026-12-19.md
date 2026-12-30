@@ -1,5 +1,22 @@
 # HGS Apex — transformación del CRM y migración gradual desde GHL
 
+## Continuidad APX-G09 · 30 de diciembre de 2026
+
+Se incorpora un inventario QA por dealer de formularios y páginas, validación del mapeo y los textos
+de consentimiento, ensayo de captura sin duplicados y selección/retorno local con historial. El
+administrador global opera y el gestor consulta su dealer; el asesor no accede a migración. Se
+conservan las cuentas QA existentes y sus datos. Solo se aceptan manifiestos QA con URLs `.invalid`;
+no es un importador de exportaciones reales de GHL ni un constructor de páginas.
+
+Las capturas QA conservan campos originales y normalizados, formulario/página de origen, actor,
+fecha y consentimiento de tratamiento/marketing. Crean únicamente contactos sintéticos propios,
+sin fusionar ni cambiar el consentimiento de los anteriores. No se publican formularios o páginas,
+no se aplican redirecciones y no hay llamadas ni envíos a proveedores. El inventario real, decisión
+de alternativa, contratos, consentimiento legal, accesos del dealer piloto y pruebas de tráfico real
+siguen pendientes. GHL conserva los flujos que dependan de sus formularios y páginas.
+
+[Avance local APX-G09 y archivos](avance-apx-g09-formularios-paginas-local-2026-12-30.md).
+
 ## Continuidad APX-G08 · 30 de diciembre de 2026
 
 Se implementan y ensayan en QA local la procedencia del anuncio B y el VIN declarado con referencia,

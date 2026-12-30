@@ -10,6 +10,7 @@ import { HttpAuthRepository } from '../infrastructure/auth/http-auth-repository'
 import { HttpWorkflowMigrationRepository } from '../infrastructure/automations/http-workflow-migration-repository'
 import { HttpClient } from '../infrastructure/http/http-client'
 import { HttpOperationMigrationRepository } from '../infrastructure/dealer/http-operation-migration-repository'
+import { HttpCaptureMigrationRepository } from '../infrastructure/dealer/http-capture-migration-repository'
 import { HttpDealerRepository } from '../infrastructure/dealer/http-dealer-repository'
 import { HttpAuditRepository } from '../infrastructure/admin-audit/http-audit-repository'
 import { ListAuditEvents } from '../application/admin-audit/list-audit-events'
@@ -49,6 +50,7 @@ const conversationAgentRepository = new HttpConversationAgentRepository(http)
 const contactReportRepository = new HttpContactReportRepository(http)
 
 export const appServices = {
+  captureMigrations: new HttpCaptureMigrationRepository(http),
   operationMigrations: new HttpOperationMigrationRepository(http),
   workflowMigrations: new HttpWorkflowMigrationRepository(http),
   ghlImports: {

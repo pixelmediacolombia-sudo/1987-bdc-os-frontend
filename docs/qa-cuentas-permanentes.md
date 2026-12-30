@@ -1,5 +1,31 @@
 # HGS Apex: cuentas permanentes para QA
 
+## APX-G09 · formularios y páginas · 30 de diciembre de 2026
+
+Se reutilizan el administrador global, `qa.meta.gestor@hgs.test` y `qa.meta.asesor@hgs.test` sin cambiar
+contraseñas, pertenencia al dealer ni datos anteriores. El administrador realiza los ensayos y el
+gestor consulta su único dealer. El asesor conserva su operación diaria sin herramientas de migración.
+
+- Administrador: **Dealers → HGS Apex · DEMO QA permanente → Formularios y páginas**.
+- Gestor: **Configuración → Respaldo GHL → Formularios y páginas → Ver inventario**.
+
+La demostración permanente **APX-G09 QA · formularios y páginas** contiene dos formularios y una página
+con URLs reservadas `.invalid`. Sus dos capturas crean contactos sintéticos distintos, conservan
+campos originales, origen, consentimiento de tratamiento y la elección de marketing. Una captura
+rechaza marketing y la otra lo acepta solo como evidencia QA. El consentimiento global del contacto
+queda `unknown`; no se fusiona con contactos existentes, ni se crean conversaciones o comunicaciones.
+
+El administrador puede cargar un inventario JSON QA o preparar el ejemplo, validar el mapeo,
+confirmar su registro y ensayar capturas. Preparar la alternativa exige cubrir todos los activos
+en uso. La selección local y su retorno tienen versión, motivo e historial; no publican páginas,
+redirigen tráfico ni cambian GHL real. Las capturas y consentimientos se conservan tras el retorno.
+
+Preparación aditiva: `node scripts/seed-apx-g09-qa.cjs`. Revisión sin escritura:
+`node scripts/seed-apx-g09-qa.cjs --check`. Repetir la preparación conserva el inventario existente
+y los cambios manuales. Los ensayos propios temporales usan otro origen y se limpian por su ID exacto.
+
+[Alcance, comprobaciones y archivos APX-G09](avance-apx-g09-formularios-paginas-local-2026-12-30.md).
+
 ## APX-G08 · CAPI y reportes · 30 de diciembre de 2026
 
 Meta, sus reportes y las herramientas de señal comercial corresponden exclusivamente al gestor

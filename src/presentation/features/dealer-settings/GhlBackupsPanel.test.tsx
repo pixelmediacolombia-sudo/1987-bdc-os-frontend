@@ -32,6 +32,7 @@ const archive: GhlBackup = {
   },
 }
 beforeEach(() => {
+  vi.spyOn(appServices.captureMigrations, 'list').mockResolvedValue({ items: [], canManage: false })
   vi.spyOn(appServices.ghlBackups, 'list').mockResolvedValue({ backups: [archive] })
   vi.spyOn(appServices.ghlImports, 'list').mockResolvedValue({ batches: [] })
 })

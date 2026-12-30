@@ -1,5 +1,6 @@
 // UI copy only; dealer content and message bodies opt out with translate="no".
 export const regressionEnglish: Record<string, string> = {
+  'Formularios y páginas': 'Forms and pages',
   'Conciliadas para preparar emisor': 'Reconciled for emitter preparation',
   'Resultados inciertos registrados': 'Recorded uncertain outcomes',
   'Conciliación de señales': 'Signal reconciliation',
