@@ -13,6 +13,7 @@ const response = (payload: unknown, status = 200) => ({
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.clearAllMocks()
@@ -28,6 +29,51 @@ const notice = (id: string) => ({
 })
 
 describe('NotificationCenter', () => {
+  it('shows pending notices on entry once per recipient and remembers them across remounts', async () => {
+    vi.spyOn(appServices.notifications, 'list').mockResolvedValue([notice('pending')])
+    const read = vi.spyOn(appServices.notifications, 'markRead').mockResolvedValue(undefined)
+    const first = render(<NotificationCenter recipientId="manager" />)
+    expect((await screen.findByRole('status')).textContent).toContain('Aviso pending')
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar aviso' }))
+    first.unmount()
+    const second = render(<NotificationCenter recipientId="manager" />)
+    await screen.findByRole('button', { name: 'Notificaciones, 1 sin leer' })
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(read).not.toHaveBeenCalled()
+    second.unmount()
+    render(<NotificationCenter recipientId="advisor" />)
+    expect((await screen.findByRole('status')).textContent).toContain('Aviso pending')
+    expect(localStorage.getItem('hgs:notification-toasts:manager')).not.toContain('Texto original')
+  })
+
+  it('does not consume an arriving notice while the document is hidden', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    vi.spyOn(appServices.notifications, 'list').mockResolvedValue([notice('hidden')])
+    render(<NotificationCenter recipientId="manager" />)
+    await screen.findByRole('button', { name: 'Notificaciones, 1 sin leer' })
+    expect(screen.queryByRole('status')).toBeNull()
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    fireEvent(document, new Event('visibilitychange'))
+    expect((await screen.findByRole('status')).textContent).toContain('Aviso hidden')
+  })
+
+  it('coalesces overlapping focus polls so a slow response can still produce a toast', async () => {
+    let resolve!: (items: ReturnType<typeof notice>[]) => void
+    const list = vi.spyOn(appServices.notifications, 'list').mockImplementation(
+      () =>
+        new Promise((done) => {
+          resolve = done
+        }),
+    )
+    render(<NotificationCenter />)
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
+    fireEvent.focus(window)
+    fireEvent.focus(window)
+    expect(list).toHaveBeenCalledTimes(1)
+    resolve([notice('slow')])
+    expect((await screen.findByRole('status')).textContent).toContain('Aviso slow')
+  })
+
   it('marks a loaded dealer notification as read when the panel opens', async () => {
     const notification = {
       id: 'notice-1',

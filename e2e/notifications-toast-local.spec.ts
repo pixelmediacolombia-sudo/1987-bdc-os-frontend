@@ -176,6 +176,12 @@ for (const role of ['MANAGER', 'ADVISOR'] as const)
         const page = await signIn(context, role)
         const badge = page.locator('.notification-count')
         await expect(badge).toHaveText('1')
+        await expect(page.locator('.notification-toast')).toContainText('Toast QA · historial')
+        await page
+          .getByRole('button', {
+            name: language === 'es' ? 'Descartar aviso' : 'Dismiss notification',
+          })
+          .click()
         await expect(page.locator('.notification-toast')).toHaveCount(0)
         const second = addNotice(data.owner, prefix, 'nueva consulta')
         allowed.add(second)

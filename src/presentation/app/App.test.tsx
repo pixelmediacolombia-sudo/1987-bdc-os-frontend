@@ -773,11 +773,21 @@ describe('HGS CRM first screen', () => {
 
   it('retries the live admin directory after a recoverable load error', async () => {
     const user = userEvent.setup()
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ authenticated: true, user: localAdmin }))
-      .mockResolvedValueOnce(jsonResponse({ error: 'Servicio no disponible.' }, 503))
-      .mockResolvedValueOnce(jsonResponse({ dealers: adminDealers }))
+    let directoryAttempts = 0
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/auth/notifications'))
+        return Promise.resolve(jsonResponse({ notifications: [] }))
+      if (url.endsWith('/admin/dealers')) {
+        directoryAttempts++
+        return Promise.resolve(
+          directoryAttempts === 1
+            ? jsonResponse({ error: 'Servicio no disponible.' }, 503)
+            : jsonResponse({ dealers: adminDealers }),
+        )
+      }
+      return Promise.resolve(jsonResponse({ authenticated: true, user: localAdmin }))
+    })
     vi.stubGlobal('fetch', fetchMock)
     render(<App />)
     await screen.findByRole('heading', { name: 'Administración de dealers' })

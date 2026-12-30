@@ -11,6 +11,7 @@ import { HttpWorkflowMigrationRepository } from '../infrastructure/automations/h
 import { HttpClient } from '../infrastructure/http/http-client'
 import { HttpOperationMigrationRepository } from '../infrastructure/dealer/http-operation-migration-repository'
 import { HttpCaptureMigrationRepository } from '../infrastructure/dealer/http-capture-migration-repository'
+import { HttpPilotRehearsalRepository } from '../infrastructure/dealer/http-pilot-rehearsal-repository'
 import { HttpDealerRepository } from '../infrastructure/dealer/http-dealer-repository'
 import { HttpAuditRepository } from '../infrastructure/admin-audit/http-audit-repository'
 import { ListAuditEvents } from '../application/admin-audit/list-audit-events'
@@ -50,6 +51,7 @@ const conversationAgentRepository = new HttpConversationAgentRepository(http)
 const contactReportRepository = new HttpContactReportRepository(http)
 
 export const appServices = {
+  pilotRehearsals: new HttpPilotRehearsalRepository(http),
   captureMigrations: new HttpCaptureMigrationRepository(http),
   operationMigrations: new HttpOperationMigrationRepository(http),
   workflowMigrations: new HttpWorkflowMigrationRepository(http),

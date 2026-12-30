@@ -370,7 +370,7 @@ export default function AppShell({
           <span className="product-tag">
             <i /> {isAdmin ? (language === 'en' ? 'Global panel' : 'Panel global') : 'CRM'}
           </span>
-          {!isAdmin && <NotificationCenter />}
+          <NotificationCenter key={user.id} recipientId={user.id} />
           {navigation.some((item) => item.name === 'Configuración') ? (
             <button
               className="top-avatar"

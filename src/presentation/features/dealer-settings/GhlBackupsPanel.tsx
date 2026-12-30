@@ -7,6 +7,7 @@ import type { Language } from '../../i18n/strings'
 import './ghl-backups.css'
 import OperationMigrationPanel from './OperationMigrationPanel'
 import CaptureMigrationPanel from './CaptureMigrationPanel'
+import PilotRehearsalPanel from './PilotRehearsalPanel'
 import GhlImportPanel from './GhlImportPanel'
 
 const names: Record<string, [string, string]> = {
@@ -278,6 +279,9 @@ export default function GhlBackupsPanel({
           dealerId={dealerId}
           language={language}
         />
+      )}
+      {readOnly && (
+        <PilotRehearsalPanel key={`pilot:${dealerId}`} dealerId={dealerId} language={language} />
       )}
       {notice && (
         <p className="ghl-backup-notice" role="status">

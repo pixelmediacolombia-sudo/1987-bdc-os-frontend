@@ -14,6 +14,26 @@ const notification = {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+it('keeps the notice available while the browser tab is hidden', () => {
+  vi.useFakeTimers()
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  const dismiss = vi.fn()
+  render(
+    <NotificationToast
+      notification={notification}
+      en={false}
+      onOpen={vi.fn()}
+      onDismiss={dismiss}
+    />,
+  )
+  act(() => vi.advanceTimersByTime(30000))
+  expect(dismiss).not.toHaveBeenCalled()
+  visibility.mockReturnValue('visible')
+  fireEvent(document, new Event('visibilitychange'))
+  act(() => vi.advanceTimersByTime(8000))
+  expect(dismiss).toHaveBeenCalledWith('dealer:one')
 })
 it('dismisses after eight seconds and pauses while hovered', () => {
   vi.useFakeTimers()

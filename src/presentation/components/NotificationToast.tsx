@@ -15,12 +15,18 @@ export default function NotificationToast({
 }) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden')
   const key = notificationKey(notification)
   useEffect(() => {
-    if (hovered || focused) return
+    const updateVisibility = () => setVisible(document.visibilityState !== 'hidden')
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => document.removeEventListener('visibilitychange', updateVisibility)
+  }, [])
+  useEffect(() => {
+    if (hovered || focused || !visible) return
     const timer = window.setTimeout(() => onDismiss(key), 8000)
     return () => window.clearTimeout(timer)
-  }, [key, hovered, focused, onDismiss])
+  }, [key, hovered, focused, visible, onDismiss])
   return (
     <section
       className="notification-toast"
@@ -35,9 +41,7 @@ export default function NotificationToast({
       }}
     >
       <div className="notification-toast-content">
-        <span className="notification-toast-label">
-          {en ? 'New notification' : 'Nueva notificación'}
-        </span>
+        <span className="notification-toast-label">{en ? 'Notification' : 'Notificación'}</span>
         <strong translate="no">{notification.title}</strong>
         <p translate="no">{notification.body}</p>
         <small translate="no">{notification.dealerName}</small>

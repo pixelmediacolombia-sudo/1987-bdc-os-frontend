@@ -11,6 +11,7 @@ import MetaView from '../meta/MetaView'
 import WorkflowMigrationPanel from '../automations/WorkflowMigrationPanel'
 import OperationMigrationPanel from '../dealer-settings/OperationMigrationPanel'
 import CaptureMigrationPanel from '../dealer-settings/CaptureMigrationPanel'
+import PilotRehearsalPanel from '../dealer-settings/PilotRehearsalPanel'
 import GhlBackupsPanel from '../dealer-settings/GhlBackupsPanel'
 import './dealer-reporting.css'
 
@@ -46,6 +47,7 @@ export function DealerDetails({
     | 'workflow-migrations'
     | 'operation-migrations'
     | 'capture-migrations'
+    | 'pilot-rehearsals'
   >('profile')
 
   async function deleteDealer() {
@@ -113,6 +115,7 @@ export function DealerDetails({
               ['workflow-migrations', 'Workflows GHL'],
               ['operation-migrations', 'Embudo y agenda'],
               ['capture-migrations', 'Formularios y páginas'],
+              ['pilot-rehearsals', 'Piloto integral'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -134,7 +137,12 @@ export function DealerDetails({
           id={`dealer-panel-${view}`}
           aria-labelledby={`dealer-tab-${view}`}
         >
-          {view === 'capture-migrations' ? (
+          {view === 'pilot-rehearsals' ? (
+            <PilotRehearsalPanel
+              dealerId={dealer.id}
+              language={document.documentElement.lang === 'en' ? 'en' : 'es'}
+            />
+          ) : view === 'capture-migrations' ? (
             <CaptureMigrationPanel
               dealerId={dealer.id}
               language={document.documentElement.lang === 'en' ? 'en' : 'es'}

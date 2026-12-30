@@ -11,9 +11,9 @@ function formatDate(value: string): string {
     : new Intl.DateTimeFormat(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
-export default function NotificationCenter() {
+export default function NotificationCenter({ recipientId = '' }: { recipientId?: string }) {
   const { open, notifications, toasts, loading, error, show, close, load, markRead, dismissToast } =
-    useNotifications()
+    useNotifications(recipientId)
   const en = uiLocale() === 'en-US'
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
