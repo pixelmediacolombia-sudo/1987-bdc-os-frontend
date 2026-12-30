@@ -8,6 +8,7 @@
 *.json text eol=lf
 *.html text eol=lf
 *.md text eol=lf
+*.envsh text eol=lf
 .editorconfig text eol=lf
 .prettierignore text eol=lf
 .gitattributes text eol=lf

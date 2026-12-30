@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ContactMessage } from '../../../domain/contact/contact'
 import { uiLocale } from '../../i18n/ui-locale'
 import AttachmentPreview from './AttachmentPreview'
+import { backendUrl } from '../../../infrastructure/http/backend-url'
 
 export default function MessageAttachments({ message }: { message: ContactMessage }) {
   const [pending, setPending] = useState<number | null>(null)
@@ -14,7 +15,9 @@ export default function MessageAttachments({ message }: { message: ContactMessag
     setPending(index)
     setError('')
     try {
-      const response = await fetch(attachment.downloadUrl, { credentials: 'same-origin' })
+      const response = await fetch(backendUrl(attachment.downloadUrl), {
+        credentials: 'same-origin',
+      })
       if (!response.ok || response.headers.get('content-type')?.includes('application/json'))
         throw new Error('unavailable')
       const blob = await response.blob()
@@ -45,7 +48,7 @@ export default function MessageAttachments({ message }: { message: ContactMessag
           ) ? (
             <li key={index}>
               <a
-                href={attachment.downloadUrl}
+                href={backendUrl(attachment.downloadUrl)}
                 aria-disabled={pending !== null}
                 onClick={(event) => {
                   event.preventDefault()

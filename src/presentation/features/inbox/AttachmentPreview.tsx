@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ContactMessage } from '../../../domain/contact/contact'
+import { backendUrl } from '../../../infrastructure/http/backend-url'
 
 type Attachment = NonNullable<ContactMessage['attachments']>[number]
 
@@ -25,7 +26,7 @@ export default function AttachmentPreview({
     setUrl('')
     void (async () => {
       try {
-        const response = await fetch(downloadUrl, {
+        const response = await fetch(backendUrl(downloadUrl), {
           credentials: 'same-origin',
           signal: controller.signal,
         })

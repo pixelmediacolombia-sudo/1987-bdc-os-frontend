@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { appServices } from '../../../core/container'
 import type { DealerConfiguration } from '../../../domain/dealer/dealer-configuration'
 import MetaChannelReadiness from './MetaChannelReadiness'
+import { backendUrl } from '../../../infrastructure/http/backend-url'
 
 export function DealerConfigurationPanel({ dealerId }: { dealerId: string }) {
   const [configuration, setConfiguration] = useState<DealerConfiguration | null>(null)
@@ -177,7 +178,9 @@ export function DealerConfigurationPanel({ dealerId }: { dealerId: string }) {
             {configuration.integrations.metaMessaging.oauthConfigured ? (
               <a
                 className="secondary admin-meta-connect"
-                href={`/backend/auth/admin/dealers/${encodeURIComponent(dealerId)}/meta/connect`}
+                href={backendUrl(
+                  `/auth/admin/dealers/${encodeURIComponent(dealerId)}/meta/connect`,
+                )}
               >
                 {configuration.integrations.metaMessaging.connectionState === 'active'
                   ? 'Reconectar con Meta'

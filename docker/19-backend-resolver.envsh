@@ -1,0 +1,13 @@
+#!/bin/sh
+
+if [ -z "${BACKEND_RESOLVER:-}" ]; then
+  BACKEND_RESOLVER="$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)"
+  if [ -z "$BACKEND_RESOLVER" ]; then
+    echo "No DNS resolver is available for the backend upstream" >&2
+    exit 1
+  fi
+  case "$BACKEND_RESOLVER" in
+    *:*) BACKEND_RESOLVER="[$BACKEND_RESOLVER]" ;;
+  esac
+  export BACKEND_RESOLVER
+fi

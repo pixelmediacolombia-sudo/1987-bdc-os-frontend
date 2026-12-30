@@ -357,7 +357,11 @@ function AppContent() {
   if (authStatus === 'checking')
     return (
       <main className="auth-loading" aria-live="polite">
-        <img className="auth-logo" src="/hgs-apex-dark.svg" alt="HGS Apex" />
+        <img
+          className="auth-logo"
+          src={`${import.meta.env.BASE_URL}hgs-apex-dark.svg`}
+          alt="HGS Apex"
+        />
         <span>{language === 'en' ? 'Checking your access…' : 'Verificando tu acceso…'}</span>
       </main>
     )

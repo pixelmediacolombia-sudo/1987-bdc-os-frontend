@@ -9,6 +9,7 @@ import { SignOut } from '../application/auth/sign-out'
 import { HttpAuthRepository } from '../infrastructure/auth/http-auth-repository'
 import { HttpWorkflowMigrationRepository } from '../infrastructure/automations/http-workflow-migration-repository'
 import { HttpClient } from '../infrastructure/http/http-client'
+import { backendBasePath } from '../infrastructure/http/backend-url'
 import { HttpOperationMigrationRepository } from '../infrastructure/dealer/http-operation-migration-repository'
 import { HttpCaptureMigrationRepository } from '../infrastructure/dealer/http-capture-migration-repository'
 import { HttpPilotRehearsalRepository } from '../infrastructure/dealer/http-pilot-rehearsal-repository'
@@ -32,7 +33,7 @@ import { HttpNotificationRepository } from '../infrastructure/notifications/http
 import { HttpConversationAgentRepository } from '../infrastructure/conversation-agents/http-conversation-agent-repository'
 import { HttpContactReportRepository } from '../infrastructure/reports/http-contact-report-repository'
 
-const http = new HttpClient('/backend')
+const http = new HttpClient(backendBasePath())
 const authRepository = new HttpAuthRepository(http)
 const dealerRepository = new HttpDealerRepository(http)
 const auditRepository = new HttpAuditRepository(http)

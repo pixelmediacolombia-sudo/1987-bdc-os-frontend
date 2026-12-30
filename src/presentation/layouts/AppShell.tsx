@@ -233,7 +233,7 @@ export default function AppShell({
           }}
           aria-label="HGS Apex, inicio"
         >
-          <img src="/hgs-apex-light.svg" alt="HGS Apex" />
+          <img src={`${import.meta.env.BASE_URL}hgs-apex-light.svg`} alt="HGS Apex" />
         </a>
         <div className="workspace" title={workspaceLabel}>
           <span className="workspace-mark">{workspaceInitials}</span>

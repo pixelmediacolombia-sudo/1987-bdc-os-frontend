@@ -6,6 +6,36 @@ import type { ContactMessage } from '../../../domain/contact/contact'
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+})
+
+it('uses the same-origin API for private downloads inside the public app path', async () => {
+  window.history.replaceState(null, '', '/hgs-apex/')
+  const request = vi.fn().mockResolvedValue({ ok: false })
+  vi.stubGlobal('fetch', request)
+  render(
+    <MessageAttachments
+      message={{
+        ...message,
+        attachments: [
+          {
+            kind: 'audio',
+            downloadUrl: '/backend/auth/contacts/aaa/messages/bbb/attachments/0?dealerId=ccc',
+          },
+        ],
+      }}
+    />,
+  )
+  const link = screen.getByRole('link', { name: 'Descargar audio' })
+  expect(link.getAttribute('href')).toBe(
+    '/auth/contacts/aaa/messages/bbb/attachments/0?dealerId=ccc',
+  )
+  fireEvent.click(link)
+  await screen.findByRole('alert')
+  expect(request).toHaveBeenCalledWith(
+    '/auth/contacts/aaa/messages/bbb/attachments/0?dealerId=ccc',
+    { credentials: 'same-origin' },
+  )
 })
 const message: ContactMessage = {
   id: 'm',

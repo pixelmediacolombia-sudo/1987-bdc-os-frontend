@@ -27,7 +27,7 @@ export default function LoginScreen({ error, language = 'es', onSubmit }: LoginS
     <main className="login-screen">
       <section className="login-panel">
         <a className="login-brand" href="#login" aria-label="HGS Apex">
-          <img src="/hgs-apex-dark.svg" alt="HGS Apex" />
+          <img src={`${import.meta.env.BASE_URL}hgs-apex-dark.svg`} alt="HGS Apex" />
         </a>
         <div className="login-heading">
           <span className="login-kicker">1987 Marketing &amp; Films</span>
@@ -78,7 +78,11 @@ export default function LoginScreen({ error, language = 'es', onSubmit }: LoginS
         </footer>
       </section>
       <aside className="login-side">
-        <img className="login-side-mark" src="/hgs-apex-light.svg" alt="HGS Apex" />
+        <img
+          className="login-side-mark"
+          src={`${import.meta.env.BASE_URL}hgs-apex-light.svg`}
+          alt="HGS Apex"
+        />
         <div className="login-side-copy">
           <p>
             {english
