@@ -3,10 +3,10 @@
 Fecha: 30 de diciembre de 2026. Objetivo público:
 `https://bdc.1987marketing.com/hgs-apex/`.
 
-Estado: publicación y configuración autorizadas por el usuario; despliegue en curso.
-La URL productiva requiere publicar ambos repositorios y aplicar la configuración
-indicada aquí antes de declarar la entrega activa. La verificación pública inicial devolvió 200 en `/health`, 404 en
-`/hgs-apex` y 200 en el frontend existente de Render.
+Estado: ambos repositorios publicados y ambos servicios activos en Render. La URL
+`https://bdc.1987marketing.com/hgs-apex/` está disponible y su pantalla de acceso se
+verificó en Chrome. La verificación inicial devolvía 404 en `/hgs-apex`; después del
+despliegue devuelve la redirección 308 y la aplicación responde 200.
 
 ## Comportamiento preparado
 
@@ -45,6 +45,19 @@ BDC_APP_URL=https://bdc.1987marketing.com/hgs-apex/
 query ni fragmento. En producción se exige HTTPS. Debe apuntar al servicio frontend, nunca
 al dominio del propio backend, para evitar un bucle.
 
+En el **frontend**, configurar el nombre DNS completo del backend en la red privada de
+este workspace de Render:
+
+```dotenv
+BACKEND_HOST=one987-bdc-os.own-d94ik1l7vvec73dlm410.svc.cluster.local
+```
+
+La dirección corta del Dashboard, `one987-bdc-os`, depende del sufijo de búsqueda del
+contenedor. El resolver de Nginx requiere el nombre completo. Se comprobó desde el Shell
+del frontend que ese nombre devuelve `200` y `{"ok":true}` en el puerto 3000, ruta `/health`.
+No se fija una IP ni se cambia la API a una dirección pública. Este nombre corresponde al
+workspace actual; si se migra el servicio, se debe revisar su dirección interna y DNS.
+
 Conservar el resto de variables existentes, incluyendo las credenciales del administrador,
 base de datos, Redis y proveedores. Este cambio no requiere borrar ni crear usuarios,
 reasignar dealers, migrar números WhatsApp ni activar envíos.
@@ -55,7 +68,8 @@ reasignar dealers, migrar números WhatsApp ni activar envíos.
    Las evidencias, `tmp`, `.env`, `.env.qa.local`, `dist` y dependencias no forman parte de la entrega.
 2. Publicar primero el frontend y esperar a que el despliegue quede `live`. Comprobar el
    acceso a `/hgs-apex/`, logos y assets en su URL de Render.
-3. Publicar el backend e incorporar las dos variables anteriores conservando las demás.
+3. Configurar `BACKEND_HOST` en el frontend y las dos variables del backend conservando las demás.
+   Publicar el backend después de verificar el frontend.
    Aplicar un despliegue normal que incluya la nueva configuración, no únicamente un restart
    de una versión anterior.
 4. Verificar `https://bdc.1987marketing.com/health` y la redirección de `/hgs-apex`.
@@ -66,8 +80,41 @@ reasignar dealers, migrar números WhatsApp ni activar envíos.
 7. Verificar el retorno al login de las invitaciones sin emitir correos de prueba a clientes.
    Probar Meta y adjuntos con casos autorizados, sin cambiar conexiones ni efectuar envíos.
 
-La publicación y la verificación productiva permanecen pendientes. Las pruebas locales no
-acreditan por sí mismas el despliegue ni el login productivo.
+Los pasos de publicación, configuración y verificación pública están completos. El login con
+credenciales productivas, el retorno real de una invitación y los casos de Meta/adjuntos
+requieren sus recorridos funcionales de producción; no se ejecutaron en esta publicación.
+Las comprobaciones públicas no sustituyen esas pruebas.
+
+## Publicación y verificación productiva realizadas
+
+Comprobación del 30 de diciembre de 2026, aproximadamente a las 23:35 UTC:
+
+| Servicio | Commit de aplicación | Despliegue activo |
+| --- | --- | --- |
+| Frontend, `main` | [868f83d655c8b220164951c2687bae5803823d49](https://github.com/pixelmediacolombia-sudo/1987-bdc-os-frontend/commit/868f83d655c8b220164951c2687bae5803823d49) | `dep-dcqp9h7b9u1s73dff1h0`, `live` desde 23:33:42 UTC. |
+| Backend, `master` | [529c8f7a91cda8654bc7ed8b66b0b861af6a60d7](https://github.com/pixelmediacolombia-sudo/1987-bdc-os/commit/529c8f7a91cda8654bc7ed8b66b0b861af6a60d7) | `dep-dcqp9smc6qcc7380dk00`, `live` desde 23:35:01 UTC. |
+
+Las tres variables descritas arriba quedaron aplicadas mediante actualización parcial,
+conservando el resto. El frontend se desplegó tras corregir su DNS privado; el backend se
+desplegó automáticamente por el push. No se cambiaron DNS, certificado ni credenciales.
+
+| Comprobación pública | Resultado |
+| --- | --- |
+| `GET /health` | 200, JSON. |
+| `GET /hgs-apex?from=deploy` | 308 hacia `/hgs-apex/?from=deploy`. |
+| `GET` y `HEAD /hgs-apex/` | 200; HTML con título HGS Apex y CSP. |
+| Logo `/hgs-apex/hgs-apex-mark.svg` | 200, `image/svg+xml`. |
+| JavaScript `index-DmvXrFST.js` | 200, `application/javascript`. |
+| CSS `index-BqwWKYUs.css` | 200, `text/css`. |
+| `GET /auth/session` sin credenciales | 401, `{"authenticated":false}`, esperado. |
+| Asset inexistente `/hgs-apex/assets/missing.js` | 404. |
+| Chrome en la URL pública | Formulario de acceso, logos y estilo correctos; sin errores ni advertencias capturados en consola. |
+
+El inventario publicado comprende 20 archivos de frontend, incluyendo este Markdown, y
+7 archivos de backend enumerados más abajo. Las evidencias, temporales y otros cambios
+previos permanecen fuera de los commits de esta entrega. La actualización final de este
+Markdown se publica por separado con `[skip render]`, sin reconstruir la aplicación solo
+por el registro documental.
 
 ## Validación local
 
