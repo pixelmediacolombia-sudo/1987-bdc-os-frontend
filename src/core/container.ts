@@ -155,6 +155,37 @@ export const appServices = {
         replayed: boolean
       }>('/auth/commercial-signal-routes', choice),
   },
+  commercialSignalOperations: {
+    reviews: (dealerId: string, channel: string, offset = 0) =>
+      http.get<import('../domain/dealer/commercial-signal-operations').SignalReviewPage>(
+        `/auth/commercial-signal-routes/reconciliation?${new URLSearchParams({ dealerId, channel, offset: String(offset) })}`,
+      ),
+    review: (
+      command: import('../domain/dealer/commercial-signal-operations').SignalReviewCommand,
+    ) =>
+      http.post<{ id: string; replayed: boolean }>(
+        '/auth/commercial-signal-routes/reconciliation',
+        command,
+      ),
+    history: (dealerId: string, channel: string) =>
+      http.get<import('../domain/dealer/commercial-signal-operations').SignalRouteHistory>(
+        `/auth/commercial-signal-routes/history?${new URLSearchParams({ dealerId, channel })}`,
+      ),
+    rollback: (command: {
+      dealerId: string
+      channel: string
+      historyId: string
+      expectedVersion: number
+      note: string
+      confirm: true
+    }) => {
+      const { historyId, ...body } = command
+      return http.post<{
+        route: import('../domain/dealer/commercial-signal-route').CommercialSignalRoute | null
+        replayed: boolean
+      }>(`/auth/commercial-signal-routes/history/${encodeURIComponent(historyId)}/rollback`, body)
+    },
+  },
   metaSignals: {
     get: (filters: import('../domain/reports/meta-signals').MetaSignalFilters) => {
       const query = new URLSearchParams({

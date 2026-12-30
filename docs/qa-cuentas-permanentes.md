@@ -1,5 +1,56 @@
 # HGS Apex: cuentas permanentes para QA
 
+## APX-G08 · CAPI y reportes · 30 de diciembre de 2026
+
+Meta, sus reportes y las herramientas de señal comercial corresponden exclusivamente al gestor
+de su dealer y al administrador global. Esto incluye consultar/comparar señales dentro de la
+bandeja y preparar emisores. El asesor conserva su calificación comercial y operación diaria;
+no accede a las herramientas CAPI por interfaz ni API.
+
+Se conservan `qa.meta.gestor@hgs.test`, `qa.meta.asesor@hgs.test`, el administrador global existente,
+el dealer, las contraseñas y las sesiones anteriores. No se crean identidades nuevas en la base
+de la aplicación. Las pruebas de integración aisladas usan únicamente datos desechables propios.
+
+Para revisar con el gestor: abrir **Meta → Conciliación de señales** y seleccionar la oportunidad
+**APX-G08 QA-018 · alternativa al anuncio B**. El administrador abre **Dealers → HGS Apex · DEMO QA
+permanente → Meta**; al final de esa vista también puede preparar la selección de emisor.
+El gestor también tiene la preparación en **Meta → Emisor de señal comercial** y conserva
+**Configuración → Conexión con Meta**.
+
+### Conciliación operativa y retorno local
+
+En **Meta → Emisor de señal comercial**, seleccionar **Instagram** y pulsar **Consultar pendientes**
+y **Consultar historial de selección**. El administrador sigue **Dealers → HGS Apex · DEMO QA
+permanente → Meta** y usa esos mismos controles. El asesor no tiene acceso a estas herramientas.
+
+El caso **APX-G08 QA · conciliación local** agrega dos señales sintéticas, congeladas sin reintentos,
+y tres revisiones con referencia `qa:`. El historial conserva una preparación GHL y su retorno a la
+ausencia original de selección en Instagram. La selección WhatsApp GHL v2 se conserva. Los envíos
+siguen desactivados; las revisiones QA no acreditan entrega real ni acuse de proveedor.
+
+La revisión exige motivo, referencia y confirmación. Un resultado real incierto solo permite
+**Mantener en revisión**. Preparar o restaurar selección vuelve a comprobar pendientes y versión;
+una selección posterior no se sobrescribe con un retorno antiguo.
+
+Preparación aditiva: `node scripts/seed-apx-g08-operations-qa.cjs`. Auditoría sin escritura:
+`node scripts/seed-apx-g08-operations-qa.cjs --check`. Repetirlo conserva los cambios manuales del caso
+existente; no reinicia revisiones, cuentas ni configuración.
+
+[Cierre de comprobaciones e inventario actualizado](cierre-apx-g08-comprobaciones-locales-2026-12-30.md).
+
+La demostración agrega un contacto y conversación con dos mensajes entrantes sintéticos de los
+anuncios A/B, tres oportunidades/señales y dos citas del **30/12/2026**. La señal principal conserva
+el anuncio B y su VIN con referencia QA. Una cita registra solo llegada; otra usa un VIN diferente
+y un folio sintético. Los otros dos estados permiten revisar un resultado incierto y una referencia
+de acuse QA. Ninguno acredita entrega real, conversión Meta o venta conciliada con DMS.
+
+Preparación aditiva: `node scripts/seed-apx-g08-qa.cjs`. Comprobación sin escritura:
+`node scripts/seed-apx-g08-qa.cjs --check`. Auditoría de roles, membresías y ausencia de efectos:
+`node scripts/audit-apx-g08-qa.cjs`. No se reinician cambios manuales ni se limpian estos casos.
+Los envíos comerciales continúan desactivados y las citas se crean sin recordatorios.
+
+[Avance, validación e inventario completo de archivos](avance-apx-g08-capi-reportes-local-2026-12-30.md).
+
 Instrucción permanente del usuario, confirmada el 28 de diciembre de 2026. Se aplica a la preparación de QA, los textos del asistente, las bitácoras, los planes y los entregables Markdown del proyecto.
 
 | Perfil | Cuenta de prueba |

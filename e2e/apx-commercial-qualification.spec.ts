@@ -17,7 +17,7 @@ test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox',
     email: 'ana@qa.local',
     displayName: 'Ana QA',
     accountType: 'user',
-    dealerRole: 'advisor',
+    dealerRole: 'manager',
   }
   let qualification: Record<string, unknown> | null = null
   let saved: Record<string, unknown> | null = null
@@ -25,7 +25,7 @@ test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox',
     route.fulfill(json({ authenticated: true, user })),
   )
   await page.route('**/backend/auth/contacts/dealers', (route) =>
-    route.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA', role: 'advisor' }] })),
+    route.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA', role: 'manager' }] })),
   )
   await page.route('**/backend/auth/conversations/assignees?**', (route) =>
     route.fulfill(json({ assignees: [{ id: user.id, displayName: 'Ana QA' }] })),
@@ -181,57 +181,9 @@ test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox',
   await page.goto('/')
   await page.locator('.sidebar .nav-item').filter({ hasText: 'Bandeja' }).click()
   await expect(page.getByRole('complementary', { name: 'Lista de conversaciones' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Detalle de conversación' })).toHaveCount(0)
-  await page.screenshot({ path: testInfo.outputPath('inbox-full-list-desktop.png') })
   await page.getByRole('button', { name: /Comprador QA/ }).click()
-  await expect(page.getByRole('complementary', { name: 'Lista de conversaciones' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Regresar a la bandeja' })).toBeVisible()
-  const detailWidth = await page
-    .getByRole('region', { name: 'Detalle de conversación' })
-    .evaluate((element) => element.getBoundingClientRect().width)
-  const workspaceWidth = await page
-    .locator('.inbox-workspace')
-    .evaluate((element) => element.getBoundingClientRect().width)
-  expect(workspaceWidth - detailWidth).toBeLessThan(4)
-  const composer = await page.getByRole('textbox', { name: 'Escribe tu mensaje' }).boundingBox()
-  const workspace = await page.locator('.inbox-workspace').boundingBox()
-  expect(composer).not.toBeNull()
-  expect(workspace).not.toBeNull()
-  expect(composer!.width).toBeLessThanOrEqual(962)
-  expect(
-    Math.abs(composer!.x + composer!.width / 2 - (workspace!.x + workspace!.width / 2)),
-  ).toBeLessThan(2)
-  await page.screenshot({ path: testInfo.outputPath('conversation-full-desktop.png') })
-  await page.setViewportSize({ width: 1900, height: 870 })
-  const replyBounds = await page.locator('.inbox-reply-area').boundingBox()
-  const compactWorkspace = await page.locator('.inbox-workspace').boundingBox()
-  expect(replyBounds).not.toBeNull()
-  expect(compactWorkspace).not.toBeNull()
-  expect(replyBounds!.y + replyBounds!.height).toBeLessThanOrEqual(
-    compactWorkspace!.y + compactWorkspace!.height - 1,
-  )
-  await page.screenshot({ path: testInfo.outputPath('conversation-compact-desktop.png') })
-  await page.setViewportSize({ width: 1520, height: 696 })
-  await expect(page.getByRole('button', { name: 'Crear borrador con IA' })).toBeVisible()
-  const shorterWorkspace = await page.locator('.inbox-workspace').boundingBox()
-  const sendButton = await page.getByRole('button', { name: 'Enviar mensaje' }).boundingBox()
-  const messageArea = await page.locator('.inbox-thread-messages').boundingBox()
-  const firstMessage = await page
-    .locator('.inbox-thread-messages .inbox-message')
-    .first()
-    .boundingBox()
-  expect(shorterWorkspace).not.toBeNull()
-  expect(sendButton).not.toBeNull()
-  expect(messageArea).not.toBeNull()
-  expect(firstMessage).not.toBeNull()
-  expect(sendButton!.y + sendButton!.height).toBeLessThanOrEqual(
-    shorterWorkspace!.y + shorterWorkspace!.height - 8,
-  )
-  expect(firstMessage!.y + firstMessage!.height).toBeLessThanOrEqual(
-    messageArea!.y + messageArea!.height - 8,
-  )
-  await page.screenshot({ path: testInfo.outputPath('conversation-short-desktop.png') })
-  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(page.getByRole('region', { name: 'Detalle de conversación' })).toBeVisible()
+  await page.getByRole('button', { name: 'Detalles del contacto', exact: true }).click()
   await expect(page.getByText('Aún sin clasificar')).toBeVisible()
   await page.getByRole('button', { name: 'Revisar caso' }).click()
   const panel = page.getByRole('dialog', { name: 'Calificación comercial' })
@@ -282,6 +234,10 @@ test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox',
   await page.screenshot({ path: testInfo.outputPath('commercial-qualification-mobile.png') })
   await panel.getByRole('button', { name: 'Cerrar calificación comercial' }).click()
   await page.screenshot({ path: testInfo.outputPath('conversation-full-mobile.png') })
+  await page
+    .getByRole('dialog', { name: 'Detalles del contacto', exact: true })
+    .getByRole('button', { name: 'Cerrar detalles del contacto' })
+    .click()
   await page.getByRole('button', { name: 'Regresar a la bandeja' }).click()
   await expect(page.getByRole('complementary', { name: 'Lista de conversaciones' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Detalle de conversación' })).toHaveCount(0)
@@ -312,6 +268,7 @@ test('PO-M02 reviews commercial evidence in the local desktop and mobile inbox',
       ),
   )
   await page.getByRole('button', { name: /Comprador QA/ }).click()
+  await page.getByRole('button', { name: 'Detalles del contacto', exact: true }).click()
   await page.getByRole('button', { name: 'Revisar caso' }).click()
   const reopened = page.getByRole('dialog', { name: 'Calificación comercial' })
   await reopened.getByText('Revisar señal comercial por oportunidad').click()

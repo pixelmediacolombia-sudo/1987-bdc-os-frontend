@@ -1,5 +1,27 @@
 # HGS Apex — transformación del CRM y migración gradual desde GHL
 
+## Continuidad APX-G08 · 30 de diciembre de 2026
+
+Se implementan y ensayan en QA local la procedencia del anuncio B y el VIN declarado con referencia,
+los denominadores del conjunto filtrado, la distinción de acuses sintéticos y el bloqueo de reenvíos
+inciertos, reservas vencidas y segundas oportunidades con el mismo origen. Meta, sus reportes y las
+herramientas de señales quedan restringidos al gestor de su dealer y al administrador global,
+incluidas las herramientas de la bandeja. El asesor conserva la calificación y operación comercial.
+
+La continuación local incorpora conciliación manual con evidencia, bloqueo de reintentos,
+historial de selección y retorno con comprobación de pendientes, concurrencia y versiones. Los
+registros originales conservan identidad, emisor y acuse. El ensayo permanente de Instagram
+restaura la selección original; las pruebas de workers se ejecutan en una base desechable.
+
+La activación real de CAPI y el corte de emisor siguen pendientes de contratos, adaptador GHL y credenciales por
+dealer, conciliación de emisores externos/en vuelo y validación con Meta/GHL y DMS. Se mantiene
+`delivery_enabled=false`; no se elimina esa restricción en la base de la aplicación. No se declara
+una sustitución real de GHL ni cierre productivo de APX-G08.
+
+[Demostración QA, validaciones y archivos de esta continuación](avance-apx-g08-capi-reportes-local-2026-12-30.md).
+
+[Cierre posterior de las comprobaciones locales](cierre-apx-g08-comprobaciones-locales-2026-12-30.md).
+
 **Registro:** 19 de diciembre de 2026. **Inicio previsto:** lunes 21 de diciembre de 2026. **Estado:** backlog y decisiones originales; las entregas locales posteriores se registran por fecha abajo. **Alcance actual:** web HGS Apex de escritorio y móvil responsive, plataforma HGS, migración de un dealer piloto y luego expansión por dealer. **Fase futura separada:** app móvil instalable, sin bloquear el piloto actual. Este documento complementa el [backlog comercial del PO](backlog-po-inteligencia-comercial-hgs-crm-2026-12-18.md) y el [plan de producción](backlog-produccion-meta-y-validacion-hgs-crm-2026-12-18.md).
 
 **Fuentes del PO:** [HGS Apex CRM Dealer](referencias-po/HGS-APEX-CRM-Dealer-2026-12-19.pdf), 13 páginas, es la referencia visual y del caso QA-018; [Plan de transición desde GHL](referencias-po/HGS-APEX-Plan-de-transicion-desde-GHL-2026-12-19.pdf), 5 páginas, define cobertura, dependencias y puertas de migración. Ambas contienen prototipos y datos simulados. Los elementos visuales se reproducirán con activos y tipografía aprobados, sin presentar la simulación como dato real.

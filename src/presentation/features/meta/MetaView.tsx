@@ -8,6 +8,7 @@ import type {
   MetaSignalsReport,
 } from '../../../domain/reports/meta-signals'
 import { reportTimestamp } from '../reports/report-timestamp'
+import { CommercialSignalRoutesPanel } from '../dealer-settings/CommercialSignalRoutesPanel'
 import '../reports/reports.css'
 import './meta.css'
 
@@ -39,6 +40,8 @@ const appointmentStates: Record<string, string> = {
 }
 const acknowledged = (item: MetaSignalItem) =>
   Boolean(
+    !item.isQa &&
+    item.deliveryError !== 'delivery_outcome_unknown' &&
     item.providerAckId?.trim() &&
     item.emitter &&
     ['sent', 'confirmed'].includes(item.status) &&
@@ -245,6 +248,43 @@ function MetaQuery({
           conciliada.
         </span>
       </section>
+      {data.summary && (
+        <section className="meta-summary meta-routes" aria-label="Conciliación de señales">
+          <header>
+            <div>
+              <h2>Conciliación de señales</h2>
+              <p>Todos los registros con estos filtros, independientemente de la página.</p>
+            </div>
+          </header>
+          <dl className="meta-summary-grid">
+            {[
+              ['Señales registradas', data.summary.totalSignals],
+              ['Contactos únicos', data.summary.contacts],
+              ['Conversaciones únicas', data.summary.conversations],
+              ['Oportunidades únicas', data.summary.opportunities],
+              ['Señales QA · sin entrega real', data.summary.qaSignals],
+              ['Acuses registrados · excluye QA', data.summary.acknowledgedSignals],
+              ['Pendientes de conciliación', data.summary.unresolvedSignals],
+              ['Conciliadas para preparar emisor', data.summary.reconciledSignals ?? 0],
+              ['Resultados inciertos registrados', data.summary.uncertainSignals],
+              ['Citas vinculadas', data.summary.appointments],
+              ['Llegadas registradas · sin verificar', data.summary.arrivalsRecorded],
+              ['Folios declarados · pendientes de DMS', data.summary.salesDeclared],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="meta-note">
+            Cada conteo usa IDs únicos de su entidad. Las citas, llegadas y folios incluyen QA y
+            declaraciones manuales; no acreditan ventas verificadas. Un resultado incierto requiere
+            conciliación antes de reintentar o cambiar de emisor. Gasto y costo por venta: sin
+            fuente.
+          </p>
+        </section>
+      )}
       <section className="meta-routes" aria-label="Configuración vigente de emisores">
         <header>
           <h2>Emisores por canal</h2>
@@ -313,6 +353,10 @@ function MetaQuery({
                     </td>
                     <td data-label="Estado">
                       {states[item.status] ?? item.status}
+                      {item.isQa && <small>QA local · sin entrega real</small>}
+                      {item.deliveryError === 'delivery_outcome_unknown' && (
+                        <small>Resultado incierto · conciliar antes de reintentar</small>
+                      )}
                       {item.deliveryError && <small>{item.deliveryError}</small>}
                     </td>
                     <td data-label="Emisor registrado">
@@ -322,7 +366,11 @@ function MetaQuery({
                       </small>
                     </td>
                     <td data-label="Acuse">
-                      {acknowledged(item) ? 'Acuse registrado' : 'Sin acuse conciliado'}
+                      {item.isQa
+                        ? 'Referencia QA · sin acuse real'
+                        : acknowledged(item)
+                          ? 'Acuse registrado'
+                          : 'Sin acuse conciliado'}
                     </td>
                     <td>
                       <button
@@ -371,6 +419,12 @@ function MetaQuery({
         El gasto y costo por resultado siguen pendientes de fuente y denominador conciliados. Los
         registros sin respaldo no se convierten en cifras verificadas.
       </p>
+      {data.canViewRoutes && (
+        <CommercialSignalRoutesPanel
+          dealerId={filters.dealerId}
+          language={document.documentElement.lang === 'en' ? 'en' : 'es'}
+        />
+      )}
     </>
   )
 }
@@ -412,7 +466,21 @@ function SignalTrace({
             <dt>Procedencia</dt>
             <dd>{item.origin?.provenance || 'Pendiente de fuente'}</dd>
             <dt>Vehículo anunciado</dt>
-            <dd>Pendiente de fuente: la atribución no registra su VIN.</dd>
+            <dd>
+              {item.origin?.advertisedVehicle
+                ? `${item.origin.advertisedVehicle.vin} · ${item.origin.advertisedVehicle.reference}`
+                : 'Pendiente de fuente: la atribución no registra su VIN.'}
+            </dd>
+            {item.origin?.advertisedVehicle && (
+              <>
+                <dt>Evidencia del vehículo anunciado</dt>
+                <dd>
+                  {item.origin.advertisedVehicle.evidenceKind === 'qa'
+                    ? 'QA sintética · sin verificación externa'
+                    : 'Referencia declarada · pendiente de verificación'}
+                </dd>
+              </>
+            )}
           </dl>
         </section>
         <section>
@@ -445,7 +513,9 @@ function SignalTrace({
             <dd>
               {acknowledged(item)
                 ? item.providerAckId
-                : 'Sin acuse conciliado con emisor, estado y fecha'}
+                : item.isQa
+                  ? 'Referencia QA · sin acuse real'
+                  : 'Sin acuse conciliado con emisor, estado y fecha'}
             </dd>
             <dt>Fecha registrada de envío</dt>
             <dd>{reportTimestamp(item.deliveredAt ?? undefined, timeZone)}</dd>
@@ -485,8 +555,11 @@ function SignalTrace({
               </dd>
             </dl>
             <p className="meta-note">
-              El VIN de la cita es independiente del anuncio. Sin VIN anunciado y venta DMS
-              conciliada no se puede acreditar un vehículo alternativo vendido.
+              {item.origin?.advertisedVehicle &&
+              appointment.vehicleVin &&
+              item.origin.advertisedVehicle.vin !== appointment.vehicleVin
+                ? 'El VIN de la cita difiere del anunciado. Alternativa registrada; venta pendiente de conciliación DMS.'
+                : 'El VIN de la cita es independiente del anuncio. Sin VIN anunciado y venta DMS conciliada no se puede acreditar un vehículo alternativo vendido.'}
             </p>
           </article>
         ))}

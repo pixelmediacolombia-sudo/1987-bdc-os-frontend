@@ -1269,6 +1269,9 @@ export default function InboxView({
                       conversationId={selected.id}
                       contactId={selected.contactId}
                       messages={threadMessages}
+                      canReviewSignals={
+                        dealers.find((dealer) => dealer.id === dealerId)?.role === 'manager'
+                      }
                     />
                   )}
                   <section>

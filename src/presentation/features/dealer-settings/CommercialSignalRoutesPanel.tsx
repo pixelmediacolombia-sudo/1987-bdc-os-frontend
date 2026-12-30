@@ -7,6 +7,7 @@ import type {
   CommercialSignalRoutePreview,
 } from '../../../domain/dealer/commercial-signal-route'
 import type { Language } from '../../i18n/strings'
+import { CommercialSignalOperationsPanel } from './CommercialSignalOperationsPanel'
 
 const channels: CommercialSignalChannel[] = ['whatsapp', 'messenger', 'instagram']
 const label = (emitter: CommercialSignalEmitter) => (emitter === 'ghl' ? 'GHL' : 'HGS directo')
@@ -25,6 +26,10 @@ export function CommercialSignalRoutesPanel({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [reload, setReload] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [operationsLocked, setOperationsLocked] = useState(false)
+  const [operationRevision, setOperationRevision] = useState(0)
   const current = routes.find((route) => route.channel === channel)
   const english = language === 'en'
 
@@ -34,11 +39,16 @@ export function CommercialSignalRoutesPanel({
     setPreview(null)
     setError('')
     setNotice('')
+    setLoading(true)
     if (dealerId)
       appServices.commercialSignalRoutes
         .list(dealerId)
         .then((result) => {
+          if (!Array.isArray(result.routes)) throw new Error('Invalid route response')
           if (active) setRoutes(result.routes)
+        })
+        .finally(() => {
+          if (active) setLoading(false)
         })
         .catch(() => {
           if (active)
@@ -49,7 +59,7 @@ export function CommercialSignalRoutesPanel({
     return () => {
       active = false
     }
-  }, [dealerId, english])
+  }, [dealerId, english, reload])
 
   async function inspect() {
     setBusy(true)
@@ -57,14 +67,21 @@ export function CommercialSignalRoutesPanel({
     setNotice('')
     setPreview(null)
     try {
-      setPreview(
-        await appServices.commercialSignalRoutes.preview({
-          dealerId,
-          channel,
-          emitter,
-          expectedVersion: current?.version ?? 0,
-        }),
-      )
+      const result = await appServices.commercialSignalRoutes.preview({
+        dealerId,
+        channel,
+        emitter,
+        expectedVersion: current?.version ?? 0,
+      })
+      if (result.currentVersion !== (current?.version ?? 0)) {
+        setError(
+          english
+            ? 'The selection changed. Reload it before continuing.'
+            : 'La selección cambió. Vuelve a cargarla antes de continuar.',
+        )
+        return
+      }
+      setPreview(result)
     } catch {
       setError(english ? 'Could not prepare the preview.' : 'No pudimos preparar la vista previa.')
     } finally {
@@ -86,6 +103,7 @@ export function CommercialSignalRoutesPanel({
         expectedVersion: preview.currentVersion,
       })
       setRoutes((items) => [...items.filter((item) => item.channel !== channel), result.route])
+      setOperationRevision((value) => value + 1)
       setPreview(null)
       setNotice(
         english
@@ -126,6 +144,7 @@ export function CommercialSignalRoutesPanel({
           {english ? 'Channel' : 'Canal'}
           <select
             value={channel}
+            disabled={busy || operationsLocked || loading}
             onChange={(event) => {
               setChannel(event.target.value as CommercialSignalChannel)
               setPreview(null)
@@ -146,6 +165,7 @@ export function CommercialSignalRoutesPanel({
           {english ? 'Proposed emitter' : 'Emisor propuesto'}
           <select
             value={emitter}
+            disabled={busy || operationsLocked || loading}
             onChange={(event) => {
               setEmitter(event.target.value as CommercialSignalEmitter)
               setPreview(null)
@@ -166,7 +186,12 @@ export function CommercialSignalRoutesPanel({
         · {english ? 'Delivery disabled' : 'Envío desactivado'}
       </p>
       <div className="commercial-routes-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={() => void inspect()}>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy || operationsLocked || loading || Boolean(error)}
+          onClick={() => void inspect()}
+        >
           {english ? 'Preview change' : 'Vista previa del cambio'}
         </button>
       </div>
@@ -179,7 +204,8 @@ export function CommercialSignalRoutesPanel({
             → {label(preview.requestedEmitter)}
           </span>
           <span>
-            {english ? 'Compared signals' : 'Señales comparadas'}: {preview.comparedSignals} ·{' '}
+            {english ? 'Signals requiring reconciliation' : 'Señales que requieren conciliación'}:{' '}
+            {preview.comparedSignals} ·{' '}
             {english ? 'Unresolved legacy events' : 'Eventos anteriores pendientes'}:{' '}
             {preview.unresolvedLegacy} · {english ? 'Previously sent' : 'Enviados antes'}:{' '}
             {preview.sentLegacy}
@@ -199,7 +225,12 @@ export function CommercialSignalRoutesPanel({
           <button
             type="button"
             className="primary"
-            disabled={busy || preview.blockers.length > 0}
+            disabled={
+              busy ||
+              operationsLocked ||
+              preview.blockers.length > 0 ||
+              preview.currentVersion !== (current?.version ?? 0)
+            }
             onClick={() => void stage()}
           >
             {english ? 'Prepare selection' : 'Preparar selección'}
@@ -207,15 +238,33 @@ export function CommercialSignalRoutesPanel({
         </div>
       )}
       {error && (
-        <p className="dealer-settings-message is-error" role="alert">
-          {error}
-        </p>
+        <div>
+          <p className="dealer-settings-message is-error" role="alert">
+            {error}
+          </p>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy || operationsLocked}
+            onClick={() => setReload((value) => value + 1)}
+          >
+            {english ? 'Reload selection' : 'Volver a cargar selección'}
+          </button>
+        </div>
       )}
       {notice && (
         <p className="dealer-settings-message is-success" role="status">
           {notice}
         </p>
       )}
+      <CommercialSignalOperationsPanel
+        key={`${dealerId}:${channel}:${operationRevision}`}
+        dealerId={dealerId}
+        channel={channel}
+        language={language}
+        onChanged={() => setReload((value) => value + 1)}
+        onLockChange={setOperationsLocked}
+      />
     </section>
   )
 }

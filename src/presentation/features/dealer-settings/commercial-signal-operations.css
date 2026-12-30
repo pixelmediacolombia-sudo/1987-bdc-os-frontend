@@ -1,0 +1,144 @@
+.commercial-operations {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.commercial-operations :is(h3, h4, p) {
+  margin: 0;
+}
+.commercial-operations h3,
+.commercial-operations-dialog h3 {
+  font-size: 16px;
+}
+.commercial-operations p,
+.commercial-operations small,
+.commercial-operations-dialog p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.commercial-operations-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.commercial-operations-table {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+.commercial-operations-table table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.commercial-operations-table :is(th, td) {
+  padding: 12px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.commercial-operations-table :is(span, small, strong) {
+  display: block;
+  margin-bottom: 5px;
+}
+.commercial-operations-table button {
+  white-space: nowrap;
+}
+.commercial-operations-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+.commercial-operations-wide,
+.commercial-operations-form > :is(h4, p) {
+  grid-column: 1 / -1;
+}
+.commercial-operations-form label,
+.commercial-operations-dialog label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+}
+.commercial-operations :is(input:not([type='checkbox']), select, textarea),
+.commercial-operations-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.commercial-operations textarea,
+.commercial-operations-dialog textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+.commercial-operations-confirm {
+  display: flex !important;
+  align-items: start;
+  gap: 9px;
+  line-height: 1.5;
+}
+.commercial-operations .commercial-operations-confirm input[type='checkbox'],
+.commercial-operations-dialog .commercial-operations-confirm input[type='checkbox'] {
+  flex: 0 0 auto;
+  align-self: start;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 2px 0 0;
+}
+.commercial-operations :is(ol, details) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.commercial-operations li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.commercial-operations-history {
+  display: grid;
+  gap: 12px;
+}
+.commercial-operations-history li > span {
+  display: block;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.commercial-operations-dialog {
+  width: min(580px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+}
+.commercial-operations-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.commercial-operations-dialog form {
+  display: grid;
+  gap: 16px;
+}
+@media (max-width: 600px) {
+  .commercial-operations-form {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .commercial-operations-dialog {
+    padding: 16px;
+  }
+}

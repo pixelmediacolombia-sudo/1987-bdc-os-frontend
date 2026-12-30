@@ -71,4 +71,25 @@ describe('modal keyboard and focus accessibility', () => {
     release()
     expect(aside.inert).toBe(true)
   })
+
+  it('leaves Escape and Tab to a nested open native dialog', () => {
+    visibleControls()
+    document.body.innerHTML =
+      '<div id="shell"><section role="dialog"><button aria-label="Close">×</button><dialog open><input id="nested"></dialog></section></div>'
+    const root = document.getElementById('shell')!
+    const close = root.querySelector('button')!
+    const click = vi.fn()
+    close.addEventListener('click', click)
+    const release = manageModal(root.querySelector('section')!, root)
+    const input = document.getElementById('nested')!
+    input.focus()
+    for (const key of ['Escape', 'Tab']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      input.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    }
+    expect(click).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(input)
+    release()
+  })
 })

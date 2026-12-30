@@ -12,6 +12,19 @@ const report = (): MetaSignalsReport => ({
   limit: 25,
   hasMore: false,
   canViewRoutes: true,
+  summary: {
+    totalSignals: 51,
+    contacts: 12,
+    conversations: 14,
+    opportunities: 51,
+    qaSignals: 2,
+    acknowledgedSignals: 3,
+    unresolvedSignals: 4,
+    uncertainSignals: 1,
+    appointments: 8,
+    arrivalsRecorded: 5,
+    salesDeclared: 2,
+  },
   routes: [
     {
       channel: 'whatsapp',
@@ -31,6 +44,7 @@ const report = (): MetaSignalsReport => ({
   items: [
     {
       id: 'signal-qa',
+      isQa: false,
       status: 'compared',
       reasonCode: 'local_qa_fixture',
       comparedAt: '2026-12-28T15:00:00Z',
@@ -49,6 +63,7 @@ const report = (): MetaSignalsReport => ({
         adId: 'Anuncio B QA',
         campaignId: 'Campaña QA',
         provenance: 'meta_referral',
+        advertisedVehicle: null,
       },
       appointmentsTruncated: false,
       appointments: [
@@ -70,6 +85,10 @@ const report = (): MetaSignalsReport => ({
 })
 
 function setup() {
+  vi.spyOn(appServices.commercialSignalRoutes, 'list').mockResolvedValue({
+    routes: report().routes,
+    deliveryEnabled: false,
+  })
   const dealers = vi
     .spyOn(appServices.contacts, 'listDealers')
     .mockResolvedValue([{ id: 'dealer-a', name: 'Dealer A QA', role: 'manager' }])
@@ -83,6 +102,54 @@ afterEach(() => {
 })
 
 describe('Meta local', () => {
+  it('shows whole-filter denominators without deriving totals from the current page', async () => {
+    setup()
+    render(<MetaView />)
+    const summary = await screen.findByLabelText('Conciliación de señales')
+    expect(summary.textContent).toContain('51')
+    expect(summary.textContent).toContain('Contactos únicos')
+    expect(summary.textContent).toContain('sin fuente')
+    expect(summary.textContent).toContain('no acreditan ventas verificadas')
+  })
+
+  it('keeps synthetic acknowledgments out of real delivery evidence and flags uncertain outcomes', async () => {
+    const { query } = setup()
+    const qa = report()
+    Object.assign(qa.items[0], {
+      isQa: true,
+      status: 'sent',
+      providerAckId: 'SYNTHETIC-ACK',
+      deliveredAt: '2026-12-30T12:00:00Z',
+      deliveryError: 'delivery_outcome_unknown',
+    })
+    query.mockResolvedValue(qa)
+    render(<MetaView />)
+    await screen.findByLabelText('Trazabilidad de la señal')
+    expect(screen.queryByText('SYNTHETIC-ACK')).toBeNull()
+    expect(screen.queryByText('Acuse registrado')).toBeNull()
+    expect(screen.getAllByText('Referencia QA · sin acuse real')).toHaveLength(2)
+    expect(screen.getByText('Resultado incierto · conciliar antes de reintentar')).toBeTruthy()
+  })
+
+  it('keeps ad B vehicle provenance separate from the alternative and its synthetic sale reference', async () => {
+    const { query } = setup()
+    const qa = report()
+    qa.items[0].isQa = true
+    qa.items[0].origin!.advertisedVehicle = {
+      vin: '1HGCM82633A004350',
+      reference: 'fixture:ad-b',
+      evidenceKind: 'qa',
+    }
+    query.mockResolvedValue(qa)
+    render(<MetaView />)
+    const trace = await screen.findByLabelText('Trazabilidad de la señal')
+    expect(trace.textContent).toContain('1HGCM82633A004350 · fixture:ad-b')
+    expect(trace.textContent).toContain('QA sintética · sin verificación externa')
+    expect(trace.textContent).toContain(
+      'Alternativa registrada; venta pendiente de conciliación DMS.',
+    )
+  })
+
   it('separates current routes, signal emitter, source B and manual evidence', async () => {
     const user = userEvent.setup()
     const { open } = setup()

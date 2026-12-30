@@ -18,6 +18,9 @@ test('PO-M04 previews a staged emitter on desktop and mobile without delivery', 
     changedAt: string
   } | null = null
   await page.route('**/backend/auth/**', (request) => request.fulfill(json({})))
+  await page.route('**/backend/auth/dashboard**', (request) =>
+    request.fulfill(json({ metrics: {}, attention: [], activities: [] })),
+  )
   await page.route('**/backend/auth/session', (request) =>
     request.fulfill(
       json({
@@ -33,7 +36,7 @@ test('PO-M04 previews a staged emitter on desktop and mobile without delivery', 
     ),
   )
   await page.route('**/backend/auth/contacts/dealers', (request) =>
-    request.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA' }] })),
+    request.fulfill(json({ dealers: [{ id: dealerId, name: 'Dealer QA', role: 'manager' }] })),
   )
   await page.route('**/backend/auth/dealer/profile?**', (request) =>
     request.fulfill(

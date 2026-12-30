@@ -41,6 +41,10 @@ export function manageModal(
     (focusableIn(dialog)[0] ?? dialog).focus({ preventScroll: true })
 
   const onKey = (event: KeyboardEvent) => {
+    const target = event.target instanceof Element ? event.target : document.activeElement
+    const nativeDialog = target?.closest('dialog[open]')
+    if (nativeDialog && nativeDialog !== dialog && dialog.contains(nativeDialog)) return
+
     if (event.key === 'Escape') {
       const close = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button')).find(
         (button) =>

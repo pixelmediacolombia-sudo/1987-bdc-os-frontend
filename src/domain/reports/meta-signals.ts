@@ -12,6 +12,7 @@ export type MetaSignalItem = Pick<
   | 'providerAckId'
   | 'deliveryError'
 > & {
+  isQa: boolean
   channel: string | null
   deliveredAt: string | null
   contact: { id: string; name: string }
@@ -23,6 +24,11 @@ export type MetaSignalItem = Pick<
     adId: string | null
     campaignId: string | null
     provenance: string | null
+    advertisedVehicle: {
+      vin: string
+      reference: string
+      evidenceKind: 'qa' | 'provider_reference'
+    } | null
   } | null
   appointments: Array<{
     id: string
@@ -52,6 +58,20 @@ export type MetaSignalsReport = {
   hasMore: boolean
   canViewRoutes: boolean
   routes: CommercialSignalRoute[]
+  summary: {
+    totalSignals: number
+    contacts: number
+    conversations: number
+    opportunities: number
+    qaSignals: number
+    acknowledgedSignals: number
+    unresolvedSignals: number
+    reconciledSignals?: number
+    uncertainSignals: number
+    appointments: number
+    arrivalsRecorded: number
+    salesDeclared: number
+  }
   items: MetaSignalItem[]
   evidence: {
     advertisedVehicle: 'not_recorded'

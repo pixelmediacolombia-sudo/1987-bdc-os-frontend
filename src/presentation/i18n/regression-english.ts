@@ -1,5 +1,30 @@
 // UI copy only; dealer content and message bodies opt out with translate="no".
 export const regressionEnglish: Record<string, string> = {
+  'Conciliadas para preparar emisor': 'Reconciled for emitter preparation',
+  'Resultados inciertos registrados': 'Recorded uncertain outcomes',
+  'Conciliación de señales': 'Signal reconciliation',
+  'Todos los registros con estos filtros, independientemente de la página.':
+    'All records matching these filters, regardless of the page.',
+  'Contactos únicos': 'Unique contacts',
+  'Conversaciones únicas': 'Unique conversations',
+  'Oportunidades únicas': 'Unique opportunities',
+  'Señales QA · sin entrega real': 'QA signals · no real delivery',
+  'Acuses registrados · excluye QA': 'Recorded acknowledgments · excludes QA',
+  'Pendientes de conciliación': 'Awaiting reconciliation',
+  'Resultado de entrega incierto': 'Uncertain delivery outcome',
+  'Llegadas registradas · sin verificar': 'Recorded arrivals · unverified',
+  'Folios declarados · pendientes de DMS': 'Declared sale references · awaiting DMS',
+  'Cada conteo usa IDs únicos de su entidad. Las citas, llegadas y folios incluyen QA y declaraciones manuales; no acreditan ventas verificadas. Un resultado incierto requiere conciliación antes de reintentar o cambiar de emisor. Gasto y costo por venta: sin fuente.':
+    'Each count uses unique entity IDs. Appointments, arrivals and sale references include QA and manual entries; they do not prove verified sales. Reconcile uncertain outcomes before retrying or changing emitter. Ad spend and cost per sale: no source.',
+  'QA local · sin entrega real': 'Local QA · no real delivery',
+  'Referencia QA · sin acuse real': 'QA reference · no real acknowledgment',
+  'Resultado incierto · conciliar antes de reintentar':
+    'Uncertain outcome · reconcile before retrying',
+  'Evidencia del vehículo anunciado': 'Advertised vehicle evidence',
+  'QA sintética · sin verificación externa': 'Synthetic QA · no external verification',
+  'Referencia declarada · pendiente de verificación': 'Declared reference · awaiting verification',
+  'El VIN de la cita difiere del anunciado. Alternativa registrada; venta pendiente de conciliación DMS.':
+    'The appointment VIN differs from the advertised VIN. Alternative recorded; sale awaiting DMS reconciliation.',
   'Respaldo GHL': 'GHL backups',
   'Embudo y agenda': 'Pipeline and calendar',
   'Pendientes de respuesta': 'Awaiting a reply',

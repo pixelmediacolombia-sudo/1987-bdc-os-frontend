@@ -61,6 +61,7 @@ const DELIVERY_ERROR: Record<string, string> = {
   meta_http_500: 'Meta no estuvo disponible',
   meta_http_502: 'Meta no confirmó la recepción',
   meta_http_503: 'Meta no estuvo disponible',
+  delivery_outcome_unknown: 'Resultado incierto · conciliar antes de reintentar',
   unknown: 'No se pudo completar el envío',
 }
 
@@ -69,11 +70,13 @@ export default function CommercialQualificationPanel({
   conversationId,
   contactId,
   messages,
+  canReviewSignals = false,
 }: {
   dealerId: string
   conversationId: string
   contactId: string
   messages: ContactMessage[]
+  canReviewSignals?: boolean
 }) {
   const [detail, setDetail] = useState<CommercialQualificationDetail | null>(null)
   const [draft, setDraft] = useState<CommercialQualificationInput>(empty)
@@ -160,7 +163,7 @@ export default function CommercialQualificationPanel({
   }
 
   async function loadOpportunities() {
-    if (opportunities !== null || signalLoading) return
+    if (!canReviewSignals || opportunities !== null || signalLoading) return
     setSignalLoading(true)
     setSignalError('')
     try {
@@ -180,6 +183,7 @@ export default function CommercialQualificationPanel({
   }
 
   async function compare(opportunityId: string) {
+    if (!canReviewSignals) return
     setSignalSaving(opportunityId)
     setSignalError('')
     try {
@@ -408,7 +412,7 @@ export default function CommercialQualificationPanel({
                     </ol>
                   </details>
                 )}
-                {detail && (
+                {detail && canReviewSignals && (
                   <details
                     className="inbox-commercial-signals"
                     onToggle={(event) => {
@@ -431,13 +435,17 @@ export default function CommercialQualificationPanel({
                     )}
                     {opportunities?.map((opportunity) => {
                       const signal = signals[opportunity.id]
+                      const isQa =
+                        signal && ['local_qa_fixture', 'apx_g08_qa'].includes(signal.reasonCode)
                       return (
                         <div className="inbox-commercial-signal-row" key={opportunity.id}>
                           <div>
                             <strong>{opportunity.title}</strong>
                             <small>
                               {signal
-                                ? `${SIGNAL_STATUS[signal.status]} · ${SIGNAL_REASON[signal.reasonCode] ?? signal.reasonCode}`
+                                ? isQa
+                                  ? 'QA local · sin entrega real'
+                                  : `${SIGNAL_STATUS[signal.status]} · ${SIGNAL_REASON[signal.reasonCode] ?? signal.reasonCode}`
                                 : 'Sin comparar'}
                             </small>
                             {signal?.deliveryError && (
@@ -445,7 +453,7 @@ export default function CommercialQualificationPanel({
                                 {DELIVERY_ERROR[signal.deliveryError] ?? signal.deliveryError}
                               </small>
                             )}
-                            {signal?.providerAckId && (
+                            {signal?.providerAckId && !isQa && (
                               <small>Acuse técnico recibido · ID {signal.providerAckId}</small>
                             )}
                             {signal?.emitter && (
