@@ -40,7 +40,7 @@ const shellStrings = {
     globalSearch: 'Buscar dealer o ID',
     conversationsSearch: 'Buscar conversaciones',
     contactsSearch: 'Buscar contactos',
-    signOut: 'Salir',
+    signOut: 'Cerrar sesión',
     globalAdmin: 'Administrador global',
     dealerUser: 'Usuario de dealer',
     dealerManager: 'Gestor del dealer',

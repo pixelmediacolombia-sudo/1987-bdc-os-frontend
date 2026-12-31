@@ -1,0 +1,183 @@
+/* The weekly calendar owns the full width; daily actions follow below it. */
+.app-shell .calendar-view {
+  --calendar-hour-height: 112px;
+}
+
+.app-shell .calendar-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.app-shell .calendar-board {
+  grid-row: 1;
+  min-width: 0;
+}
+
+.app-shell .calendar-agenda {
+  grid-row: 2;
+  min-width: 0;
+}
+
+.app-shell .calendar-scroll {
+  max-height: 640px;
+  overscroll-behavior: contain;
+}
+
+.app-shell .calendar-week-header,
+.app-shell .calendar-week-grid {
+  grid-template-columns: 64px repeat(7, minmax(120px, 1fr));
+  min-width: 904px;
+}
+
+.app-shell .calendar-day-heading {
+  min-height: 64px;
+}
+
+.app-shell .calendar-day-heading small {
+  font-size: 12px;
+}
+
+.app-shell .calendar-day-heading strong {
+  font-size: 14px;
+}
+
+.app-shell .calendar-week-grid,
+.app-shell .calendar-day-track {
+  min-height: calc(12 * var(--calendar-hour-height));
+}
+
+.app-shell .calendar-hour-axis {
+  grid-template-rows: repeat(12, var(--calendar-hour-height));
+  font-size: 12px;
+}
+
+.app-shell .calendar-hour-axis span {
+  top: 4px;
+}
+
+.app-shell .calendar-hour-cell {
+  height: var(--calendar-hour-height);
+}
+
+.app-shell .calendar-event {
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.app-shell .calendar-event strong {
+  flex: 0 0 auto;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-shell .calendar-event span {
+  flex: 0 0 auto;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.app-shell .calendar-event--short {
+  flex-direction: row;
+  align-items: center;
+  justify-content: start;
+  padding-block: 2px;
+}
+
+.app-shell .calendar-event--short strong {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-shell .calendar-event--short span {
+  display: none;
+}
+
+.app-shell .calendar-agenda > header {
+  padding: 20px;
+  gap: 16px;
+}
+
+.app-shell .calendar-agenda h2 {
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.app-shell .calendar-agenda-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  padding: 20px;
+}
+
+.app-shell .calendar-agenda-item {
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+
+.app-shell .calendar-agenda-time {
+  align-self: start;
+  justify-self: start;
+  height: auto;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.app-shell .calendar-agenda-copy {
+  min-width: 0;
+  gap: 8px;
+}
+
+.app-shell .calendar-agenda-copy > strong {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.app-shell .calendar-agenda-copy > :is(span, small) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.app-shell .calendar-agenda-copy :is(input, select, button, label) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-shell .calendar-status-control {
+  font-size: 13px;
+}
+
+.app-shell .calendar-status-control select {
+  width: 100%;
+  min-height: 44px;
+}
+
+.app-shell .calendar-agenda-copy button {
+  justify-self: start;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.app-shell .calendar-evidence-form label {
+  width: 100%;
+}
+
+@media (max-width: 850px) {
+  .app-shell .calendar-agenda-list {
+    padding: 16px;
+  }
+
+  .app-shell .calendar-agenda-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

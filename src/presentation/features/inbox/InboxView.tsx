@@ -6,6 +6,7 @@ import { useSofiaAssistance } from './useSofiaAssistance'
 import MessageDelivery from './MessageDelivery'
 import MessageAttachments from './MessageAttachments'
 import AttachmentComposer from './AttachmentComposer'
+import InboxListResizeHandle from './InboxListResizeHandle'
 import { conversationDraftKey, type ReplyDraft, type AttachmentDraft } from './inbox-drafts'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -87,6 +88,7 @@ export default function InboxView({
     () => window.matchMedia?.('(max-width: 1599px)').matches ?? true,
   )
   const detailsTrigger = useRef<HTMLButtonElement>(null)
+  const workspaceRef = useRef<HTMLDivElement>(null)
   const historyRegion = useRef<HTMLDivElement>(null)
   const historyPinned = useRef(true)
   const viewedConversation = useRef('')
@@ -653,7 +655,7 @@ export default function InboxView({
           </button>
         </div>
       ) : (
-        <div className={`inbox-workspace ${selected ? 'is-detail' : 'is-list'}`}>
+        <div ref={workspaceRef} className={`inbox-workspace ${selected ? 'is-detail' : 'is-list'}`}>
           <aside
             className="inbox-list-panel"
             id="inbox-conversations"
@@ -787,6 +789,7 @@ export default function InboxView({
               </span>
             </div>
           </aside>
+          <InboxListResizeHandle workspaceRef={workspaceRef} en={en} />
           {selected ? (
             <section
               className="inbox-thread-panel"

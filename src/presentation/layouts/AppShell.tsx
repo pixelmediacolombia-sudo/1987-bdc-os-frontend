@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { AuthUser } from '../../domain/auth/auth-user'
 import Icon from '../components/Icon'
 import type { ConfigurationSection, NavigationItem, Section } from '../app/navigation'
@@ -75,6 +75,7 @@ export default function AppShell({
     }
   }, [])
   const searchRef = useRef<HTMLInputElement>(null)
+  const navigationRef = useRef<HTMLElement>(null)
   const shortcutLabel =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
       ? '⌘ K'
@@ -89,14 +90,11 @@ export default function AppShell({
     window.addEventListener('keydown', focusSearch)
     return () => window.removeEventListener('keydown', focusSearch)
   }, [])
-  const userInitials =
-    user.displayName
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join('') || 'BD'
   const text = shellText(language)
   const contentRef = useLocalizedRenderedDom(language)
+  useLayoutEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0
+  }, [active, configurationSection, contentRef])
   const groupLabel = (group: string) =>
     group === 'Trabajo'
       ? text.work
@@ -179,6 +177,49 @@ export default function AppShell({
         },
       ]
 
+  useLayoutEffect(() => {
+    const menu = navigationRef.current
+    if (!menu || compactNavigation) return
+    const update = () => {
+      const item = menu.querySelector<HTMLElement>('[aria-current="page"]')
+      if (!item) return
+      const menuBounds = menu.getBoundingClientRect()
+      const itemBounds = item.getBoundingClientRect()
+      const position = itemBounds.left - menuBounds.left + menu.scrollLeft
+      menu.style.setProperty('--apex-active-x', `${position}px`)
+      menu.style.setProperty('--apex-active-width', `${itemBounds.width}px`)
+      if (itemBounds.left < menuBounds.left || itemBounds.right > menuBounds.right) {
+        menu.scrollTo({
+          left: position - (menu.clientWidth - itemBounds.width) / 2,
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'auto'
+            : 'smooth',
+        })
+      }
+    }
+    update()
+    const scrollMenu = (event: WheelEvent) => {
+      if (
+        event.ctrlKey ||
+        menu.scrollWidth <= menu.clientWidth ||
+        Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+      )
+        return
+      event.preventDefault()
+      const distance = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
+      menu.scrollLeft += distance
+    }
+    menu.addEventListener('wheel', scrollMenu, { passive: false })
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
+    observer?.observe(menu)
+    window.addEventListener('resize', update)
+    return () => {
+      observer?.disconnect()
+      menu.removeEventListener('wheel', scrollMenu)
+      window.removeEventListener('resize', update)
+    }
+  }, [active, language, inConfiguration, compactNavigation, workspaceLabel])
+
   function navigate(section: Section) {
     if (section !== active) onSearch('')
     onNavigate(section)
@@ -186,7 +227,10 @@ export default function AppShell({
   }
 
   return (
-    <div ref={shellRef} className={`app-shell ${active === 'Inicio' ? 'app-shell--home' : ''}`}>
+    <div
+      ref={shellRef}
+      className={`app-shell app-shell--top-navigation ${active === 'Inicio' ? 'app-shell--home' : ''}`}
+    >
       <a
         className="app-skip-link"
         href="#workspace-content"
@@ -280,7 +324,11 @@ export default function AppShell({
             </nav>
           </div>
         ) : (
-          <nav aria-label={language === 'en' ? 'Main navigation' : 'Navegación principal'}>
+          <nav
+            ref={navigationRef}
+            className="apex-primary-navigation"
+            aria-label={language === 'en' ? 'Main navigation' : 'Navegación principal'}
+          >
             {[...new Set(navigation.map((item) => item.group))].map((group) => (
               <div className="nav-group" key={group}>
                 <p>{groupLabel(group)}</p>
@@ -299,13 +347,13 @@ export default function AppShell({
                   ))}
               </div>
             ))}
+            <span className="apex-nav-indicator" aria-hidden="true" />
           </nav>
         )}
         <div className="sidebar-bottom">
           <div className="team-line">
             <span className="team-faces">
-              <i>{userInitials}</i>
-              <i>+</i>
+              <Icon name="users" size={18} />
             </span>
             <span>
               <strong>
@@ -329,8 +377,8 @@ export default function AppShell({
             className="profile"
             onClick={onSignOut}
             aria-label={language === 'en' ? 'Sign out' : 'Cerrar sesión'}
+            title={`${user.displayName} · ${profileRole} · ${text.signOut}`}
           >
-            <i>{userInitials}</i>
             <span>
               <strong>{user.displayName}</strong>
               <small>{profileRole}</small>
@@ -350,6 +398,17 @@ export default function AppShell({
           >
             <Icon name="menu" />
           </button>
+          <a
+            className="mobile-apex-brand"
+            href="#inicio"
+            aria-label="HGS Apex, inicio"
+            onClick={(event) => {
+              event.preventDefault()
+              navigate(isAdmin ? 'Resumen' : 'Inicio')
+            }}
+          >
+            <img src={`${import.meta.env.BASE_URL}hgs-apex-light.svg`} alt="HGS Apex" />
+          </a>
           <div className="breadcrumb">
             <span>{isAdmin ? text.administration : text.workspace}</span>
             <i>/</i>
@@ -367,26 +426,7 @@ export default function AppShell({
             />
             <kbd>{shortcutLabel}</kbd>
           </label>
-          <span className="product-tag">
-            <i /> {isAdmin ? (language === 'en' ? 'Global panel' : 'Panel global') : 'CRM'}
-          </span>
           <NotificationCenter key={user.id} recipientId={user.id} />
-          {navigation.some((item) => item.name === 'Configuración') ? (
-            <button
-              className="top-avatar"
-              aria-label={`${language === 'en' ? 'Profile of' : 'Perfil de'} ${user.displayName}`}
-              onClick={() => navigate('Configuración')}
-            >
-              {userInitials}
-            </button>
-          ) : (
-            <span
-              className="top-avatar top-avatar--static"
-              aria-label={`${language === 'en' ? 'Profile of' : 'Perfil de'} ${user.displayName}`}
-            >
-              {userInitials}
-            </span>
-          )}
         </header>
         <main
           id="workspace-content"

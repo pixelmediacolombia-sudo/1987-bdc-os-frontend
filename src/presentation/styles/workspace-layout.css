@@ -1,0 +1,125 @@
+/* Keep intrinsic form and heading widths inside the responsive workspace. */
+.app-shell--top-navigation #workspace-content {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.app-shell--top-navigation .content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-shell--top-navigation #workspace-content > .contacts-view {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.app-shell :is(.automation-list-view, .conversation-agents-view) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-shell .conversation-agent-editor :is(form, label, input, select, textarea),
+.app-shell .automation-library-search,
+.app-shell .automation-library-search input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-shell .automation-library-breadcrumb button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+
+.app-shell .contacts-table th:first-child,
+.app-shell .contacts-table td:first-child {
+  min-width: 250px;
+}
+
+.app-shell .contact-primary {
+  min-width: 220px;
+}
+
+@media (max-width: 1000px) {
+  .app-shell .conversation-agents-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .app-shell .automation-page-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .app-shell .automation-page-heading h1 {
+    font-size: clamp(26px, 8vw, 34px) !important;
+    overflow-wrap: anywhere;
+  }
+
+  .app-shell .automation-page-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-shell .automation-page-actions button {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  .app-shell .automation-page-actions > .primary {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell .automation-library-toolbar {
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  .app-shell .automation-library-search > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-shell .automation-create-folder-button {
+    align-self: stretch;
+    justify-content: center;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .app-shell .dealer-management-links {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-shell .dealer-management-links button {
+    flex: 1 1 140px;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .app-shell .conversation-agents-tabs {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-shell .conversation-agents-tabs button {
+    flex: 0 0 auto;
+  }
+
+  .app-shell .conversation-agents-privacy p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

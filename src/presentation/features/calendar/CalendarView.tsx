@@ -12,6 +12,7 @@ import type { AvailableInventoryUnit } from '../../../domain/inventory/inventory
 import { contactLabel } from '../../../domain/contact/contact'
 import { appServices } from '../../../core/container'
 import Icon from '../../components/Icon'
+import { calendarEventColumns } from './calendar-event-layout'
 import './calendar.css'
 
 type Props = { search: string }
@@ -747,6 +748,13 @@ export default function CalendarView({ search }: Props) {
                   const dayItems = visibleAppointments.filter(
                     (item) => dateKeyAt(new Date(item.startsAt), timeZone) === day,
                   )
+                  const columns = calendarEventColumns(
+                    dayItems.map((item) => ({
+                      id: item.id,
+                      start: localMinute(new Date(item.startsAt), timeZone),
+                      end: localMinute(new Date(item.endsAt), timeZone),
+                    })),
+                  )
                   const isToday = day === todayKey
                   const markerTop = ((localMinute(now, timeZone) - 8 * 60) / (12 * 60)) * 100
                   return (
@@ -773,12 +781,19 @@ export default function CalendarView({ search }: Props) {
                         const start = localMinute(new Date(item.startsAt), timeZone),
                           end = localMinute(new Date(item.endsAt), timeZone)
                         const top = Math.max(0, ((start - 8 * 60) / (12 * 60)) * 100),
-                          height = Math.max(3.2, ((end - start) / (12 * 60)) * 100)
+                          height = Math.max(1.5, ((end - start) / (12 * 60)) * 100)
+                        const placement = columns.get(item.id)!
                         return (
                           <button
                             key={item.id}
-                            className={`calendar-event ${dayStatus(item.status)}`}
-                            style={{ top: `${top}%`, height: `${height}%` }}
+                            className={`calendar-event ${end - start < 30 ? 'calendar-event--short' : ''} ${dayStatus(item.status)}`}
+                            style={{
+                              top: `${top}%`,
+                              height: `${height}%`,
+                              left: `calc(${(placement.column / placement.columns) * 100}% + 3px)`,
+                              width: `calc(${100 / placement.columns}% - 6px)`,
+                              right: 'auto',
+                            }}
                             onClick={(event) => {
                               event.stopPropagation()
                               setSelectedDay(day)
