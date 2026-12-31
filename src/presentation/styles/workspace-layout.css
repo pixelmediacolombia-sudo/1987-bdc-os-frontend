@@ -44,6 +44,81 @@
   min-width: 220px;
 }
 
+.app-shell :is(.admin-user-panel, .audit-panel) > .panel-heading {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 24px;
+}
+
+.app-shell :is(.admin-user-filters, .audit-filters) {
+  gap: 16px;
+  padding: 24px;
+}
+
+.app-shell :is(.admin-user-filters, .audit-filters) label {
+  flex: 1 1 160px;
+  min-width: 0;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.app-shell :is(.admin-user-filters .admin-user-search, .audit-filters .audit-search) {
+  flex: 2 1 280px;
+  min-width: 0;
+}
+
+.app-shell :is(.admin-user-search-button, .audit-search-button) {
+  min-width: 112px;
+  justify-content: center;
+}
+
+.app-shell .admin-global-config {
+  gap: 24px;
+}
+
+.app-shell .admin-global-config > .page-heading {
+  margin-bottom: 0;
+}
+
+.app-shell .admin-config-section-inner {
+  gap: 24px;
+}
+
+.app-shell .admin-config-section-heading {
+  padding: 0;
+  border-top: 0;
+}
+
+.app-shell .admin-config-section-heading > div,
+.app-shell .admin-meta-simulator > header > div {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.app-shell .admin-config-section-heading :is(.eyebrow, h2, p:last-child),
+.app-shell .admin-meta-simulator > header :is(.eyebrow, h2, p:last-child) {
+  margin: 0;
+}
+
+.app-shell .admin-meta-simulator {
+  gap: 24px;
+  padding: 24px;
+}
+
+.app-shell .admin-meta-simulator > header {
+  flex-wrap: wrap;
+}
+
+.app-shell .admin-meta-simulator > header > div {
+  flex: 1 1 360px;
+}
+
+.app-shell .meta-simulator-mode {
+  flex-shrink: 0;
+}
+
 @media (max-width: 1000px) {
   .app-shell .conversation-agents-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -51,6 +126,20 @@
 }
 
 @media (max-width: 650px) {
+  .app-shell :is(.admin-user-panel, .audit-panel) > .panel-heading,
+  .app-shell :is(.admin-user-filters, .audit-filters),
+  .app-shell .admin-meta-simulator {
+    padding: 16px;
+  }
+
+  .app-shell :is(.admin-user-filters, .audit-filters) label {
+    flex-basis: 100%;
+  }
+
+  .app-shell :is(.admin-user-search-button, .audit-search-button) {
+    width: 100%;
+  }
+
   .app-shell .automation-page-heading {
     flex-direction: column;
     align-items: stretch;
